@@ -338,10 +338,11 @@ private struct ReviewBanner: View {
             Image(systemName: "chevron.right")
         }
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.tint)
+        // Orange like the pending badges: something is waiting on you.
+        .foregroundStyle(.orange)
         .padding(.horizontal, 14)
         .frame(minHeight: 44)
-        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
