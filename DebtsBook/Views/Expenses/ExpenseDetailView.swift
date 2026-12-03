@@ -130,6 +130,8 @@ struct ExpenseDetailView: View {
                         )
                     }
                     .tint(expense.isSettled ? .orange : .dbPositive)
+                    // Keep the icon the same color as the text.
+                    .foregroundStyle(expense.isSettled ? Color.orange : Color.dbPositive)
                 }
                 .dbCardRow()
             }

@@ -42,6 +42,16 @@ UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on s
 - Add Expense lives only in the round glass + beside the tab bar (`MainTabBar`, a custom bar; the system one is hidden). UI tests tap tabs by identifier (`tab.friends`, `tab.expenses`, `tab.settings`, `tab.addExpense`). Don't add floating buttons over content. A screen that should pre-pick a friend uses `.addExpensePicksFriend(friend)`. Each tab root owns a typed `NavigationStack(path:)` with value-based first-level links, and clears it on `tabReselectCount` so tapping the selected tab again pops back to its first screen.
 - Full-width form actions (Create, Sign In, Confirm) use `.buttonStyle(.borderedProminent)` with `.controlSize(.large)`.
 - Don't hand-roll button padding or font sizes.
+- Secondary actions use `.dbSecondaryButton()`; filled destructive actions tint with `.dbDestructive`.
+
+### Design system (Swiss Blue)
+
+Tokens and components live in `DebtsBook/Views/DesignSystem/` (`Theme.swift`, `Components.swift`).
+- Colors come from the `DB*` asset colors (light and dark, brand blues sampled from the app icon): `.dbBackground`, `.dbSurface`, `.dbInk`, `.dbMuted`, `.dbSeparator`, `.dbBrand`, `.dbBrandDeep`, `.dbBrandTint`, `.dbPositive` (you're owed), `.dbNegative` (you owe, red text), `.dbDestructive` (filled red buttons). Never hard-code `.blue`, `.green`, `.red` or system background colors; use `.tint` / `Color.accentColor` for brand blue. Group colors (`GroupStyle`) are the exception.
+- Sizes come from `DBMetrics` (22pt cards, 12pt avatar tiles, field and small radii). Icons and avatars are rounded squares (`RoundedRectangle.dbTile(size:)`), not circles.
+- Lists and forms: `.dbScreenBackground()` on the List/Form, `.dbCardRow()` on each Section (or row), `SectionLabel("…")` as the section header. Non-list sheets add `.presentationBackground(Color.dbBackground)`.
+- Money: `AmountText` for amounts in rows, `.dbNumberStyle()` on any other currency `Text`, `SummaryCard` for the big brand card at the top of a screen, `Chip` for status on it, `IconTile` for the big symbol on sign-in/lock/invite screens.
+- `DBAppearance.apply()` (called at launch) styles UIKit chrome SwiftUI can't: large titles and segmented controls.
 
 ### Local setup
 

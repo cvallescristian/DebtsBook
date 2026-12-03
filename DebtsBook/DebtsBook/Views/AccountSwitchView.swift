@@ -43,7 +43,7 @@ struct AccountSwitchView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.dbNegative)
+                .tint(.dbDestructive)
                 .controlSize(.large)
 
                 Button("Cancel and Sign Out") {
@@ -72,6 +72,7 @@ struct AccountSwitchView: View {
                 try? FileManager.default.removeItem(at: exportURL)
             }
         }
+        .presentationBackground(Color.dbBackground)
     }
 }
 

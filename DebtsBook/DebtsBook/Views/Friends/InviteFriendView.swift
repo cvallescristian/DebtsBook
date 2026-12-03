@@ -78,6 +78,7 @@ struct InviteFriendView: View {
                 isLoading = false
             }
         }
+        .presentationBackground(Color.dbBackground)
     }
 
     private func cancelInvite() {

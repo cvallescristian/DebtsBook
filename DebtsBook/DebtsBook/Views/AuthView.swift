@@ -106,6 +106,7 @@ struct AuthView: View {
             }
         }
         .padding()
+        .presentationBackground(Color.dbBackground)
     }
 
     private func verifyCode() {

@@ -69,6 +69,7 @@ struct RedeemInviteView: View {
                 FriendEditView(friend: friend)
             }
         }
+        .presentationBackground(Color.dbBackground)
     }
 
     private func redeem() {
