@@ -3,7 +3,8 @@ import SwiftData
 
 /// Pending card payments and shared expenses waiting for a group, shown at the top of Expenses.
 struct ExpenseInboxSections: View {
-    @State private var loggingPending: PendingExpense?
+    /// Owned by the screen: a sheet attached inside List rows doesn't present reliably.
+    @Binding var loggingPending: PendingExpense?
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query(sort: \PendingExpense.date, order: .reverse) private var pendingExpenses: [PendingExpense]
@@ -73,9 +74,6 @@ struct ExpenseInboxSections: View {
                     Text("Tap to pick a group so your share counts in Expenses, or swipe to skip.")
                 }
             }
-        }
-        .sheet(item: $loggingPending) { pending in
-            ExpenseNewView(pending: pending)
         }
     }
 }

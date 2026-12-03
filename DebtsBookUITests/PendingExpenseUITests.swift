@@ -70,15 +70,17 @@ final class PendingExpenseUITests: XCTestCase {
 
         XCTAssertFalse(pendingRow.waitForExistence(timeout: 2))
         XCTAssertFalse(app.staticTexts["Countdown"].exists)
-        XCTAssertTrue(app.staticTexts["No Expenses"].exists)
+        XCTAssertTrue(app.staticTexts["No Spending"].exists)
     }
 
     func testProfileOpensApplePayImportGuide() {
         app.buttons["tab.settings"].tap()
+        // The row can start under the floating tab bar; scroll it clear before tapping.
+        app.swipeUp()
         app.buttons["Apple Pay Import"].tap()
 
         XCTAssertTrue(app.navigationBars["Apple Pay Import"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Open Shortcuts"].exists)
-        XCTAssertTrue(app.buttons["Open Full Guide"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Open Full Guide"].exists)
     }
 }

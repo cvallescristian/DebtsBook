@@ -17,6 +17,7 @@ struct ExpensesView: View {
     @State private var periodOffset: Int = 0
     @State private var selectedBarLabel: String?
     @State private var showingBudgetEdit: Bool = false
+    @State private var loggingPending: PendingExpense?
     @State private var viewingExpense: Expense?
     @State private var groupFilter: String?
     @State private var limitEditingGroup: ExpenseGroup?
@@ -122,7 +123,7 @@ struct ExpensesView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                ExpenseInboxSections()
+                ExpenseInboxSections(loggingPending: $loggingPending)
 
                 Picker("Range", selection: $selectedRange) {
                     ForEach(BudgetPeriod.allCases, id: \.self) { range in
@@ -200,6 +201,9 @@ struct ExpensesView: View {
             }
             .navigationDestination(isPresented: $showingActivity) {
                 ActivityView()
+            }
+            .sheet(item: $loggingPending) { pending in
+                ExpenseNewView(pending: pending)
             }
             .sheet(isPresented: $showingBudgetEdit) {
                 BudgetLimitsEditView()
