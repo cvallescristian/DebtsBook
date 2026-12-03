@@ -44,7 +44,7 @@ struct ExpenseInboxSections: View {
                     }
                     .dbCardRow()
                 } header: {
-                    Label("Pending · \(pendingExpenses.count)", systemImage: "clock")
+                    SectionLabel("Pending · \(pendingExpenses.count)")
                 } footer: {
                     Text("Tap to log as an expense, or swipe to dismiss.")
                 }
@@ -71,9 +71,9 @@ struct ExpenseInboxSections: View {
                     }
                     .dbCardRow()
                 } header: {
-                    Label("To categorize · \(toCategorize.count)", systemImage: "tray")
+                    SectionLabel("To categorize · \(toCategorize.count)")
                 } footer: {
-                    Text("Tap to pick a group so your share counts in Expenses, or swipe to skip.")
+                    Text("Tap to pick a budget so your share counts in Expenses, or swipe to skip.")
                 }
             }
         }

@@ -18,7 +18,7 @@ struct DeleteAccountView: View {
         NavigationStack {
             Form {
                 Section {
-                    Label("Your account and everything saved to it are permanently deleted from our servers: friends, expenses, groups, budgets and activity.", systemImage: "trash")
+                    Label("Your account and everything saved to it are permanently deleted from our servers: friends, expenses, budgets and activity.", systemImage: "trash")
                     Label("Friends you're linked with lose the expenses you shared with them.", systemImage: "person.2.slash")
                     Label("This iPhone is erased too. Export a backup first if you want to keep a copy.", systemImage: "iphone")
                 } footer: {

@@ -30,7 +30,7 @@ struct ExpenseGroupChoices: View {
     }
 
     var body: some View {
-        Picker("Group", selection: selection) {
+        Picker("Budget", selection: selection) {
             Text("None").tag(nil as PersistentIdentifier?)
             ForEach(groups) { group in
                 Text(group.name)

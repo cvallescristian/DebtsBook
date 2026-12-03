@@ -65,7 +65,7 @@ enum BudgetPeriod: String, Codable, CaseIterable {
 }
 
 struct PeriodSpending: Identifiable {
-    static let noGroupName = "No Group"
+    static let noGroupName = "No budget"
 
     let offset: Int
     let interval: DateInterval
@@ -111,7 +111,9 @@ class Budget {
     }
 }
 
-/// Warnings for any budget an expense (dated `date`, adding `amount` of your own spending) would push over.
+/// Warnings for the budgets an expense (dated `date`, adding `amount` of your own spending) would push over.
+/// A budget is stored once per period, but warns once, in the rhythm it was set in. The old overall
+/// budget only warns when no budget has a limit, matching what the Expenses tab shows.
 /// Budgets track personal expenses plus your share of grouped shared ones (see `Expense.countsAsSpending`).
 /// Pass `excluding` when editing an existing expense so it isn't double-counted against itself.
 func exceededBudgetWarnings(
@@ -120,13 +122,13 @@ func exceededBudgetWarnings(
     amount: Decimal,
     date: Date,
     groupID: PersistentIdentifier? = nil,
-    excluding excludedExpenseID: PersistentIdentifier? = nil
+    excluding excludedExpenseID: PersistentIdentifier? = nil,
+    rhythm: (ExpenseGroup) -> BudgetPeriod? = { BudgetRhythm.get(for: $0) }
 ) -> [String] {
-    budgets.compactMap { budget in
-        let isGlobalBudget = budget.group == nil
-        let matchesGroup = budget.group?.persistentModelID == groupID
+    let groupBudgets = budgets.filter { $0.group != nil }
 
-        if isGlobalBudget {
+    if groupBudgets.isEmpty {
+        return budgets.compactMap { budget in
             let interval = budget.period.dateInterval(containing: date)
             let existingTotal = expenses
                 .filter { $0.persistentModelID != excludedExpenseID && $0.countsAsSpending && interval.contains($0.date) }
@@ -135,16 +137,27 @@ func exceededBudgetWarnings(
             guard newTotal > budget.amount else { return nil }
             let over = newTotal - budget.amount
             return "This exceeds your \(budget.period.rawValue.lowercased())ly budget by \(over.formatted(.currency(code: "NZD")))."
-        } else if matchesGroup, let budgetGroup = budget.group {
-            let interval = budget.period.dateInterval(containing: date)
-            let existingTotal = expenses
-                .filter { $0.persistentModelID != excludedExpenseID && $0.countsAsSpending && $0.group?.persistentModelID == budgetGroup.persistentModelID && interval.contains($0.date) }
-                .reduce(Decimal(0)) { $0 + $1.myShare }
-            let newTotal = existingTotal + amount
-            guard newTotal > budget.amount else { return nil }
-            let over = newTotal - budget.amount
-            return "This exceeds your \(budget.period.rawValue.lowercased())ly \(budgetGroup.name) budget by \(over.formatted(.currency(code: "NZD")))."
         }
-        return nil
     }
+
+    guard let groupID else { return [] }
+    let rows = groupBudgets.filter { $0.group?.persistentModelID == groupID }
+    guard let group = rows.first?.group else { return [] }
+    let available = Set(rows.map(\.period))
+    let period: BudgetPeriod
+    if let own = rhythm(group), available.contains(own) {
+        period = own
+    } else {
+        period = BudgetPeriod.allCases.first(where: available.contains) ?? .week
+    }
+    guard let limit = rows.first(where: { $0.period == period })?.amount else { return [] }
+
+    let interval = period.dateInterval(containing: date)
+    let existingTotal = expenses
+        .filter { $0.persistentModelID != excludedExpenseID && $0.countsAsSpending && $0.group?.persistentModelID == groupID && interval.contains($0.date) }
+        .reduce(Decimal(0)) { $0 + $1.myShare }
+    let newTotal = existingTotal + amount
+    guard newTotal > limit else { return [] }
+    let over = (newTotal - limit).formatted(.currency(code: "NZD"))
+    return ["This takes \(group.name) \(over) over its \(period.rawValue.lowercased())ly budget of \(limit.formatted(.currency(code: "NZD")))."]
 }

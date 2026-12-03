@@ -21,7 +21,7 @@ struct AccountSwitchView: View {
                     .font(.title2.weight(.heavy))
                     .multilineTextAlignment(.center)
 
-                Text("To use this account, the friends, expenses, groups and budgets on this iPhone will be erased. Your other account's shared data stays safe online.")
+                Text("To use this account, the friends, expenses and budgets on this iPhone will be erased. Your other account's shared data stays safe online.")
                     .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
 

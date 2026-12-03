@@ -111,9 +111,9 @@ struct SettingsView: View {
                     SectionLabel("Backup")
                 } footer: {
                     if authService.isSignedIn {
-                        Text("Your data is backed up to your account. Export saves a JSON snapshot of your friends, expenses, groups, budgets, and activity.")
+                        Text("Your data is backed up to your account. Export saves a JSON snapshot of your friends, expenses, budgets, and activity.")
                     } else {
-                        Text("Export saves a JSON file with all your friends, expenses, groups, budgets, and activity. Import adds records from a previously exported file.")
+                        Text("Export saves a JSON file with all your friends, expenses, budgets, and activity. Import adds records from a previously exported file.")
                     }
                 }
                 .dbCardRow()
@@ -133,9 +133,9 @@ struct SettingsView: View {
                     SectionLabel("Danger Zone")
                 } footer: {
                     if authService.isSignedIn {
-                        Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, groups, budgets, expenses, and activity. Deleting your account also removes it and all its data from our servers.")
+                        Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, budgets, expenses, and activity. Deleting your account also removes it and all its data from our servers.")
                     } else {
-                        Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, groups, budgets, expenses, and activity.")
+                        Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, budgets, expenses, and activity.")
                     }
                 }
                 .dbCardRow()

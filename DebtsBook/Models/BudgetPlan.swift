@@ -1,0 +1,378 @@
+import Foundation
+import SwiftData
+
+// One limit per group, shown in whatever period you're viewing. Saving a limit writes a converted
+// `Budget` row for each period, so the stored data keeps the shape older builds and the server expect.
+
+extension BudgetPeriod {
+    /// How many weeks this period counts as when converting limits (a month is 52/12 weeks).
+    var weeks: Decimal {
+        switch self {
+        case .week: return 1
+        case .month: return Decimal(52) / Decimal(12)
+        case .year: return 52
+        }
+    }
+
+    /// "wk", "mo", "yr" for tight labels like "$20.00 / wk".
+    var shortName: String {
+        switch self {
+        case .week: return "wk"
+        case .month: return "mo"
+        case .year: return "yr"
+        }
+    }
+
+    /// `amount` per `from` expressed per `self`, rounded to cents.
+    func convert(_ amount: Decimal, from: BudgetPeriod) -> Decimal {
+        guard from != self else { return amount }
+        let value = amount / from.weeks * weeks
+        return value.roundedToCents
+    }
+}
+
+extension Decimal {
+    var roundedToCents: Decimal {
+        var value = self
+        var result = Decimal()
+        NSDecimalRound(&result, &value, 2, .plain)
+        return result
+    }
+}
+
+/// A group's limit for `period`: its own row if there is one, otherwise converted from another period's row.
+func groupLimit(for group: ExpenseGroup, period: BudgetPeriod, budgets: [Budget]) -> Decimal? {
+    let rows = budgets.filter { $0.group?.persistentModelID == group.persistentModelID }
+    if let exact = rows.first(where: { $0.period == period }) {
+        return exact.amount
+    }
+    guard let other = rows.first else { return nil }
+    return period.convert(other.amount, from: other.period)
+}
+
+/// Sets one limit for `group`, typed per `period`, writing all three periods. `nil` removes the limit.
+func setGroupLimit(_ amount: Decimal?, per period: BudgetPeriod, for group: ExpenseGroup, budgets: [Budget], in context: ModelContext) {
+    let rows = budgets.filter { $0.group?.persistentModelID == group.persistentModelID }
+    for target in BudgetPeriod.allCases {
+        let existing = rows.first { $0.period == target }
+        guard let amount else {
+            if let existing {
+                DataStore.delete(existing, from: context)
+            }
+            continue
+        }
+        let converted = target.convert(amount, from: period)
+        if let existing {
+            existing.amount = converted
+        } else {
+            DataStore.insert(Budget(amount: converted, period: target, group: group), into: context)
+        }
+    }
+    BudgetRhythm.set(amount == nil ? nil : period, for: group)
+    DataStore.commit(context)
+}
+
+/// The period a group's limit was last typed in, so "$1,200 a month" keeps reading that way. Device-only.
+enum BudgetRhythm {
+    private static func key(for group: ExpenseGroup) -> String {
+        "budgetRhythm.\(group.remoteID?.uuidString ?? group.name)"
+    }
+
+    static func get(for group: ExpenseGroup, defaults: UserDefaults = .standard) -> BudgetPeriod? {
+        defaults.string(forKey: key(for: group)).flatMap(BudgetPeriod.init(rawValue:))
+    }
+
+    static func set(_ period: BudgetPeriod?, for group: ExpenseGroup, defaults: UserDefaults = .standard) {
+        defaults.set(period?.rawValue, forKey: key(for: group))
+    }
+}
+
+struct GroupBudgetStatus: Identifiable {
+    let group: ExpenseGroup
+    /// nil when the group only tracks spending.
+    let limit: Decimal?
+    let spent: Decimal
+    /// What `limit` and `spent` cover: the viewed period, or the budget's own longer rhythm
+    /// (a monthly budget seen in the week view is measured month to date).
+    let period: BudgetPeriod
+    /// How much of `period` has passed, 0...1.
+    let elapsed: Double
+    /// True when measured over its own longer rhythm instead of the viewed period.
+    let usesOwnRhythm: Bool
+    var id: PersistentIdentifier { group.persistentModelID }
+
+    var left: Decimal? { limit.map { $0 - spent } }
+    var isOver: Bool { (left ?? 0) < 0 }
+    var fractionUsed: Double {
+        guard let limit, limit > 0 else { return 0 }
+        return Double(truncating: (spent / limit) as NSDecimalNumber)
+    }
+}
+
+struct BudgetOverview {
+    let period: BudgetPeriod
+    let offset: Int
+    let interval: DateInterval
+    /// Groups with a limit first (in `groups` order), then tracking-only groups.
+    let groups: [GroupBudgetStatus]
+    /// Spending in no group at all.
+    let ungroupedSpent: Decimal
+    let totalSpent: Decimal
+    /// Sum of group limits; falls back to an overall budget when no group has one.
+    let totalLimit: Decimal?
+    /// How much of the period has passed, 0...1.
+    let elapsed: Double
+
+    var totalLeft: Decimal? { totalLimit.map { $0 - totalSpent } }
+    var isPast: Bool { offset < 0 }
+    var isCurrent: Bool { offset == 0 }
+    var hasLimits: Bool { groups.contains { $0.limit != nil } }
+}
+
+private func elapsedFraction(of interval: DateInterval, now: Date) -> Double {
+    if now >= interval.end {
+        return 1
+    }
+    if now <= interval.start {
+        return 0
+    }
+    return now.timeIntervalSince(interval.start) / interval.duration
+}
+
+func budgetOverview(
+    expenses: [Expense],
+    budgets: [Budget],
+    groups: [ExpenseGroup],
+    period: BudgetPeriod,
+    offset: Int,
+    now: Date = Date(),
+    rhythm: (ExpenseGroup) -> BudgetPeriod? = { BudgetRhythm.get(for: $0) }
+) -> BudgetOverview {
+    let interval = period.dateInterval(offset: offset, from: now)
+    let spending = expenses.filter { $0.countsAsSpending && interval.contains($0.date) }
+
+    let statuses = groups.map { group in
+        // A budget set per month or year is judged over that whole month or year, not a slice of it.
+        var measured = period
+        if let own = rhythm(group), own.weeks > period.weeks, groupLimit(for: group, period: own, budgets: budgets) != nil {
+            measured = own
+        }
+        // Anchor on today (or the viewed period's last moment) so a week starting in last month counts this month.
+        let anchor = min(max(now, interval.start), interval.end.addingTimeInterval(-1))
+        let measuredInterval = measured == period ? interval : measured.dateInterval(containing: anchor)
+        let spent = expenses
+            .filter { $0.countsAsSpending && $0.group?.persistentModelID == group.persistentModelID && measuredInterval.contains($0.date) }
+            .reduce(Decimal(0)) { $0 + $1.myShare }
+        return GroupBudgetStatus(
+            group: group,
+            limit: groupLimit(for: group, period: measured, budgets: budgets),
+            spent: spent,
+            period: measured,
+            elapsed: elapsedFraction(of: measuredInterval, now: now),
+            usesOwnRhythm: measured != period
+        )
+    }
+    let limited = statuses.filter { $0.limit != nil }
+    let tracking = statuses.filter { $0.limit == nil }
+
+    let groupTotal = groups.compactMap { groupLimit(for: $0, period: period, budgets: budgets) }.reduce(Decimal(0), +)
+    let overall = budgets.first { $0.group == nil && $0.period == period }?.amount
+    let totalLimit: Decimal? = limited.isEmpty ? overall : groupTotal
+
+    let elapsed = elapsedFraction(of: interval, now: now)
+
+    return BudgetOverview(
+        period: period,
+        offset: offset,
+        interval: interval,
+        groups: limited + tracking,
+        ungroupedSpent: spending.filter { $0.group == nil }.reduce(Decimal(0)) { $0 + $1.myShare },
+        totalSpent: spending.reduce(Decimal(0)) { $0 + $1.myShare },
+        totalLimit: totalLimit,
+        elapsed: elapsed
+    )
+}
+
+// MARK: - Insights
+
+struct BudgetForecast {
+    /// Expected spending by the end of the period at the current pace (the final total for past periods).
+    let projected: Decimal
+    /// Positive: expected over budget by this much; negative: expected to have this much to spare.
+    let overBy: Decimal
+    /// What you can spend per day (or per month for a year) to finish on budget; nil for past periods.
+    let allowance: Decimal?
+    let allowanceUnit: String
+}
+
+func budgetForecast(_ overview: BudgetOverview, now: Date = Date()) -> BudgetForecast? {
+    guard let limit = overview.totalLimit else { return nil }
+    let unit = overview.period == .year ? "month" : "day"
+    if overview.isPast || overview.elapsed >= 1 {
+        return BudgetForecast(projected: overview.totalSpent, overBy: overview.totalSpent - limit, allowance: nil, allowanceUnit: unit)
+    }
+    // Early in a period the pace is noise; project the limit until a fifth of it has passed.
+    let projected: Decimal
+    if overview.elapsed < 0.2 {
+        projected = max(overview.totalSpent, limit)
+    } else {
+        projected = (overview.totalSpent / Decimal(overview.elapsed)).roundedToCents
+    }
+    let remaining = remainingUnits(in: overview, now: now)
+    let left = limit - overview.totalSpent
+    let allowance = remaining > 0 ? max(left, 0) / Decimal(remaining) : nil
+    return BudgetForecast(projected: projected, overBy: projected - limit, allowance: allowance?.roundedToCents, allowanceUnit: unit)
+}
+
+/// Days left in a week or month (including today), months left in a year.
+func remainingUnits(in overview: BudgetOverview, now: Date = Date()) -> Int {
+    let calendar = Calendar.current
+    guard now < overview.interval.end else { return 0 }
+    let from = max(now, overview.interval.start)
+    if overview.period == .year {
+        let months = calendar.dateComponents([.month], from: calendar.startOfDay(for: from), to: overview.interval.end).month ?? 0
+        return max(months, 1)
+    }
+    let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: overview.interval.end).day ?? 0
+    return max(days, 1)
+}
+
+struct BudgetInsight: Identifiable {
+    enum Kind {
+        case attention, good
+    }
+
+    let kind: Kind
+    let group: ExpenseGroup?
+    let title: String
+    let detail: String
+    /// A limit worth switching to (per the overview's period), offered as a one-tap action.
+    let suggestedLimit: Decimal?
+    var id: String { "\(kind)-\(group?.name ?? "all")-\(title)" }
+}
+
+/// Plain rules a finance coach would apply: judge each budget against how much of the period has passed,
+/// look at the last few periods for limits that are always too low, and point out money left over.
+/// `history` holds the overviews for the periods before this one, oldest first.
+func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], expenses: [Expense] = [], now: Date = Date()) -> [BudgetInsight] {
+    var insights: [BudgetInsight] = []
+    let periodName = overview.period.rawValue.lowercased()
+    let remaining = remainingUnits(in: overview, now: now)
+    let unit = overview.period == .year ? "month" : "day"
+
+    for status in overview.groups {
+        guard let limit = status.limit, let left = status.left else { continue }
+        let name = status.group.name
+        let statusPeriod = status.period.rawValue.lowercased()
+        // Recent history only means something when it's measured the same way as now.
+        let pastSpending = status.usesOwnRhythm ? [] : history.compactMap { past in
+            past.groups.first { $0.group.persistentModelID == status.group.persistentModelID }
+        }
+        let overCount = pastSpending.filter(\.isOver).count
+
+        if status.isOver {
+            var detail = "You've spent \(money(status.spent)) of \(money(limit))."
+            var suggestion: Decimal?
+            if pastSpending.count >= 3 && overCount >= pastSpending.count - 1 {
+                let average = pastSpending.map(\.spent).reduce(Decimal(0), +) / Decimal(pastSpending.count)
+                let rounded = roundUp(average, to: 5)
+                if rounded > limit {
+                    suggestion = rounded
+                    detail = "It went over \(overCount) of the last \(pastSpending.count) \(periodName)s (average \(money(average.roundedToCents))). A limit of \(money(rounded)) would be more realistic, or plan to cut back."
+                }
+            }
+            insights.append(BudgetInsight(kind: .attention, group: status.group, title: "\(name) is \(money(-left)) over.", detail: detail, suggestedLimit: suggestion))
+        } else if overview.isCurrent && status.fractionUsed > status.elapsed + 0.15 && remaining > 0 && !status.usesOwnRhythm {
+            let perUnit = (left / Decimal(remaining)).roundedToCents
+            let used = Int((status.fractionUsed * 100).rounded())
+            let gone = Int((status.elapsed * 100).rounded())
+            insights.append(BudgetInsight(kind: .attention, group: status.group, title: "\(name) is ahead of pace.", detail: "\(used)% used with \(gone)% of the \(periodName) gone. Keep it under \(money(perUnit)) a \(unit) to finish on budget.", suggestedLimit: nil))
+        } else if overview.isCurrent && status.usesOwnRhythm && status.fractionUsed > status.elapsed + 0.15 {
+            let used = Int((status.fractionUsed * 100).rounded())
+            let gone = Int((status.elapsed * 100).rounded())
+            insights.append(BudgetInsight(kind: .attention, group: status.group, title: "\(name) is ahead of pace.", detail: "\(used)% of this \(statusPeriod)'s \(money(limit)) used with \(gone)% of the \(statusPeriod) gone.", suggestedLimit: nil))
+        } else if status.spent > 0 {
+            let scope = status.usesOwnRhythm ? " this \(statusPeriod)" : ""
+            insights.append(BudgetInsight(kind: .good, group: status.group, title: "\(name) is on track.", detail: "\(money(left)) left of \(money(limit))\(scope).", suggestedLimit: nil))
+        }
+    }
+
+    // Periods with no spending at all (often before the budget existed) say nothing about habits.
+    let tracked = history.filter { $0.totalSpent > 0 }
+    insights += spendingPatternInsights(overview, tracked: tracked, expenses: expenses, now: now)
+
+    if let previous = history.last, previous.totalSpent > 0, let previousLeft = previous.totalLeft, previousLeft > 0 {
+        insights.append(BudgetInsight(kind: .good, group: nil, title: "Last \(periodName) you were \(money(previousLeft)) under budget.", detail: "Consider moving it to savings so it doesn't get spent.", suggestedLimit: nil))
+    }
+    let underCount = tracked.filter { ($0.totalLeft ?? -1) >= 0 }.count
+    if tracked.count >= 3 && underCount >= tracked.count - 1 {
+        insights.append(BudgetInsight(kind: .good, group: nil, title: "Under budget \(underCount) of the last \(tracked.count) \(periodName)s.", detail: "Your limits fit how you actually spend. Keep it up.", suggestedLimit: nil))
+    }
+    return insights
+}
+
+/// Patterns beyond single budgets: pace against your usual, spending with no limit, one big purchase,
+/// and weekend-heavy spending.
+private func spendingPatternInsights(_ overview: BudgetOverview, tracked: [BudgetOverview], expenses: [Expense], now: Date) -> [BudgetInsight] {
+    var insights: [BudgetInsight] = []
+    let periodName = overview.period.rawValue.lowercased()
+    let scope = overview.isCurrent ? "this \(periodName)" : periodName
+
+    // Pace against the usual: compare where this period is heading with the recent average.
+    if overview.isCurrent, tracked.count >= 2, overview.elapsed >= 0.2, overview.totalSpent > 0 {
+        let usual = tracked.map(\.totalSpent).reduce(Decimal(0), +) / Decimal(tracked.count)
+        let projected = overview.totalSpent / Decimal(overview.elapsed)
+        if usual > 0 {
+            let ratio = Double(truncating: (projected / usual) as NSDecimalNumber)
+            let percent = Int((abs(ratio - 1) * 100).rounded())
+            if ratio >= 1.2 {
+                insights.append(BudgetInsight(kind: .attention, group: nil, title: "Spending is running \(percent)% above your usual \(periodName).", detail: "You usually spend about \(money(usual.roundedToCents)). At this pace you'll reach \(money(projected.roundedToCents)).", suggestedLimit: nil))
+            } else if ratio <= 0.85 {
+                insights.append(BudgetInsight(kind: .good, group: nil, title: "Spending is \(percent)% below your usual \(periodName).", detail: "You usually spend about \(money(usual.roundedToCents)). Nice restraint.", suggestedLimit: nil))
+            }
+        }
+    }
+
+    // Money spent with no limit at all.
+    let uncapped = overview.ungroupedSpent + overview.groups.filter { $0.limit == nil }.map(\.spent).reduce(Decimal(0), +)
+    if overview.hasLimits, overview.totalSpent > 0, uncapped > 0, uncapped / overview.totalSpent >= Decimal(string: "0.15")! {
+        let share = Int((Double(truncating: (uncapped / overview.totalSpent) as NSDecimalNumber) * 100).rounded())
+        insights.append(BudgetInsight(kind: .attention, group: nil, title: "\(money(uncapped)) \(scope) has no limit.", detail: "That's \(share)% of your spending. Giving those budgets a limit keeps the total in check.", suggestedLimit: nil))
+    }
+
+    let inPeriod = expenses.filter { $0.countsAsSpending && overview.interval.contains($0.date) }
+
+    // One purchase taking a big share.
+    if overview.totalSpent > 0, let biggest = inPeriod.max(by: { $0.myShare < $1.myShare }), inPeriod.count >= 3 {
+        let share = Double(truncating: (biggest.myShare / overview.totalSpent) as NSDecimalNumber)
+        if share >= 0.3 {
+            insights.append(BudgetInsight(kind: .attention, group: biggest.group, title: "\(biggest.title) was \(Int((share * 100).rounded()))% of your spending \(scope).", detail: "One \(money(biggest.myShare)) purchase. Worth checking it was planned.", suggestedLimit: nil))
+        }
+    }
+
+    // Weekend-heavy spending over the last eight weeks.
+    let calendar = Calendar.current
+    if let since = calendar.date(byAdding: .weekOfYear, value: -8, to: now) {
+        let recent = expenses.filter { $0.countsAsSpending && $0.date >= since && $0.date <= now }
+        let total = recent.map(\.myShare).reduce(Decimal(0), +)
+        let weekend = recent.filter { calendar.isDateInWeekend($0.date) }.map(\.myShare).reduce(Decimal(0), +)
+        if recent.count >= 8, total > 0 {
+            let share = Double(truncating: (weekend / total) as NSDecimalNumber)
+            if share >= 0.55 {
+                insights.append(BudgetInsight(kind: .attention, group: nil, title: "\(Int((share * 100).rounded()))% of your spending happens at weekends.", detail: "Over the last 8 weeks. Setting a weekend amount in advance can help.", suggestedLimit: nil))
+            }
+        }
+    }
+    return insights
+}
+
+private func money(_ amount: Decimal) -> String {
+    amount.formatted(.currency(code: "NZD"))
+}
+
+private func roundUp(_ amount: Decimal, to step: Decimal) -> Decimal {
+    var value = amount / step
+    var result = Decimal()
+    NSDecimalRound(&result, &value, 0, .up)
+    return result * step
+}

@@ -46,6 +46,27 @@ extension RoundedRectangle {
 }
 
 extension View {
+    /// An amount input that reads as a field: bordered box, heavy tabular digits, right aligned.
+    func dbAmountField() -> some View {
+        keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .font(.title3.weight(.heavy))
+            .monospacedDigit()
+            .padding(.leading, 28)
+            .padding(.trailing, 12)
+            .frame(minWidth: 120, minHeight: 44)
+            .overlay(alignment: .leading) {
+                // Every amount in the app is NZD for now.
+                Text("$")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.dbMuted)
+                    .padding(.leading, 12)
+                    .accessibilityHidden(true)
+            }
+            .background(Color.dbBackground, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous).strokeBorder(Color.dbSeparator))
+    }
+
     /// Secondary action: brand tint background with brand-colored text.
     func dbSecondaryButton() -> some View {
         buttonStyle(.bordered)
