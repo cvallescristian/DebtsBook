@@ -54,6 +54,8 @@ struct SplitOptionsPicker: View {
                             .foregroundColor(.accentColor)
                     }
                 }
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }

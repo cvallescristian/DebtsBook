@@ -67,6 +67,19 @@ extension View {
             .overlay(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous).strokeBorder(Color.dbSeparator))
     }
 
+    /// Done above the keyboard to hide it. Every screen with text input needs one.
+    func keyboardDoneButton() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                .fontWeight(.semibold)
+            }
+        }
+    }
+
     /// Secondary action: brand tint background with brand-colored text.
     func dbSecondaryButton() -> some View {
         buttonStyle(.bordered)

@@ -23,6 +23,7 @@ final class PendingExpenseUITests: XCTestCase {
         let banner = app.buttons["reviewBanner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
         banner.tap()
+        XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
     }
 
     private var pendingRow: XCUIElement {
@@ -42,10 +43,10 @@ final class PendingExpenseUITests: XCTestCase {
         pendingRow.tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.textFields["Title (e.g. Groceries)"].value as? String, "Countdown")
-        let amount = app.textFields["Amount"].value as? String ?? ""
-        XCTAssertTrue(amount.contains("42.50"), "Amount was \(amount)")
-        XCTAssertTrue(app.buttons["Just Me"].isSelected)
+        XCTAssertEqual(app.textFields["expenseTitle"].value as? String, "Countdown")
+        let amount = app.textFields["expenseAmount"].value as? String ?? ""
+        XCTAssertTrue(amount.contains("42.5"), "Amount was \(amount)")
+        XCTAssertTrue(app.buttons["Just me"].isSelected)
     }
 
     func testNewExpenseFromExpensesTabStartsAsJustMe() {
@@ -53,7 +54,7 @@ final class PendingExpenseUITests: XCTestCase {
         app.buttons["tab.addExpense"].tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Just Me"].isSelected)
+        XCTAssertTrue(app.buttons["Just me"].isSelected)
     }
 
     func testLoggingPendingCreatesExpenseAndClearsPending() {
@@ -61,8 +62,8 @@ final class PendingExpenseUITests: XCTestCase {
         pendingRow.tap()
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
 
-        app.buttons["Just Me"].tap()
-        app.buttons["Create Expense"].tap()
+        app.buttons["Just me"].tap()
+        app.buttons["addExpenseButton"].tap()
 
         XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))
         XCTAssertFalse(pendingRow.exists)

@@ -44,6 +44,10 @@ UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on s
 - Don't hand-roll button padding or font sizes.
 - Secondary actions use `.dbSecondaryButton()`; filled destructive actions tint with `.dbDestructive`.
 
+### Keyboard
+
+Every screen with a text field must let people hide the keyboard: a Done button above it (`.keyboardDoneButton()`, or a `ToolbarItemGroup(placement: .keyboard)` that clears focus). Don't focus a field programmatically when a screen opens; SwiftUI then skips the keyboard toolbar.
+
 ### Design system (Swiss Blue)
 
 Tokens and components live in `DebtsBook/Views/DesignSystem/` (`Theme.swift`, `Components.swift`).
