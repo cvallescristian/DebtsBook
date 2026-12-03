@@ -37,6 +37,12 @@ UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on s
 - Put logic in unit tests; keep UI tests to checking that screens are wired up.
 - CI retries a failing test once (`-retry-tests-on-failure`) and uploads `TestResults.xcresult` on failure. Open it for screenshots before guessing.
 
+### Buttons
+
+- Add Expense lives only in the round glass + beside the tab bar (`MainTabBar`, a custom bar; the system one is hidden). UI tests tap tabs by identifier (`tab.friends`, `tab.expenses`, `tab.settings`, `tab.addExpense`). Don't add floating buttons over content. A screen that should pre-pick a friend uses `.addExpensePicksFriend(friend)`. Each tab root owns a typed `NavigationStack(path:)` with value-based first-level links, and clears it on `tabReselectCount` so tapping the selected tab again pops back to its first screen.
+- Full-width form actions (Create, Sign In, Confirm) use `.buttonStyle(.borderedProminent)` with `.controlSize(.large)`.
+- Don't hand-roll button padding or font sizes.
+
 ### Local setup
 
 Supabase-backed features (auth, friend linking, sync) require `DebtsBook/DebtsBook/Secrets.swift`, copied from `Secrets.swift.example` and filled in with each Supabase project's URL/anon key. This file is git-ignored.
@@ -69,7 +75,7 @@ Everything under `DebtsBook/DebtsBook/Services/` (note: nested one level deeper 
 - `SyncCoordinator` — runs the whole sync (`syncAll`): save, owner push, pull friends, pull each linked friend's expenses/activities, owner pull. Never overlaps (a request mid-sync queues one more run). `scheduleSync` debounces edits (2s); also runs on sign-in, network reconnect, and background refresh.
 - `SyncChangeTracker` — observes saves and marks changed `SyncedModel` rows `isDirty`, and records deletes of synced rows as `SyncTombstone`s. `Expense.syncTable` moves between `personal_expenses` (no linked friend) and the connection-shared `expenses`.
 - `OwnerSyncService` — syncs everything not shared through a connection (friends, groups, budgets, personal/unlinked expenses and activity) to the owner-only tables from migrations 0010/0011: pushes dirty rows and tombstones (`deleted_at`), pulls with a per-table since-cursor. Talks to the server through the `SyncBackend` protocol (faked in tests).
-- `SyncStatus` — observable state for the Profile `SyncStatusRow` and `SyncIcon`: syncing/failed, last synced, pending change count, online (via `NWPathMonitor`).
+- `SyncStatus` — observable state for the Settings `SyncStatusRow` and `SyncIcon`: syncing/failed, last synced, pending change count, online (via `NWPathMonitor`).
 - `NotificationService` — push permission and this device's row in `device_tokens`; pushes are sent server-side by the `notify-activity` Edge Function.
 - `ConnectService` — creates a shared `connections` row plus a redeemable invite code per friend; `redeemInvite` calls a Postgres RPC. A connection has at most two members (`user_a`/`user_b`).
 - `FriendSyncService` — pushes/pulls `Friend` rows keyed by `remoteID`, and resolves `linkedUserID` once an invite is redeemed.
@@ -92,4 +98,4 @@ RLS policies backing all of this live in `supabase/migrations/`, applied in nume
 
 ### View structure
 
-Views are grouped by feature under `DebtsBook/Views/` (`Friends/`, `Groups/`, `Expenses/`, `Reports/`, `Activity/`, `Profile/`), each typically with `...View` (list), `...DetailView`, `...NewView`, `...EditView`. `RootView` gates the UI on session restore → optional Face ID lock (`requireFaceID` in `@AppStorage`) → `MainTabView`, and, once sign-in flips true and `AccountOwnership` is confirmed, triggers `SyncCoordinator.syncAll`. Auth/account screens (`AuthView`, `AccountSwitchView`, `DeleteAccountView`, `SignInRequiredView`, invite flows) live directly under `DebtsBook/DebtsBook/Views/` rather than the feature-grouped `DebtsBook/Views/` tree — check both locations when looking for a view.
+Views are grouped by feature under `DebtsBook/Views/` (`Friends/`, `Groups/`, `Expenses/`, `Activity/`, `Settings/`), each typically with `...View` (list), `...DetailView`, `...NewView`, `...EditView`. `RootView` gates the UI on session restore → optional Face ID lock (`requireFaceID` in `@AppStorage`) → `MainTabView`, and, once sign-in flips true and `AccountOwnership` is confirmed, triggers `SyncCoordinator.syncAll`. Auth/account screens (`AuthView`, `AccountSwitchView`, `DeleteAccountView`, `SignInRequiredView`, invite flows) live directly under `DebtsBook/DebtsBook/Views/` rather than the feature-grouped `DebtsBook/Views/` tree — check both locations when looking for a view.

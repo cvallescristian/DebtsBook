@@ -4,7 +4,15 @@ import Auth
 import UniformTypeIdentifiers
 import UIKit
 
-struct ProfileView: View {
+private enum SettingsRoute: Hashable {
+    case notifications
+    case applePayImport
+}
+
+struct SettingsView: View {
+
+    @State private var path: [SettingsRoute] = []
+    @Environment(\.tabReselectCount) private var tabReselectCount
 
     @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
     @AppStorage("requireFaceID") private var requireFaceID: Bool = false
@@ -22,7 +30,7 @@ struct ProfileView: View {
     @State private var showingDeleteAccount = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     SyncStatusRow(isSignedIn: authService.isSignedIn)
@@ -54,9 +62,7 @@ struct ProfileView: View {
                     .labelsHidden()
                 }
                 Section {
-                    NavigationLink {
-                        NotificationSettingsView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.notifications) {
                         LabeledContent {
                             Text(notifyFriendChanges ? "On" : "Off")
                         } label: {
@@ -68,9 +74,7 @@ struct ProfileView: View {
                     Text("Get notified when a connected friend adds, edits, or settles a shared expense.")
                 }
                 Section {
-                    NavigationLink {
-                        ApplePayImportView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.applePayImport) {
                         Label("Apple Pay Import", systemImage: "creditcard")
                     }
                 } footer: {
@@ -175,7 +179,18 @@ struct ProfileView: View {
             .sheet(isPresented: $showingDeleteAccount) {
                 DeleteAccountView()
             }
-            .navigationTitle("Profile")
+            .navigationTitle("Settings")
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .notifications:
+                    NotificationSettingsView()
+                case .applePayImport:
+                    ApplePayImportView()
+                }
+            }
+            .onChange(of: tabReselectCount) {
+                path.removeAll()
+            }
         }
     }
 
@@ -247,6 +262,6 @@ private struct ShareSheet: UIViewControllerRepresentable {
 }
 
 #Preview {
-    ProfileView()
+    SettingsView()
         .modelContainer(PreviewSampleData.container)
 }

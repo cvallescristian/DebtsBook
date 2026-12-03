@@ -25,10 +25,10 @@ struct ExpenseNewView: View {
 
     private let pending: PendingExpense?
 
-    init(friend: Friend? = nil, pending: PendingExpense? = nil) {
+    init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false) {
         self.pending = pending
         _friendID = State(initialValue: friend?.persistentModelID)
-        _isPersonal = State(initialValue: friend == nil)
+        _isPersonal = State(initialValue: friend == nil && !startsWithFriend)
         if let pending {
             _title = State(initialValue: pending.merchant)
             _amount = State(initialValue: pending.amount)

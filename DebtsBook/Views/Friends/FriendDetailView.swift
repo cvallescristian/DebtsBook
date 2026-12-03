@@ -5,7 +5,6 @@ struct FriendDetailView: View {
 
     let friend: Friend
     @State private var showingFriendEdit: Bool = false
-    @State private var showingExpenseNew: Bool = false
     @State private var viewingExpense: Expense?
     @State private var showingSettleUpConfirmation: Bool = false
     @State private var showingInviteFriend: Bool = false
@@ -168,21 +167,6 @@ struct FriendDetailView: View {
                 }
             }
         }
-        // Room for the floating Add Expense button, so it never covers the last row.
-        .contentMargins(.bottom, 88, for: .scrollContent)
-        .overlay(alignment: .bottomTrailing) {
-            Button {
-                showingExpenseNew = true
-            } label: {
-                Label("Add Expense", systemImage: "plus")
-                    .font(.headline)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 14)
-            }
-            .buttonStyle(.borderedProminent)
-            .clipShape(Capsule())
-            .padding()
-        }
         .confirmationModal(
             isPresented: $showingSettleUpConfirmation,
             title: "Settle up with \(friend.name)?",
@@ -236,11 +220,9 @@ struct FriendDetailView: View {
                 .accessibilityLabel("Edit Friend")
             }
         }
+        .addExpensePicksFriend(friend)
         .sheet(isPresented: $showingFriendEdit){
             FriendEditView(friend: friend, onDelete: { dismiss() })
-        }
-        .sheet(isPresented: $showingExpenseNew) {
-            ExpenseNewView(friend: friend)
         }
         .sheet(item: $viewingExpense) { expense in
             ExpenseDetailView(expense: expense)
@@ -419,7 +401,7 @@ private struct FriendPeriodCard: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .animation(.default, value: offset)
         .sheet(isPresented: $showingPicker) {
-            ReportsPeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
+            PeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
                 range = newRange
                 offset = newRange.offset(of: date)
             }
@@ -461,6 +443,7 @@ private struct FriendActivityView: View {
         List(friendsActivities) { activity in
             ActivityRow(activity: activity)
         }
+        .addExpensePicksFriend(friend)
         .overlay {
             if friendsActivities.isEmpty {
                 ContentUnavailableView("No Activity", systemImage: "clock.arrow.circlepath", description: Text("Changes you make will show up here."))

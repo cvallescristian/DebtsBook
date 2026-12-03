@@ -144,7 +144,7 @@ struct ExpenseEditView: View {
                 confirmLabel: "Delete",
                 successMessage: "Expense deleted",
                 onConfirm: {
-                    delete()
+                    deleteExpense(expense, in: modelContext)
                 },
                 onDismiss: {
                     dismiss()
@@ -217,16 +217,18 @@ struct ExpenseEditView: View {
         dismiss()
     }
 
-    private func delete() {
-        let deleteActivity = Activity(type: .deleted, expenseTitle: expense.title, friendName: expense.friend?.name, amount: expense.loggedAmount, paidByMe: expense.paidByMe, friend: expense.friend)
-        DataStore.insert(deleteActivity, into: modelContext)
-        let remoteID = expense.remoteID
-        if expense.friend?.linkedUserID != nil, let remoteID {
-            Task { await ExpenseSyncService.shared.delete(remoteID: remoteID) }
-            Task { await ActivitySyncService.shared.push(activity: deleteActivity) }
-        }
-        DataStore.delete(expense, from: modelContext)
+}
+
+/// Logs the delete, removes the linked friend's copy, then deletes locally.
+func deleteExpense(_ expense: Expense, in modelContext: ModelContext) {
+    let deleteActivity = Activity(type: .deleted, expenseTitle: expense.title, friendName: expense.friend?.name, amount: expense.loggedAmount, paidByMe: expense.paidByMe, friend: expense.friend)
+    DataStore.insert(deleteActivity, into: modelContext)
+    let remoteID = expense.remoteID
+    if expense.friend?.linkedUserID != nil, let remoteID {
+        Task { await ExpenseSyncService.shared.delete(remoteID: remoteID) }
+        Task { await ActivitySyncService.shared.push(activity: deleteActivity) }
     }
+    DataStore.delete(expense, from: modelContext)
 }
 
 

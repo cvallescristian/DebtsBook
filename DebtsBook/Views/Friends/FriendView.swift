@@ -1,7 +1,15 @@
 import SwiftUI
 import SwiftData
 
+private enum FriendsRoute: Hashable {
+    case activity
+    case friend(Friend)
+}
+
 struct FriendView: View {
+
+    @State private var path: [FriendsRoute] = []
+    @Environment(\.tabReselectCount) private var tabReselectCount
 
     @State private var showingFriendNew: Bool = false
     @State private var showingRedeemInvite: Bool = false
@@ -23,8 +31,19 @@ struct FriendView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             friendsList
+            .navigationDestination(for: FriendsRoute.self) { route in
+                switch route {
+                case .activity:
+                    ActivityView()
+                case .friend(let friend):
+                    FriendDetailView(friend: friend)
+                }
+            }
+            .onChange(of: tabReselectCount) {
+                path.removeAll()
+            }
             .navigationTitle("Friends")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -38,11 +57,16 @@ struct FriendView: View {
                         Image(systemName: "link.circle")
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItemGroup(placement: .confirmationAction) {
+                    NavigationLink(value: FriendsRoute.activity) {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .accessibilityLabel("Activity")
+
                     Button {
                         showingFriendNew = true
                     } label: {
-                        Image(systemName: "plus")
+                        Image(systemName: "person.badge.plus")
                     }
                 }
             }
@@ -84,9 +108,7 @@ struct FriendView: View {
         List {
             Section {
                 ForEach(Array(friends.enumerated()), id: \.element.persistentModelID) { index, friend in
-                    NavigationLink {
-                        FriendDetailView(friend: friend)
-                    } label: {
+                    NavigationLink(value: FriendsRoute.friend(friend)) {
                         VStack(spacing: 0) {
                             // The tap target sits over the row's avatar rather than inside FriendRow,
                             // so rows don't redraw (and read a just-deleted friend) on every list update.
@@ -117,7 +139,7 @@ struct FriendView: View {
         }
         .overlay {
             if friends.isEmpty {
-                ContentUnavailableView("No Friends", systemImage: "person.2", description: Text("Tap + to add your first friend."))
+                ContentUnavailableView("No Friends", systemImage: "person.2", description: Text("Tap \(Image(systemName: "person.badge.plus")) at the top to add your first friend."))
             }
         }
         .refreshable {

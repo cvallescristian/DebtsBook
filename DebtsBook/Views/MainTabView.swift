@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 enum MainTab: Hashable {
-    case friends, reports, expenses, activity, profile
+    case friends, expenses, settings
 }
 
 struct MainTabView: View {
@@ -10,32 +10,51 @@ struct MainTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var pendingExpenses: [PendingExpense]
     @Query private var expenses: [Expense]
+    @Query private var friends: [Friend]
     @State private var selectedTab: MainTab = .friends
     @State private var router = NotificationRouter.shared
     @State private var notifiedExpense: Expense?
+    @State private var showingExpensesActivity = false
+    @State private var showingExpenseNew = false
+    @State private var addExpenseContext = AddExpenseContext()
+    /// Bumped when the selected tab is tapped again; pages pushed from that tab's first screen close themselves.
+    @State private var tabResets: [MainTab: Int] = [:]
 
     private var expensesBadge: Int {
         pendingExpenses.count + expenses.filter(\.needsCategorizing).count
     }
 
     var body: some View {
+        // The system bar can't show a separate Add Expense circle, so it's hidden for MainTabBar.
+        // Content margins reach every list in a tab, pushed pages included, so rows scroll clear of the bar.
         TabView(selection: $selectedTab) {
-            Tab("Friends", systemImage: "person.2", value: MainTab.friends) {
+            Tab(value: MainTab.friends) {
                 FriendView()
+                    .environment(\.tabReselectCount, tabResets[.friends, default: 0])
+                    .toolbarVisibility(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
-            Tab("Reports", systemImage: "chart.bar", value: MainTab.reports) {
-                ReportsView()
+            Tab(value: MainTab.expenses) {
+                ExpensesView(showingActivity: $showingExpensesActivity)
+                    .environment(\.tabReselectCount, tabResets[.expenses, default: 0])
+                    .toolbarVisibility(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
-            Tab("Expenses", systemImage: "dollarsign.circle", value: MainTab.expenses) {
-                ExpensesView()
+            Tab(value: MainTab.settings) {
+                SettingsView()
+                    .environment(\.tabReselectCount, tabResets[.settings, default: 0])
+                    .toolbarVisibility(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
-            .badge(expensesBadge)
-            Tab("Activity", systemImage: "clock.arrow.circlepath", value: MainTab.activity) {
-                ActivityView()
+        }
+        .overlay(alignment: .bottom) {
+            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge, onReselect: resetTab) {
+                showingExpenseNew = true
             }
-            Tab("Profile", systemImage: "person.crop.circle", value: MainTab.profile) {
-                ProfileView()
-            }
+        }
+        .environment(addExpenseContext)
+        .sheet(isPresented: $showingExpenseNew) {
+            newExpenseView
         }
         .sheet(item: $notifiedExpense) { expense in
             ExpenseDetailView(expense: expense)
@@ -48,12 +67,23 @@ struct MainTabView: View {
         }
     }
 
+    @ViewBuilder
+    private var newExpenseView: some View {
+        if selectedTab != .friends || friends.isEmpty {
+            ExpenseNewView()
+        } else if let friend = addExpenseContext.friend {
+            ExpenseNewView(friend: friend)
+        } else {
+            ExpenseNewView(startsWithFriend: true)
+        }
+    }
+
     private func open(_ route: NotificationRoute) async {
         switch route {
         case .friends:
             selectedTab = .friends
         case .activity:
-            selectedTab = .activity
+            openActivity()
         case .expense(let remoteID):
             if let expense = expense(remoteID: remoteID) {
                 notifiedExpense = expense
@@ -64,9 +94,21 @@ struct MainTabView: View {
             if let expense = expense(remoteID: remoteID) {
                 notifiedExpense = expense
             } else {
-                selectedTab = .activity
+                openActivity()
             }
         }
+    }
+
+    private func resetTab(_ tab: MainTab) {
+        if tab == .expenses {
+            showingExpensesActivity = false
+        }
+        tabResets[tab, default: 0] += 1
+    }
+
+    private func openActivity() {
+        selectedTab = .expenses
+        showingExpensesActivity = true
     }
 
     private func expense(remoteID: UUID) -> Expense? {
