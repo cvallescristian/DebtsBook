@@ -2,7 +2,15 @@ import SwiftUI
 import SwiftData
 import Charts
 
+private struct PeriodExpensesRoute: Hashable {
+    let title: String
+    let expenses: [Expense]
+}
+
 struct ExpensesView: View {
+
+    @State private var path: [PeriodExpensesRoute] = []
+    @Environment(\.tabReselectCount) private var tabReselectCount
 
     @Binding var showingActivity: Bool
     @State private var selectedRange: BudgetPeriod = .week
@@ -112,7 +120,7 @@ struct ExpensesView: View {
 
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 ExpenseInboxSections()
 
@@ -167,6 +175,12 @@ struct ExpensesView: View {
                 }
             }
             .navigationTitle("Expenses")
+            .navigationDestination(for: PeriodExpensesRoute.self) { route in
+                PeriodExpenseListView(title: route.title, expenses: route.expenses)
+            }
+            .onChange(of: tabReselectCount) {
+                path.removeAll()
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .confirmationAction) {
                     Button {
@@ -260,13 +274,10 @@ struct ExpensesView: View {
                     .tint(.primary)
                 }
                 if filteredExpenses.count > Self.previewCount {
-                    NavigationLink {
-                        PeriodExpenseListView(
-                            title: groupFilter ?? selectedRange.label(for: selectedInterval),
-                            expenses: filteredExpenses
-                        )
-                        .popsToRootOnTabReselect()
-                    } label: {
+                    NavigationLink(value: PeriodExpensesRoute(
+                        title: groupFilter ?? selectedRange.label(for: selectedInterval),
+                        expenses: filteredExpenses
+                    )) {
                         Text("See All (\(filteredExpenses.count))")
                             .foregroundStyle(.tint)
                     }

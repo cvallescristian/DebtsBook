@@ -39,7 +39,7 @@ UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on s
 
 ### Buttons
 
-- Add Expense lives only in the round glass + beside the tab bar (`MainTabBar`, a custom bar; the system one is hidden). UI tests tap tabs by identifier (`tab.friends`, `tab.expenses`, `tab.settings`, `tab.addExpense`). Don't add floating buttons over content. A screen that should pre-pick a friend uses `.addExpensePicksFriend(friend)`. Pages pushed from a tab's first screen add `.popsToRootOnTabReselect()` so tapping the selected tab again pops back to it.
+- Add Expense lives only in the round glass + beside the tab bar (`MainTabBar`, a custom bar; the system one is hidden). UI tests tap tabs by identifier (`tab.friends`, `tab.expenses`, `tab.settings`, `tab.addExpense`). Don't add floating buttons over content. A screen that should pre-pick a friend uses `.addExpensePicksFriend(friend)`. Each tab root owns a typed `NavigationStack(path:)` with value-based first-level links, and clears it on `tabReselectCount` so tapping the selected tab again pops back to its first screen.
 - Full-width form actions (Create, Sign In, Confirm) use `.buttonStyle(.borderedProminent)` with `.controlSize(.large)`.
 - Don't hand-roll button padding or font sizes.
 

@@ -4,7 +4,15 @@ import Auth
 import UniformTypeIdentifiers
 import UIKit
 
+private enum SettingsRoute: Hashable {
+    case notifications
+    case applePayImport
+}
+
 struct SettingsView: View {
+
+    @State private var path: [SettingsRoute] = []
+    @Environment(\.tabReselectCount) private var tabReselectCount
 
     @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
     @AppStorage("requireFaceID") private var requireFaceID: Bool = false
@@ -22,7 +30,7 @@ struct SettingsView: View {
     @State private var showingDeleteAccount = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     SyncStatusRow(isSignedIn: authService.isSignedIn)
@@ -54,10 +62,7 @@ struct SettingsView: View {
                     .labelsHidden()
                 }
                 Section {
-                    NavigationLink {
-                        NotificationSettingsView()
-                            .popsToRootOnTabReselect()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.notifications) {
                         LabeledContent {
                             Text(notifyFriendChanges ? "On" : "Off")
                         } label: {
@@ -69,10 +74,7 @@ struct SettingsView: View {
                     Text("Get notified when a connected friend adds, edits, or settles a shared expense.")
                 }
                 Section {
-                    NavigationLink {
-                        ApplePayImportView()
-                            .popsToRootOnTabReselect()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.applePayImport) {
                         Label("Apple Pay Import", systemImage: "creditcard")
                     }
                 } footer: {
@@ -178,6 +180,17 @@ struct SettingsView: View {
                 DeleteAccountView()
             }
             .navigationTitle("Settings")
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .notifications:
+                    NotificationSettingsView()
+                case .applePayImport:
+                    ApplePayImportView()
+                }
+            }
+            .onChange(of: tabReselectCount) {
+                path.removeAll()
+            }
         }
     }
 

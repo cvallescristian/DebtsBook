@@ -1,7 +1,15 @@
 import SwiftUI
 import SwiftData
 
+private enum FriendsRoute: Hashable {
+    case activity
+    case friend(Friend)
+}
+
 struct FriendView: View {
+
+    @State private var path: [FriendsRoute] = []
+    @Environment(\.tabReselectCount) private var tabReselectCount
 
     @State private var showingFriendNew: Bool = false
     @State private var showingRedeemInvite: Bool = false
@@ -23,8 +31,19 @@ struct FriendView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             friendsList
+            .navigationDestination(for: FriendsRoute.self) { route in
+                switch route {
+                case .activity:
+                    ActivityView()
+                case .friend(let friend):
+                    FriendDetailView(friend: friend)
+                }
+            }
+            .onChange(of: tabReselectCount) {
+                path.removeAll()
+            }
             .navigationTitle("Friends")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -39,10 +58,7 @@ struct FriendView: View {
                     }
                 }
                 ToolbarItemGroup(placement: .confirmationAction) {
-                    NavigationLink {
-                        ActivityView()
-                            .popsToRootOnTabReselect()
-                    } label: {
+                    NavigationLink(value: FriendsRoute.activity) {
                         Image(systemName: "clock.arrow.circlepath")
                     }
                     .accessibilityLabel("Activity")
@@ -92,10 +108,7 @@ struct FriendView: View {
         List {
             Section {
                 ForEach(Array(friends.enumerated()), id: \.element.persistentModelID) { index, friend in
-                    NavigationLink {
-                        FriendDetailView(friend: friend)
-                            .popsToRootOnTabReselect()
-                    } label: {
+                    NavigationLink(value: FriendsRoute.friend(friend)) {
                         VStack(spacing: 0) {
                             // The tap target sits over the row's avatar rather than inside FriendRow,
                             // so rows don't redraw (and read a just-deleted friend) on every list update.

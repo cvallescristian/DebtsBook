@@ -5,26 +5,6 @@ extension EnvironmentValues {
     @Entry var tabReselectCount = 0
 }
 
-private struct PopsToRootOnTabReselect: ViewModifier {
-    @Environment(\.tabReselectCount) private var reselectCount
-    @Environment(\.dismiss) private var dismiss
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: reselectCount) {
-                dismiss()
-            }
-    }
-}
-
-extension View {
-    /// For a page pushed from a tab's first screen: tapping that tab again pops back with the system animation,
-    /// taking any deeper pages with it.
-    func popsToRootOnTabReselect() -> some View {
-        modifier(PopsToRootOnTabReselect())
-    }
-}
-
 /// Custom glass tab bar with Add Expense as a separate circle beside it.
 struct MainTabBar: View {
     @Binding var selection: MainTab
