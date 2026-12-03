@@ -4,6 +4,8 @@ import SwiftData
 struct ExpenseRow: View {
 
     let expense: Expense
+    /// Off when the list is already grouped by day.
+    var showsDate = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -23,8 +25,10 @@ struct ExpenseRow: View {
             }
             HStack {
                 Text(expense.isPersonal ? "Personal" : expense.paidByLabel)
-                Text(expense.date, format: .dateTime.day().month().year())
-                    .foregroundStyle(Color.dbMuted)
+                if showsDate {
+                    Text(expense.date, format: .dateTime.day().month().year())
+                        .foregroundStyle(Color.dbMuted)
+                }
                 SyncIcon(item: expense)
                 Spacer()
                 if !expense.isPersonal {

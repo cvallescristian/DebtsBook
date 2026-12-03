@@ -25,8 +25,9 @@ struct ExpenseNewView: View {
 
     private let pending: PendingExpense?
 
-    init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false) {
+    init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false, group: ExpenseGroup? = nil) {
         self.pending = pending
+        _groupID = State(initialValue: group?.persistentModelID)
         _friendID = State(initialValue: friend?.persistentModelID)
         _isPersonal = State(initialValue: friend == nil && !startsWithFriend)
         if let pending {

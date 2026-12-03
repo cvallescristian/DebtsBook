@@ -11,7 +11,7 @@ struct MainTabView: View {
     @Query private var pendingExpenses: [PendingExpense]
     @Query private var expenses: [Expense]
     @Query private var friends: [Friend]
-    @State private var selectedTab: MainTab = .friends
+    @State private var selectedTab: MainTab = .expenses
     @State private var router = NotificationRouter.shared
     @State private var notifiedExpense: Expense?
     @State private var showingExpensesActivity = false
@@ -69,7 +69,9 @@ struct MainTabView: View {
 
     @ViewBuilder
     private var newExpenseView: some View {
-        if selectedTab != .friends || friends.isEmpty {
+        if selectedTab == .expenses, let group = addExpenseContext.group {
+            ExpenseNewView(group: group)
+        } else if selectedTab != .friends || friends.isEmpty {
             ExpenseNewView()
         } else if let friend = addExpenseContext.friend {
             ExpenseNewView(friend: friend)

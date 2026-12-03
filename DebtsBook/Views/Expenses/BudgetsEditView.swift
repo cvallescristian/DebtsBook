@@ -27,7 +27,7 @@ struct BudgetsEditView: View {
                     Text("\(weeklyTotal.formatted(.currency(code: "NZD"))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: "NZD"))) a month")
                         .font(.headline.weight(.heavy))
                         .dbNumberStyle()
-                    Text("The sum of your groups.")
+                    Text("The sum of your budgets.")
                         .font(.caption)
                         .foregroundStyle(Color.dbMuted)
                 }
@@ -55,15 +55,15 @@ struct BudgetsEditView: View {
                 Button {
                     showingGroupNew = true
                 } label: {
-                    Label("Add group", systemImage: "plus")
+                    Label("Add budget", systemImage: "plus")
                         .font(.body.weight(.semibold))
                 }
                 .moveDisabled(true)
                 .deleteDisabled(true)
             } header: {
-                SectionLabel("Groups")
+                SectionLabel("Budgets")
             } footer: {
-                Text("Tap a group to change its limit. Set it per week, month or year; DebtsBook works out the rest.")
+                Text("Tap a budget to change its limit. Set it per week, month or year; DebtsBook works out the rest.")
             }
             .dbCardRow()
         }
@@ -85,10 +85,10 @@ struct BudgetsEditView: View {
         }
         .confirmationModal(
             isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }),
-            title: "Delete \(deletingGroup?.name ?? "group")?",
-            message: "Its expenses stay, but won't be in a group anymore.",
+            title: "Delete \(deletingGroup?.name ?? "budget")?",
+            message: "Its expenses stay, but won't be in a budget anymore.",
             confirmLabel: "Delete",
-            successMessage: "Group deleted",
+            successMessage: "Budget deleted",
             onConfirm: {
                 if let deletingGroup {
                     deleteGroup(deletingGroup, budgets: budgets, expenses: expenses, in: modelContext)
@@ -109,31 +109,29 @@ private struct BudgetEditRow: View {
             GroupIcon(group: group, size: 36)
             Text(group.name)
                 .font(.body.weight(.medium))
-                .lineLimit(1)
+                .lineLimit(2)
+                .layoutPriority(1)
             Spacer(minLength: 8)
             HStack(spacing: 6) {
-                VStack(alignment: .trailing, spacing: 0) {
-                    if let limit {
-                        Text(limit, format: .currency(code: "NZD"))
+                if let limit {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(limit, format: .currency(code: "NZD").precision(.fractionLength(0...2)))
                             .font(.dbAmount)
                             .dbNumberStyle()
-                            .lineLimit(1)
-                            .fixedSize()
-                        Text("a \(rhythm.rawValue.lowercased())")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color.dbMuted)
-                    } else {
-                        Text("No limit")
-                            .font(.subheadline.weight(.medium))
+                        Text("/\(rhythm.shortName)")
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.dbMuted)
                     }
+                } else {
+                    Text("No limit")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color.dbMuted)
                 }
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tint)
             }
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .frame(minHeight: 36)
             .background(Color.dbBackground, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous).strokeBorder(Color.dbSeparator))
         }
@@ -154,6 +152,10 @@ struct GroupLimitSheet: View {
     @State private var typedIn: BudgetPeriod = .week
     @State private var noLimit = false
     @State private var loaded = false
+    @State private var editingStyle = false
+    @State private var name = ""
+    @State private var colorName: String?
+    @State private var iconName: String?
     @FocusState private var focused: BudgetPeriod?
 
     private func parse(_ string: String) -> Decimal? {
@@ -175,26 +177,40 @@ struct GroupLimitSheet: View {
                                 .font(.body.weight(.medium))
                             Spacer()
                             TextField("$0.00", text: binding(for: period))
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .font(.title3.weight(.heavy))
-                                .dbNumberStyle()
-                                .focused($focused, equals: period)
+                                .dbAmountField()
                                 .frame(maxWidth: 170)
+                                .focused($focused, equals: period)
                                 .accessibilityLabel("Limit per \(period.rawValue.lowercased())")
                         }
                         .disabled(noLimit)
                         .opacity(noLimit ? 0.4 : 1)
                     }
                 } header: {
-                    HStack(spacing: 10) {
-                        GroupIcon(group: group, size: 32)
-                        Text(group.name)
+                    HStack(spacing: 12) {
+                        Button {
+                            editingStyle = true
+                        } label: {
+                            GroupIcon(name: name.isEmpty ? group.name : name, iconName: iconName, color: GroupStyle.color(named: colorName) ?? .accentColor, size: 44)
+                                .overlay(alignment: .bottomTrailing) {
+                                    Image(systemName: "pencil.circle.fill")
+                                        .font(.body)
+                                        .foregroundStyle(.white, Color.accentColor)
+                                        .offset(x: 6, y: 6)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Change icon and colour")
+                        TextField("Budget name", text: $name)
                             .font(.title3.weight(.heavy))
                             .foregroundStyle(Color.dbInk)
+                            .submitLabel(.done)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(Color.dbBackground, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous).strokeBorder(Color.dbSeparator))
                     }
                     .textCase(nil)
-                    .padding(.bottom, 6)
+                    .padding(.bottom, 8)
                 } footer: {
                     Text("Type in any one. The others update.")
                 }
@@ -204,8 +220,10 @@ struct GroupLimitSheet: View {
                     Toggle("No limit, just track spending", isOn: $noLimit)
                 }
                 .dbCardRow()
+
             }
             .dbScreenBackground()
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Limit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -220,10 +238,35 @@ struct GroupLimitSheet: View {
                     }
                     .fontWeight(.semibold)
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        focused = nil
+                    }
+                    .fontWeight(.semibold)
+                }
             }
             .onAppear(perform: load)
+            .sheet(isPresented: $editingStyle) {
+                NavigationStack {
+                    Form {
+                        GroupStyleSections(name: name, colorName: $colorName, iconName: $iconName)
+                    }
+                    .dbScreenBackground()
+                    .navigationTitle("Icon and colour")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                editingStyle = false
+                            }
+                            .fontWeight(.semibold)
+                        }
+                    }
+                }
+            }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.75), .large])
     }
 
     private func binding(for period: BudgetPeriod) -> Binding<String> {
@@ -243,6 +286,9 @@ struct GroupLimitSheet: View {
     private func load() {
         guard !loaded else { return }
         loaded = true
+        name = group.name
+        colorName = group.colorName
+        iconName = group.iconName
         typedIn = BudgetRhythm.get(for: group) ?? .week
         let hasLimit = groupLimit(for: group, period: .week, budgets: budgets) != nil
         noLimit = !hasLimit
@@ -254,6 +300,13 @@ struct GroupLimitSheet: View {
     }
 
     private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty && trimmed != group.name {
+            renameBudget(group, to: trimmed)
+        }
+        group.colorName = colorName
+        group.iconName = iconName
+        DataStore.commit(modelContext)
         if noLimit {
             setGroupLimit(nil, per: typedIn, for: group, budgets: budgets, in: modelContext)
         } else if let amount = text[typedIn].flatMap(parse), amount > 0 {
@@ -261,6 +314,16 @@ struct GroupLimitSheet: View {
         }
         dismiss()
     }
+}
+
+/// Renames a budget, keeping its device-only rhythm and order (keyed by name until it has synced).
+func renameBudget(_ group: ExpenseGroup, to newName: String) {
+    let rhythm = BudgetRhythm.get(for: group)
+    let oldKey = BudgetOrder.groupKey(group)
+    BudgetRhythm.set(nil, for: group)
+    group.name = newName
+    BudgetRhythm.set(rhythm, for: group)
+    BudgetOrder.renameKey(from: oldKey, to: BudgetOrder.groupKey(group))
 }
 
 /// Removes a group and its limits; its expenses stay, just without a group.

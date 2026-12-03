@@ -35,7 +35,7 @@ struct GroupEditView: View {
                 GroupStyleSections(name: name, colorName: $colorName, iconName: $iconName)
 
                 Section {
-                    Button("Delete Group", role: .destructive) {
+                    Button("Delete Budget", role: .destructive) {
                         showingDeleteConfirmation = true
                     }
                 }
@@ -57,7 +57,7 @@ struct GroupEditView: View {
                 }
             )
             .dbScreenBackground()
-            .navigationTitle(Text("Edit Group"))
+            .navigationTitle(Text("Edit Budget"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

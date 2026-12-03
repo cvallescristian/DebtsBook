@@ -98,7 +98,7 @@ struct ExpenseDetailView: View {
                 }
                 // Hidden like the old row chip: no groups, or none of a shared expense is your spending.
                 if !groups.isEmpty && expense.myShare > 0 {
-                    LabeledContent("Group") {
+                    LabeledContent("Budget") {
                         Menu {
                             ExpenseGroupChoices(expense: expense, groups: groups)
                         } label: {
@@ -155,7 +155,7 @@ struct ExpenseDetailView: View {
                 Text(group.name)
             }
         } else {
-            Text("No group")
+            Text("No budget")
                 .foregroundStyle(Color.dbMuted)
         }
     }

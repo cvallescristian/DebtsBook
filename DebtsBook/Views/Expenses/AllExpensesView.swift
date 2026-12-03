@@ -91,6 +91,21 @@ struct AllExpensesView: View {
         }
     }
 
+    private var filteredGroup: ExpenseGroup? {
+        if case .group(let group) = filter {
+            return group
+        }
+        return nil
+    }
+
+    private var emptyTitle: String {
+        switch filter {
+        case .all: return "No expenses yet."
+        case .group(let group): return "No \(group.name) expenses yet."
+        case .noGroup: return "No expenses without a budget."
+        }
+    }
+
     private var title: String {
         switch filter {
         case .all: return "All expenses"
@@ -105,6 +120,7 @@ struct AllExpensesView: View {
                 filterChips
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                if !filtered.isEmpty {
                 Picker("Group by", selection: $grouping) {
                     ForEach(Grouping.allCases, id: \.self) { option in
                         Text(option.rawValue).tag(option)
@@ -114,6 +130,7 @@ struct AllExpensesView: View {
                 .labelsHidden()
                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                 .listRowBackground(Color.clear)
+                }
             }
             .listRowSeparator(.hidden)
 
@@ -129,13 +146,27 @@ struct AllExpensesView: View {
                 .dbCardRow()
             }
 
+            if filtered.isEmpty && searchText.isEmpty {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(emptyTitle)
+                            .font(.body.weight(.semibold))
+                        Text("Tap + to add one.")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.dbMuted)
+                    }
+                    .padding(.vertical, 6)
+                }
+                .dbCardRow()
+            }
+
             ForEach(sections, id: \.title) { section in
                 Section {
                     ForEach(section.expenses) { expense in
                         Button {
                             viewingExpense = expense
                         } label: {
-                            ExpenseRow(expense: expense)
+                            ExpenseRow(expense: expense, showsDate: grouping != .day)
                         }
                         .tint(.primary)
                         .settleSwipeAction(for: expense, in: modelContext)
@@ -155,15 +186,12 @@ struct AllExpensesView: View {
         }
         .dbScreenBackground()
         .overlay {
-            if filtered.isEmpty {
-                if searchText.isEmpty {
-                    ContentUnavailableView("No Expenses", systemImage: "list.bullet.rectangle", description: Text("Expenses you add will show up here."))
-                } else {
-                    ContentUnavailableView.search(text: searchText)
-                }
+            if filtered.isEmpty && !searchText.isEmpty {
+                ContentUnavailableView.search(text: searchText)
             }
         }
         .searchable(text: $searchText, prompt: "Search expenses")
+        .addExpensePicksGroup(filteredGroup)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $viewingExpense) { expense in
@@ -182,21 +210,27 @@ struct AllExpensesView: View {
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip("All", isOn: filter == .all) { filter = .all }
+                chip("All", icon: nil, isOn: filter == .all) { filter = .all }
                 ForEach(BudgetOrder.sorted(groups)) { group in
-                    chip(group.name, isOn: filter == .group(group)) { filter = .group(group) }
+                    chip(group.name, icon: AnyView(GroupIcon(group: group, size: 22)), isOn: filter == .group(group)) { filter = .group(group) }
                 }
-                chip(PeriodSpending.noGroupName, isOn: filter == .noGroup) { filter = .noGroup }
+                chip(PeriodSpending.noGroupName, icon: AnyView(GroupIcon(name: PeriodSpending.noGroupName, iconName: "tray.fill", color: .gray, size: 22)), isOn: filter == .noGroup) { filter = .noGroup }
             }
             .padding(.vertical, 2)
         }
     }
 
-    private func chip(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+    private func chip(_ title: String, icon: AnyView?, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            HStack(spacing: 6) {
+                if let icon {
+                    icon
+                }
+                Text(title)
+            }
                 .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
+                .padding(.leading, icon == nil ? 14 : 7)
+                .padding(.trailing, 14)
                 .frame(minHeight: 36)
                 .foregroundStyle(isOn ? Color.dbBackground : Color.dbInk)
                 .background(isOn ? Color.dbInk : Color.dbSurface, in: Capsule())

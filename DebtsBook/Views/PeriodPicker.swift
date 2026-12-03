@@ -11,6 +11,8 @@ struct PeriodPicker: View {
     let spendingDates: [Date]
     /// Shows a Week / Month / Year switch at the top so the range can be changed here too.
     let allowsRangeChange: Bool
+    /// Oldest date that can be picked; defaults to the oldest spending date.
+    let availableFrom: Date?
     let onSelect: (BudgetPeriod, Date) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -21,7 +23,8 @@ struct PeriodPicker: View {
 
     private let calendar = Calendar.current
 
-    init(range: BudgetPeriod, selected: DateInterval, spendingDates: [Date], allowsRangeChange: Bool = false, onSelect: @escaping (BudgetPeriod, Date) -> Void) {
+    init(range: BudgetPeriod, selected: DateInterval, spendingDates: [Date], allowsRangeChange: Bool = false, availableFrom: Date? = nil, onSelect: @escaping (BudgetPeriod, Date) -> Void) {
+        self.availableFrom = availableFrom
         self.selectedRange = range
         self.selected = selected
         self.spendingDates = spendingDates
@@ -36,7 +39,7 @@ struct PeriodPicker: View {
     }
 
     private var earliest: Date {
-        spendingDates.min() ?? Date()
+        availableFrom ?? spendingDates.min() ?? Date()
     }
 
     private func isAvailable(_ interval: DateInterval) -> Bool {
@@ -89,7 +92,7 @@ struct PeriodPicker: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.8), .large])
     }
 
     private func choose(_ interval: DateInterval) {

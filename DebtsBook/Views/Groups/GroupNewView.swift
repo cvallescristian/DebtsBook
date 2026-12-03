@@ -37,7 +37,7 @@ struct GroupNewView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .dbScreenBackground()
-            .navigationTitle(Text("New Group"))
+            .navigationTitle(Text("New Budget"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

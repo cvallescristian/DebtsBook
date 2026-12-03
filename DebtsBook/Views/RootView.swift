@@ -12,17 +12,22 @@ struct RootView: View {
     @State private var authService = AuthService.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Group {
-            if authService.isRestoringSession {
-                LaunchLoadingView()
-            } else if requireFaceID && !isUnlocked {
+        ZStack {
+            if requireFaceID && !isUnlocked {
                 LockScreenView(onUnlock: { isUnlocked = true })
-            } else {
+            } else if !authService.isRestoringSession {
                 MainTabView()
             }
+            if authService.isRestoringSession {
+                LaunchLoadingView()
+                    .transition(reduceMotion ? .opacity : .circleReveal)
+                    .zIndex(1)
+            }
         }
+        .animation(.easeInOut(duration: 0.6), value: authService.isRestoringSession)
         .preferredColorScheme(appearanceMode.colorScheme)
         // The asset-catalog accent alone didn't reach prominent buttons in sheets; set it explicitly.
         .tint(Color("AccentColor"))

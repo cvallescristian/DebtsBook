@@ -65,7 +65,7 @@ enum BudgetPeriod: String, Codable, CaseIterable {
 }
 
 struct PeriodSpending: Identifiable {
-    static let noGroupName = "No Group"
+    static let noGroupName = "No budget"
 
     let offset: Int
     let interval: DateInterval

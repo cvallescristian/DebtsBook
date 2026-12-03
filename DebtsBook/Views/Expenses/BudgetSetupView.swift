@@ -23,6 +23,7 @@ struct BudgetSetupView: View {
     @State private var drafts: [Draft] = []
     @State private var customName = ""
     @FocusState private var customFocused: Bool
+    @FocusState private var amountFocus: String?
 
     private var options: [String] {
         var names = groups.map(\.name)
@@ -56,6 +57,14 @@ struct BudgetSetupView: View {
             .navigationTitle("Step \(step) of 3")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        amountFocus = nil
+                        customFocused = false
+                    }
+                    .fontWeight(.semibold)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     if step == 1 {
                         Button("Cancel") {
@@ -76,7 +85,7 @@ struct BudgetSetupView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("What do you spend on?")
                 .font(.title.weight(.heavy))
-            Text("Pick the groups you want to track. You can change them anytime.")
+            Text("Pick the budgets you want to track. You can change them anytime.")
                 .foregroundStyle(Color.dbMuted)
             ScrollView {
                 FlowLayout(spacing: 8) {
@@ -101,7 +110,7 @@ struct BudgetSetupView: View {
                     }
                 }
                 HStack {
-                    TextField("Your own group", text: $customName)
+                    TextField("Your own budget", text: $customName)
                         .focused($customFocused)
                         .submitLabel(.done)
                         .onSubmit(addCustom)
@@ -134,32 +143,41 @@ struct BudgetSetupView: View {
                 .font(.title.weight(.heavy))
             Text("Per week or per month, whatever is easier to think about.")
                 .foregroundStyle(Color.dbMuted)
-            List {
-                ForEach($drafts) { $draft in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Label(draft.name, systemImage: GroupStyle.defaultIconName(for: draft.name))
-                                .font(.body.weight(.semibold))
-                            Spacer()
-                            TextField("$0.00", text: $draft.amount)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .font(.title3.weight(.heavy))
-                                .frame(maxWidth: 130)
+            ScrollView {
+                VStack(spacing: 12) {
+                    ForEach($drafts) { $draft in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Label(draft.name, systemImage: GroupStyle.defaultIconName(for: draft.name))
+                                    .font(.body.weight(.semibold))
+                                Spacer()
+                                TextField("$0.00", text: $draft.amount)
+                                    .dbAmountField()
+                                    .frame(maxWidth: 150)
+                                    .focused($amountFocus, equals: draft.name)
+                                    .accessibilityLabel("\(draft.name) limit")
+                            }
+                            Picker("Per", selection: $draft.period) {
+                                Text("Week").tag(BudgetPeriod.week)
+                                Text("Month").tag(BudgetPeriod.month)
+                            }
+                            .pickerStyle(.segmented)
+                            if let line = conversionLine(for: draft) {
+                                Text(line)
+                                    .font(.subheadline)
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.dbMuted)
+                                    .contentTransition(.numericText())
+                            }
                         }
-                        Picker("Per", selection: $draft.period) {
-                            Text("Week").tag(BudgetPeriod.week)
-                            Text("Month").tag(BudgetPeriod.month)
-                        }
-                        .pickerStyle(.segmented)
+                        .padding(DBMetrics.cardPadding)
+                        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
                     }
-                    .padding(.vertical, 4)
-                    .dbCardRow()
                 }
             }
-            .dbScreenBackground()
-            .contentMargins(.horizontal, 0, for: .scrollContent)
+            .scrollDismissesKeyboard(.interactively)
             primaryButton("Next", disabled: false) {
+                amountFocus = nil
                 step = 3
             }
         }
@@ -173,11 +191,21 @@ struct BudgetSetupView: View {
                 Text("About \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: "NZD"))) a month · \((weeklyTotal / 7).roundedToCents.formatted(.currency(code: "NZD"))) a day")
                     .font(.subheadline)
             }
-            Text("Expenses you add go into these groups. The Expenses tab shows what's left, and Insights tells you how you're doing.")
+            Text("Expenses you add go into these budgets. The Expenses tab shows what's left, and Insights tells you how you're doing.")
                 .foregroundStyle(Color.dbMuted)
             Spacer()
             primaryButton("Done", disabled: false, action: finish)
         }
+    }
+
+    /// "= $433.33 a month · $5,200.00 a year" for a weekly amount, and the other way round for a monthly one.
+    private func conversionLine(for draft: Draft) -> String? {
+        guard let amount = Decimal(string: draft.amount.replacingOccurrences(of: ",", with: ".")), amount > 0 else { return nil }
+        let others = BudgetPeriod.allCases.filter { $0 != draft.period }
+        let parts = others.map { period in
+            "\(period.convert(amount, from: draft.period).formatted(.currency(code: "NZD"))) a \(period.rawValue.lowercased())"
+        }
+        return "= " + parts.joined(separator: " · ")
     }
 
     private func primaryButton(_ title: String, disabled: Bool, action: @escaping () -> Void) -> some View {

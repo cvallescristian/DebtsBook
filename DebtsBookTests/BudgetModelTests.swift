@@ -207,6 +207,31 @@ struct BudgetPlanTests {
         #expect(overview.groups.last?.limit == nil)
     }
 
+    @Test func monthlyBudgetInWeekViewIsMeasuredMonthToDate() {
+        let subs = group("Subscriptions Rhythm")
+        let budgets = BudgetPeriod.allCases.map { Budget(amount: $0.convert(60, from: .month), period: $0, group: subs) }
+        let earlierThisMonth = Calendar.current.date(byAdding: .day, value: -1, to: now)!
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Netflix", amount: 22.99, group: subs, date: earlierThisMonth)],
+            budgets: budgets, groups: [subs], period: .week, offset: 0, now: now,
+            rhythm: { _ in .month }
+        )
+        let status = overview.groups.first
+        #expect(status?.usesOwnRhythm == true)
+        #expect(status?.period == .month)
+        #expect(status?.limit == 60)
+        #expect(status?.spent == Decimal(string: "22.99"))
+        #expect(status?.isOver == false)
+        // The weekly total still uses the converted share.
+        #expect(overview.totalLimit == Decimal(string: "13.85"))
+    }
+
+    @Test func groupsWithoutLimitOrSpendingStillShow() {
+        let empty = group("Empty Budget")
+        let overview = budgetOverview(expenses: [], budgets: [], groups: [empty], period: .week, offset: 0, now: now)
+        #expect(overview.groups.map(\.group.name) == ["Empty Budget"])
+    }
+
     @Test func overallBudgetIsTheFallbackWithoutGroupLimits() {
         let overview = budgetOverview(expenses: [], budgets: [Budget(amount: 500, period: .week)], groups: [], period: .week, offset: 0, now: now)
         #expect(overview.totalLimit == 500)

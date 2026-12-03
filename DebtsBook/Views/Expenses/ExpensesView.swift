@@ -96,7 +96,7 @@ struct ExpensesView: View {
                 Section {
                     ForEach(overview.groups) { status in
                         NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {
-                            BudgetStatusRow(status: status)
+                            BudgetStatusRow(status: status, isPast: overview.isPast)
                         }
                         .dbCardRow()
                     }
@@ -109,7 +109,7 @@ struct ExpensesView: View {
                     Button {
                         showingGroupNew = true
                     } label: {
-                        Label("Add group", systemImage: "plus")
+                        Label("Add budget", systemImage: "plus")
                             .font(.body.weight(.semibold))
                     }
                     .dbCardRow()
@@ -128,6 +128,7 @@ struct ExpensesView: View {
                 }
             }
             .dbScreenBackground()
+            .listSectionSpacing(.compact)
             .navigationTitle("Expenses")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -161,7 +162,7 @@ struct ExpensesView: View {
                 path.removeAll()
             }
             .sheet(isPresented: $showingPeriodPicker) {
-                PeriodPicker(range: range, selected: overview.interval, spendingDates: spendingDates, allowsRangeChange: true) { chosenRange, date in
+                PeriodPicker(range: range, selected: overview.interval, spendingDates: spendingDates, allowsRangeChange: true, availableFrom: expenses.last?.date) { chosenRange, date in
                     range = chosenRange
                     offset = chosenRange.offset(of: date)
                 }
@@ -179,7 +180,7 @@ struct ExpensesView: View {
     }
 
     private func canGoBack(_ overview: BudgetOverview) -> Bool {
-        guard let oldest = spendingDates.min() else { return false }
+        guard let oldest = expenses.last?.date else { return false }
         return oldest < overview.interval.start
     }
 }
@@ -202,12 +203,8 @@ private struct PeriodControl: View {
             .accessibilityLabel("Previous \(range.rawValue)")
 
             Button(action: onPick) {
-                HStack(spacing: 4) {
-                    Text(periodTitle(range: range, offset: offset))
-                        .contentTransition(.numericText())
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.bold))
-                }
+                Text(periodTitle(range: range, offset: offset))
+                .contentTransition(.numericText())
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Color.dbInk)
                 .padding(.horizontal, 6)
@@ -391,27 +388,30 @@ private struct ReviewEmptyState: View {
 
 struct BudgetStatusRow: View {
     let status: GroupBudgetStatus
+    /// Past periods read "under" instead of "left".
+    var isPast = false
 
     var body: some View {
         HStack(spacing: DBMetrics.rowSpacing) {
             GroupIcon(group: status.group, size: 36)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(status.group.name)
                         .font(.body.weight(.medium))
-                        .lineLimit(1)
-                    Spacer()
+                        .lineLimit(2)
+                    Spacer(minLength: 8)
                     if let left = status.left {
-                        Text(left < 0 ? "\(abs(left).formatted(.currency(code: "NZD"))) over" : "\(left.formatted(.currency(code: "NZD"))) left")
+                        Text(leftText(left))
                             .font(.dbAmount)
                             .dbNumberStyle()
                             .foregroundStyle(left < 0 ? Color.dbNegative : Color.dbInk)
+                            .fixedSize()
                     }
                 }
                 if let limit = status.limit {
                     ProgressView(value: min(status.fractionUsed, 1))
                         .tint(barColor)
-                    Text("\(status.spent.formatted(.currency(code: "NZD"))) spent of \(limit.formatted(.currency(code: "NZD")))")
+                    Text("\(status.spent.formatted(.currency(code: "NZD"))) spent of \(limit.formatted(.currency(code: "NZD")))\(status.usesOwnRhythm ? " this \(status.period.rawValue.lowercased())" : "")")
                         .font(.caption)
                         .foregroundStyle(Color.dbMuted)
                 } else {
@@ -421,7 +421,18 @@ struct BudgetStatusRow: View {
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
+    }
+
+    private func leftText(_ left: Decimal) -> String {
+        let amount = abs(left).formatted(.currency(code: "NZD"))
+        if left < 0 {
+            return "\(amount) over"
+        }
+        if isPast {
+            return "\(amount) under"
+        }
+        return "\(amount) left"
     }
 
     private var barColor: Color {
@@ -444,12 +455,12 @@ private struct UngroupedRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(PeriodSpending.noGroupName)
                     .font(.body.weight(.medium))
-                Text("Not in a group · \(spent.formatted(.currency(code: "NZD"))) spent")
+                Text("Not in a budget · \(spent.formatted(.currency(code: "NZD"))) spent")
                     .font(.caption)
                     .foregroundStyle(Color.dbMuted)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 }
 
@@ -471,6 +482,12 @@ enum BudgetOrder {
             }
             return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
+    }
+
+    static func renameKey(from oldKey: String, to newKey: String, defaults: UserDefaults = .standard) {
+        guard oldKey != newKey, var order = defaults.stringArray(forKey: key), let index = order.firstIndex(of: oldKey) else { return }
+        order[index] = newKey
+        defaults.set(order, forKey: key)
     }
 
     static func save(_ groups: [ExpenseGroup], defaults: UserDefaults = .standard) {
