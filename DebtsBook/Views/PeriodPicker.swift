@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Calendar for jumping straight to a week, month or year in Reports.
 /// Only periods between the oldest personal expense and now can be picked.
-struct ReportsPeriodPicker: View {
+struct PeriodPicker: View {
 
     /// The range of `selected`.
     let selectedRange: BudgetPeriod

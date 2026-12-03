@@ -4,7 +4,7 @@ import Auth
 import UniformTypeIdentifiers
 import UIKit
 
-struct ProfileView: View {
+struct SettingsView: View {
 
     @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
     @AppStorage("requireFaceID") private var requireFaceID: Bool = false
@@ -56,6 +56,7 @@ struct ProfileView: View {
                 Section {
                     NavigationLink {
                         NotificationSettingsView()
+                            .popsToRootOnTabReselect()
                     } label: {
                         LabeledContent {
                             Text(notifyFriendChanges ? "On" : "Off")
@@ -70,6 +71,7 @@ struct ProfileView: View {
                 Section {
                     NavigationLink {
                         ApplePayImportView()
+                            .popsToRootOnTabReselect()
                     } label: {
                         Label("Apple Pay Import", systemImage: "creditcard")
                     }
@@ -247,6 +249,6 @@ private struct ShareSheet: UIViewControllerRepresentable {
 }
 
 #Preview {
-    ProfileView()
+    SettingsView()
         .modelContainer(PreviewSampleData.container)
 }

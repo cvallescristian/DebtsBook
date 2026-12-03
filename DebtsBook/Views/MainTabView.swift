@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 enum MainTab: Hashable {
-    case friends, expenses, profile
+    case friends, expenses, settings
 }
 
 struct MainTabView: View {
@@ -10,12 +10,15 @@ struct MainTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var pendingExpenses: [PendingExpense]
     @Query private var expenses: [Expense]
+    @Query private var friends: [Friend]
     @State private var selectedTab: MainTab = .friends
     @State private var router = NotificationRouter.shared
     @State private var notifiedExpense: Expense?
     @State private var showingExpensesActivity = false
     @State private var showingExpenseNew = false
     @State private var addExpenseContext = AddExpenseContext()
+    /// Bumped when the selected tab is tapped again; pages pushed from that tab's first screen close themselves.
+    @State private var tabResets: [MainTab: Int] = [:]
 
     private var expensesBadge: Int {
         pendingExpenses.count + expenses.filter(\.needsCategorizing).count
@@ -27,22 +30,25 @@ struct MainTabView: View {
         TabView(selection: $selectedTab) {
             Tab(value: MainTab.friends) {
                 FriendView()
+                    .environment(\.tabReselectCount, tabResets[.friends, default: 0])
                     .toolbarVisibility(.hidden, for: .tabBar)
                     .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
             Tab(value: MainTab.expenses) {
                 ExpensesView(showingActivity: $showingExpensesActivity)
+                    .environment(\.tabReselectCount, tabResets[.expenses, default: 0])
                     .toolbarVisibility(.hidden, for: .tabBar)
                     .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
-            Tab(value: MainTab.profile) {
-                ProfileView()
+            Tab(value: MainTab.settings) {
+                SettingsView()
+                    .environment(\.tabReselectCount, tabResets[.settings, default: 0])
                     .toolbarVisibility(.hidden, for: .tabBar)
                     .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
         }
         .overlay(alignment: .bottom) {
-            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge) {
+            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge, onReselect: resetTab) {
                 showingExpenseNew = true
             }
         }
@@ -63,7 +69,7 @@ struct MainTabView: View {
 
     @ViewBuilder
     private var newExpenseView: some View {
-        if selectedTab != .friends {
+        if selectedTab != .friends || friends.isEmpty {
             ExpenseNewView()
         } else if let friend = addExpenseContext.friend {
             ExpenseNewView(friend: friend)
@@ -91,6 +97,13 @@ struct MainTabView: View {
                 openActivity()
             }
         }
+    }
+
+    private func resetTab(_ tab: MainTab) {
+        if tab == .expenses {
+            showingExpensesActivity = false
+        }
+        tabResets[tab, default: 0] += 1
     }
 
     private func openActivity() {

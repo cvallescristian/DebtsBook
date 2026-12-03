@@ -74,7 +74,7 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     func testProfileOpensApplePayImportGuide() {
-        app.buttons["tab.profile"].tap()
+        app.buttons["tab.settings"].tap()
         app.buttons["Apple Pay Import"].tap()
 
         XCTAssertTrue(app.navigationBars["Apple Pay Import"].waitForExistence(timeout: 15))

@@ -41,6 +41,7 @@ struct FriendView: View {
                 ToolbarItemGroup(placement: .confirmationAction) {
                     NavigationLink {
                         ActivityView()
+                            .popsToRootOnTabReselect()
                     } label: {
                         Image(systemName: "clock.arrow.circlepath")
                     }
@@ -49,7 +50,7 @@ struct FriendView: View {
                     Button {
                         showingFriendNew = true
                     } label: {
-                        Image(systemName: "plus")
+                        Image(systemName: "person.badge.plus")
                     }
                 }
             }
@@ -93,6 +94,7 @@ struct FriendView: View {
                 ForEach(Array(friends.enumerated()), id: \.element.persistentModelID) { index, friend in
                     NavigationLink {
                         FriendDetailView(friend: friend)
+                            .popsToRootOnTabReselect()
                     } label: {
                         VStack(spacing: 0) {
                             // The tap target sits over the row's avatar rather than inside FriendRow,
@@ -124,7 +126,7 @@ struct FriendView: View {
         }
         .overlay {
             if friends.isEmpty {
-                ContentUnavailableView("No Friends", systemImage: "person.2", description: Text("Tap + to add your first friend."))
+                ContentUnavailableView("No Friends", systemImage: "person.2", description: Text("Tap \(Image(systemName: "person.badge.plus")) at the top to add your first friend."))
             }
         }
         .refreshable {

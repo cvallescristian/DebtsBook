@@ -80,7 +80,7 @@ struct PeriodNavigator: View {
         }
         .animation(.default, value: offset)
         .sheet(isPresented: $showingPicker) {
-            ReportsPeriodPicker(range: range, selected: interval, spendingDates: dates) { chosenRange, date in
+            PeriodPicker(range: range, selected: interval, spendingDates: dates) { chosenRange, date in
                 offset = chosenRange.offset(of: date)
             }
         }

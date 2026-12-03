@@ -12,7 +12,7 @@ final class NotificationSettingsUITests: XCTestCase {
     }
 
     func testProfileOpensNotificationSettings() {
-        app.buttons["tab.profile"].tap()
+        app.buttons["tab.settings"].tap()
         let link = app.buttons["notificationSettingsLink"]
         XCTAssertTrue(link.waitForExistence(timeout: 15))
         link.tap()

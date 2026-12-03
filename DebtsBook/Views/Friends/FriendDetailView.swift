@@ -5,7 +5,6 @@ struct FriendDetailView: View {
 
     let friend: Friend
     @State private var showingFriendEdit: Bool = false
-    @Environment(AddExpenseContext.self) private var addExpenseContext: AddExpenseContext?
     @State private var viewingExpense: Expense?
     @State private var showingSettleUpConfirmation: Bool = false
     @State private var showingInviteFriend: Bool = false
@@ -221,14 +220,7 @@ struct FriendDetailView: View {
                 .accessibilityLabel("Edit Friend")
             }
         }
-        .onAppear {
-            addExpenseContext?.friend = friend
-        }
-        .onDisappear {
-            if addExpenseContext?.friend === friend {
-                addExpenseContext?.friend = nil
-            }
-        }
+        .addExpensePicksFriend(friend)
         .sheet(isPresented: $showingFriendEdit){
             FriendEditView(friend: friend, onDelete: { dismiss() })
         }
@@ -409,7 +401,7 @@ private struct FriendPeriodCard: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .animation(.default, value: offset)
         .sheet(isPresented: $showingPicker) {
-            ReportsPeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
+            PeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
                 range = newRange
                 offset = newRange.offset(of: date)
             }
@@ -451,6 +443,7 @@ private struct FriendActivityView: View {
         List(friendsActivities) { activity in
             ActivityRow(activity: activity)
         }
+        .addExpensePicksFriend(friend)
         .overlay {
             if friendsActivities.isEmpty {
                 ContentUnavailableView("No Activity", systemImage: "clock.arrow.circlepath", description: Text("Changes you make will show up here."))

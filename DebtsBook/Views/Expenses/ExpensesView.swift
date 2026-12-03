@@ -261,10 +261,11 @@ struct ExpensesView: View {
                 }
                 if filteredExpenses.count > Self.previewCount {
                     NavigationLink {
-                        ReportsExpenseListView(
+                        PeriodExpenseListView(
                             title: groupFilter ?? selectedRange.label(for: selectedInterval),
                             expenses: filteredExpenses
                         )
+                        .popsToRootOnTabReselect()
                     } label: {
                         Text("See All (\(filteredExpenses.count))")
                             .foregroundStyle(.tint)
@@ -456,7 +457,7 @@ struct ExpensesView: View {
     }
 }
 
-private struct ReportsExpenseListView: View {
+private struct PeriodExpenseListView: View {
     let title: String
     let expenses: [Expense]
     @State private var viewingExpense: Expense?
