@@ -70,16 +70,22 @@ struct ExpenseNewView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("What?") {
+                Section {
                     TextField("Title (e.g. Groceries)", text: $title)
                         .focused($isInputFocused)
                     TextField("Amount", value: $amount, format: .currency(code: "NZD"))
                         .keyboardType(.decimalPad)
                         .focused($isInputFocused)
+                } header: {
+                    SectionLabel("What?")
                 }
-                Section("When?") {
+                .dbCardRow()
+                Section {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
+                } header: {
+                    SectionLabel("When?")
                 }
+                .dbCardRow()
                 Section {
                     Picker("Kind", selection: $isPersonal) {
                         Text("With a Friend").tag(false)
@@ -88,11 +94,12 @@ struct ExpenseNewView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
+                .dbCardRow()
                 if isPersonal && !groups.isEmpty {
                     ExpenseGroupSection(groups: groups, groupID: $groupID, sharedShare: nil)
                 }
                 if !isPersonal {
-                    Section("Who?") {
+                    Section {
                         Picker("Friend", selection: $friendID) {
                             Text("Select").tag(nil as PersistentIdentifier?)
                             ForEach(friends) { friend in
@@ -100,26 +107,35 @@ struct ExpenseNewView: View {
                                     .tag(friend.persistentModelID as PersistentIdentifier?)
                             }
                         }
+                    } header: {
+                        SectionLabel("Who?")
                     }
+                    .dbCardRow()
                     if let selectedFriend {
-                        Section("How was this expense split?") {
+                        Section {
                             SplitOptionsPicker(
                                 amount: amount ?? 0,
                                 friendName: selectedFriend.name,
                                 paidByMe: $paidByMe,
                                 splitType: $splitType
                             )
+                        } header: {
+                            SectionLabel("How was this expense split?")
                         }
+                        .dbCardRow()
                         if !groups.isEmpty {
                             ExpenseGroupSection(groups: groups, groupID: $groupID, sharedShare: sharedShare)
                         }
                     }
                 }
-                Section("Comment") {
+                Section {
                     TextField("Optional comment", text: $comment, axis: .vertical)
                         .lineLimit(2, reservesSpace: true)
                         .focused($isInputFocused)
+                } header: {
+                    SectionLabel("Comment")
                 }
+                .dbCardRow()
                 if !budgetWarnings.isEmpty {
                     Section {
                         ForEach(budgetWarnings, id: \.self) { warning in
@@ -127,6 +143,7 @@ struct ExpenseNewView: View {
                                 .foregroundColor(.orange)
                         }
                     }
+                    .dbCardRow()
                 }
             }
             .scrollDismissesKeyboard(.interactively)
@@ -142,6 +159,7 @@ struct ExpenseNewView: View {
                 .disabled(isSaveDisabled)
                 .padding()
             }
+            .dbScreenBackground()
             .navigationTitle(Text("New Expense"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

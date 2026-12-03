@@ -28,7 +28,7 @@ struct ExpandedAvatarView: View {
                     FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: size)
                         .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
                     Text(friend.name)
-                        .font(.title2.bold())
+                        .font(.title2.weight(.heavy))
                 }
                 .offset(y: dragOffset)
                 .scaleEffect(1 - dismissProgress * 0.2)

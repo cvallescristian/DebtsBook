@@ -161,7 +161,7 @@ struct PeriodPicker: View {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -267,7 +267,7 @@ private extension View {
                 if isSelected {
                     shape.fill(Color.accentColor)
                 } else {
-                    shape.fill(Color(.secondarySystemFill))
+                    shape.fill(Color.dbSurface)
                 }
             }
             .overlay {

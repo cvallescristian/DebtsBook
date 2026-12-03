@@ -19,18 +19,16 @@ struct InviteFriendView: View {
                 if isLoading {
                     ProgressView()
                 } else if let code {
-                    Image(systemName: "hourglass")
-                        .font(.system(size: 40))
-                        .foregroundStyle(.orange)
+                    IconTile(systemName: "hourglass", color: .orange)
                     Text("Invite Pending")
                         .font(.headline)
                     Text(code)
                         .font(.system(size: 36, weight: .bold, design: .monospaced))
                         .padding()
-                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
                     Text("This shares all your expense history with \(friend.name) once redeemed.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                     ShareLink(item: "Connect with me on DebtsBook using code \(code)") {
@@ -50,7 +48,7 @@ struct InviteFriendView: View {
                     .disabled(isCancelling)
                 } else if let errorMessage {
                     Text(errorMessage)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.dbNegative)
                         .multilineTextAlignment(.center)
                 }
             }
@@ -80,6 +78,7 @@ struct InviteFriendView: View {
                 isLoading = false
             }
         }
+        .presentationBackground(Color.dbBackground)
     }
 
     private func cancelInvite() {

@@ -24,12 +24,14 @@ struct DeleteAccountView: View {
                 } footer: {
                     Text("This can't be undone.")
                 }
+                .dbCardRow()
 
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.dbNegative)
                     }
+                    .dbCardRow()
                 }
 
                 Section {
@@ -55,7 +57,9 @@ struct DeleteAccountView: View {
                         Text("Confirm with Apple to delete your account.")
                     }
                 }
+                .dbCardRow()
             }
+            .dbScreenBackground()
             .navigationTitle("Delete Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -40,6 +40,7 @@ struct DebtsBookApp: App {
     init() {
         container = AppModelContainer.shared
         _ = NotificationService.shared
+        DBAppearance.apply()
     }
 
     var body: some Scene {

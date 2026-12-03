@@ -47,6 +47,21 @@ struct FriendDetailView: View {
         friendsExpenses.netBalance
     }
 
+    private var balanceLabel: String {
+        if balance > 0 {
+            return "\(friend.name) owes you"
+        }
+        if balance < 0 {
+            return "You owe \(friend.name)"
+        }
+        return "All settled up"
+    }
+
+    private var syncedChip: String? {
+        guard friend.linkedUserID != nil, let lastSyncedAt = friend.lastSyncedAt else { return nil }
+        return "Synced \(lastSyncedAt.formatted(.relative(presentation: .named)))"
+    }
+
     private var hasUnsettledExpenses: Bool {
         friendsExpenses.contains { !$0.isSettled }
     }
@@ -67,40 +82,20 @@ struct FriendDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Show \(friend.name)'s photo")
 
-                HStack {
-                    if balance > 0 {
-                        Text("Overall, you are owed")
-                            .font(.title2)
-                        Text(balance, format: .currency(code: "NZD"))
-                            .foregroundColor(.green)
-                            .font(Font.title2.bold())
-                    } else if balance < 0 {
-                        Text("Overall, you owe")
-                            .font(.title2)
-                        Text(-balance, format: .currency(code: "NZD"))
-                            .foregroundColor(.red)
-                            .font(Font.title2.bold())
-                    } else {
-                        Label("Settled up", systemImage: "hand.thumbsup.fill")
-                            .font(.title2)
+                SummaryCard(label: balanceLabel, amount: abs(balance), chip: syncedChip) {
+                    if hasUnsettledExpenses {
+                        Button("Settle Up") {
+                            showingSettleUpConfirmation = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.white)
+                        .foregroundStyle(Color.dbBrand)
+                        .padding(.top, 4)
                     }
-                }
-
-                if hasUnsettledExpenses {
-                    Button("Settle Up") {
-                        showingSettleUpConfirmation = true
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.regular)
-                }
-
-                if friend.linkedUserID != nil, let lastSyncedAt = friend.lastSyncedAt {
-                    Text("Last synced \(lastSyncedAt.formatted(.relative(presentation: .named)))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
@@ -119,7 +114,7 @@ struct FriendDetailView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .dbSecondaryButton()
                 .disabled(isSyncingExpenses)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -139,12 +134,13 @@ struct FriendDetailView: View {
                 )
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
                 Section {
                     if expensesInPeriod.isEmpty {
                         Text("No expenses this \(selectedRange.rawValue.lowercased()).")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
+                            .dbCardRow()
                     } else {
                         ForEach(expensesInPeriod.prefix(Self.previewCount)) { expense in
                             Button {
@@ -154,6 +150,7 @@ struct FriendDetailView: View {
                             }
                             .tint(.primary)
                             .settleSwipeAction(for: expense, in: modelContext)
+                            .dbCardRow()
                         }
                         if expensesInPeriod.count > Self.previewCount {
                             NavigationLink {
@@ -162,6 +159,7 @@ struct FriendDetailView: View {
                                 Text("See All (\(expensesInPeriod.count))")
                                     .foregroundStyle(.tint)
                             }
+                            .dbCardRow()
                         }
                     }
                 }
@@ -177,6 +175,7 @@ struct FriendDetailView: View {
         ) {
             settleUp()
         }
+        .dbScreenBackground()
         .navigationTitle(friend.name)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -311,7 +310,9 @@ private struct FriendExpenseListView: View {
             }
             .tint(.primary)
             .settleSwipeAction(for: expense, in: modelContext)
+            .dbCardRow()
         }
+        .dbScreenBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editingExpense) { expense in
@@ -365,11 +366,11 @@ private struct FriendPeriodCard: View {
                                 .font(.headline)
                             Image(systemName: "chevron.down")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.dbMuted)
                         }
                         Text(range.label(for: interval))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
@@ -398,7 +399,7 @@ private struct FriendPeriodCard: View {
             }
         }
         .padding(12)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
         .animation(.default, value: offset)
         .sheet(isPresented: $showingPicker) {
             PeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
@@ -412,8 +413,9 @@ private struct FriendPeriodCard: View {
         VStack(alignment: alignment, spacing: 2) {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dbMuted)
             Text(amount, format: .currency(code: "NZD"))
+                .dbNumberStyle()
                 .font(.title3.bold())
                 .contentTransition(.numericText())
         }
@@ -442,7 +444,9 @@ private struct FriendActivityView: View {
     var body: some View {
         List(friendsActivities) { activity in
             ActivityRow(activity: activity)
+                .dbCardRow()
         }
+        .dbScreenBackground()
         .addExpensePicksFriend(friend)
         .overlay {
             if friendsActivities.isEmpty {

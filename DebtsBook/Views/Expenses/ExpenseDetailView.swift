@@ -25,6 +25,7 @@ struct ExpenseDetailView: View {
                     content
                 }
             }
+            .dbScreenBackground()
             .navigationTitle("Expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -73,20 +74,25 @@ struct ExpenseDetailView: View {
                     .listRowBackground(Color.clear)
             }
             if let friend = expense.friend {
-                Section("Split") {
+                Section {
                     LabeledContent("With", value: friend.name)
                     LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
                     LabeledContent("Split", value: expense.splitType == .equally ? "Equally" : "Full amount")
                     LabeledContent(expense.paidByMe ? "\(friend.name) owes you" : "You owe \(friend.name)") {
                         Text(expense.owedAmount, format: .currency(code: "NZD"))
-                            .foregroundStyle(expense.paidByMe ? .green : .red)
+                            .dbNumberStyle()
+                            .foregroundStyle(expense.paidByMe ? .dbPositive : .dbNegative)
                     }
                     LabeledContent("Your share") {
                         Text(expense.myShare, format: .currency(code: "NZD"))
+                            .dbNumberStyle()
                     }
+                } header: {
+                    SectionLabel("Split")
                 }
+                .dbCardRow()
             }
-            Section("Details") {
+            Section {
                 LabeledContent("Date") {
                     Text(expense.date, format: .dateTime.weekday(.wide).day().month(.wide).year())
                 }
@@ -105,11 +111,14 @@ struct ExpenseDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Comment")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                         Text(comment)
                     }
                 }
+            } header: {
+                SectionLabel("Details")
             }
+            .dbCardRow()
             if !expense.isPersonal {
                 Section {
                     Button {
@@ -120,8 +129,11 @@ struct ExpenseDetailView: View {
                             systemImage: expense.isSettled ? "arrow.uturn.backward" : "checkmark"
                         )
                     }
-                    .tint(expense.isSettled ? .orange : .green)
+                    .tint(expense.isSettled ? .orange : .dbPositive)
+                    // Keep the icon the same color as the text.
+                    .foregroundStyle(expense.isSettled ? Color.orange : Color.dbPositive)
                 }
+                .dbCardRow()
             }
             Section {
                 Button(role: .destructive) {
@@ -131,6 +143,7 @@ struct ExpenseDetailView: View {
                         .frame(maxWidth: .infinity)
                 }
             }
+            .dbCardRow()
         }
     }
 
@@ -143,21 +156,22 @@ struct ExpenseDetailView: View {
             }
         } else {
             Text("No group")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dbMuted)
         }
     }
 
     private var header: some View {
         VStack(spacing: 8) {
             Text(expense.title)
-                .font(.title2.bold())
+                .font(.title2.weight(.heavy))
                 .multilineTextAlignment(.center)
             Text(expense.amount, format: .currency(code: "NZD"))
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .dbNumberStyle()
+                .font(.dbHeroNumber)
                 .contentTransition(.numericText())
             HStack(spacing: 8) {
                 Text(expense.isPersonal ? "Personal" : expense.paidByLabel)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
                 SyncIcon(item: expense)
             }
             .font(.subheadline)
@@ -169,7 +183,7 @@ struct ExpenseDetailView: View {
     }
 
     private var statusBadge: some View {
-        let color: Color = expense.isSettled ? .green : .orange
+        let color: Color = expense.isSettled ? .dbPositive : .orange
         return Label(
             expense.isSettled ? "Paid" : "Unpaid",
             systemImage: expense.isSettled ? "checkmark.circle.fill" : "clock.fill"

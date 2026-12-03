@@ -39,6 +39,7 @@ struct GroupEditView: View {
                         showingDeleteConfirmation = true
                     }
                 }
+                .dbCardRow()
             }
             .scrollDismissesKeyboard(.interactively)
             .confirmationModal(
@@ -55,6 +56,7 @@ struct GroupEditView: View {
                     onDelete()
                 }
             )
+            .dbScreenBackground()
             .navigationTitle(Text("Edit Group"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -68,7 +70,7 @@ struct GroupEditView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(.blue)
+                    .tint(Color.accentColor)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

@@ -20,12 +20,14 @@ struct FriendNewView: View {
                         Spacer()
                     }
                 }
+                .dbCardRow()
                 .listRowBackground(Color.clear)
 
                 TextField("Name", text: $name)
                     .focused($isInputFocused)
             }
             .scrollDismissesKeyboard(.interactively)
+            .dbScreenBackground()
             .navigationTitle(Text("New Friend"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -39,7 +41,7 @@ struct FriendNewView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(.blue)
+                    .tint(Color.accentColor)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

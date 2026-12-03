@@ -39,9 +39,10 @@ struct ExpenseInboxSections: View {
                             } label: {
                                 Label("Log", systemImage: "square.and.pencil")
                             }
-                            .tint(.blue)
+                            .tint(Color.accentColor)
                         }
                     }
+                    .dbCardRow()
                 } header: {
                     Label("Pending · \(pendingExpenses.count)", systemImage: "clock")
                 } footer: {
@@ -68,6 +69,7 @@ struct ExpenseInboxSections: View {
                             .tint(.gray)
                         }
                     }
+                    .dbCardRow()
                 } header: {
                     Label("To categorize · \(toCategorize.count)", systemImage: "tray")
                 } footer: {
@@ -85,14 +87,15 @@ private struct ToCategorizeRow: View {
         HStack(spacing: 12) {
             Image(systemName: "folder.badge.questionmark")
                 .font(.subheadline)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.accentColor)
                 .frame(width: 36, height: 36)
-                .background(.blue.opacity(0.15), in: Circle())
+                .background(Color.accentColor.opacity(0.15), in: RoundedRectangle.dbTile(size: 36))
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(expense.title)
                     Spacer()
                     Text(expense.myShare, format: .currency(code: "NZD"))
+                        .dbNumberStyle()
                 }
                 HStack {
                     Text(expense.paidByLabel)
@@ -101,7 +104,7 @@ private struct ToCategorizeRow: View {
                     Text("Your share")
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dbMuted)
             }
         }
         .contentShape(Rectangle())
@@ -117,16 +120,17 @@ private struct PendingExpenseRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.orange)
                 .frame(width: 36, height: 36)
-                .background(.orange.opacity(0.15), in: Circle())
+                .background(.orange.opacity(0.15), in: RoundedRectangle.dbTile(size: 36))
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(pending.merchant)
                     Spacer()
                     Text(pending.amount, format: .currency(code: "NZD"))
+                        .dbNumberStyle()
                 }
                 HStack {
                     Text(subtitle)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                     Spacer()
                     Text("Pending")
                         .foregroundColor(.orange)

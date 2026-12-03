@@ -83,29 +83,32 @@ struct FriendView: View {
         .expandedAvatar($expandedFriend)
     }
 
-    private var summary: some View {
-        HStack(spacing: 4) {
-            if overallBalance > 0 {
-                Text("Overall, you are owed")
-                Text(overallBalance, format: .currency(code: "NZD"))
-                    .foregroundColor(.green)
-                    .bold()
-            } else if overallBalance < 0 {
-                Text("Overall, you owe")
-                Text(-overallBalance, format: .currency(code: "NZD"))
-                    .foregroundColor(.red)
-                    .bold()
-            } else {
-                Text("All settled up")
-            }
+    private var balanceChip: String {
+        let balances = friends.map(balance(for:))
+        let owedBy = balances.filter { $0 > 0 }.count
+        let owing = balances.filter { $0 < 0 }.count
+        var parts: [String] = []
+        if owedBy > 0 {
+            parts.append(owedBy == 1 ? "1 friend owes you" : "\(owedBy) friends owe you")
         }
-        .font(.subheadline)
-        .foregroundStyle(.primary)
-        .textCase(nil)
+        if owing > 0 {
+            parts.append(owing == 1 ? "You owe 1 friend" : "You owe \(owing) friends")
+        }
+        if parts.isEmpty {
+            return "All settled up"
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var friendsList: some View {
         List {
+            if !friends.isEmpty {
+                Section {
+                    SummaryCard(label: "Overall balance", amount: overallBalance, chip: balanceChip)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
             Section {
                 ForEach(Array(friends.enumerated()), id: \.element.persistentModelID) { index, friend in
                     NavigationLink(value: FriendsRoute.friend(friend)) {
@@ -124,7 +127,7 @@ struct FriendView: View {
                                 .padding(.vertical, 8)
                             if index < friends.count - 1 {
                                 Rectangle()
-                                    .fill(Color(.separator))
+                                    .fill(Color.dbSeparator)
                                     .frame(height: 0.5)
                                     .padding(.leading, 48)
                             }
@@ -132,11 +135,15 @@ struct FriendView: View {
                     }
                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     .listRowSeparator(.hidden)
+                    .dbCardRow()
                 }
             } header: {
-                summary
+                if !friends.isEmpty {
+                    SectionLabel("Friends")
+                }
             }
         }
+        .dbScreenBackground()
         .overlay {
             if friends.isEmpty {
                 ContentUnavailableView("No Friends", systemImage: "person.2", description: Text("Tap \(Image(systemName: "person.badge.plus")) at the top to add your first friend."))

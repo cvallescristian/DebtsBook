@@ -9,17 +9,15 @@ struct LockScreenView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+            IconTile(systemName: "lock.fill")
 
             Text("DebtsBook is Locked")
-                .font(.title2.bold())
+                .font(.title2.weight(.heavy))
 
             if let errorMessage {
                 Text(errorMessage)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
             }

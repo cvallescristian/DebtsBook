@@ -9,11 +9,11 @@ struct SyncIcon<Item: SyncedModel>: View {
         if AuthService.shared.isSignedIn {
             if item.isSynced {
                 Image(systemName: "checkmark.icloud")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityLabel("Synced")
             } else {
                 Image(systemName: "icloud.and.arrow.up")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
                     .accessibilityLabel("Waiting to sync")
             }
         }

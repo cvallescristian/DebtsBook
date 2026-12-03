@@ -59,9 +59,9 @@ struct ExpensesView: View {
 
     private var progressColor: Color {
         switch progress {
-        case ..<0.8: return .green
+        case ..<0.8: return .dbPositive
         case ..<1.0: return .orange
-        default: return .red
+        default: return .dbNegative
         }
     }
 
@@ -132,6 +132,7 @@ struct ExpensesView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .onChange(of: selectedRange) {
@@ -145,36 +146,41 @@ struct ExpensesView: View {
                 PeriodNavigator(range: selectedRange, offset: $periodOffset, dates: expenses.filter(\.countsAsSpending).map(\.date))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
                 summaryCard
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
                 if history.allSatisfy({ $0.total == 0 }) {
                     ContentUnavailableView(
                         "No Spending",
                         systemImage: "chart.bar",
-                        description: Text("Personal expenses (\"Just Me\") for \(selectedRange.label(for: selectedInterval)) will show up here.")
+                        description: Text("Your spending for \(selectedRange.label(for: selectedInterval)) will show up here.")
                     )
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 } else {
                     if !visibleGroups.isEmpty || ungroupedSpent > 0 {
-                        Section("By Group") {
+                        Section {
                             ForEach(visibleGroups) { group in
                                 groupRow(group: group, name: group.name, spent: groupSpent(group), budget: groupBudget(group))
+                                    .dbCardRow()
                             }
                             if ungroupedSpent > 0 {
                                 groupRow(group: nil, name: PeriodSpending.noGroupName, spent: ungroupedSpent, budget: nil)
+                                    .dbCardRow()
                             }
+                        } header: {
+                            SectionLabel("By group")
                         }
                     }
 
                     expensesSection
                 }
             }
+            .dbScreenBackground()
             .navigationTitle("Expenses")
             .navigationDestination(for: PeriodExpensesRoute.self) { route in
                 PeriodExpenseListView(title: route.title, expenses: route.expenses)
@@ -218,56 +224,59 @@ struct ExpensesView: View {
     }
 
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(isCurrentPeriod ? "Total Spent This \(selectedRange.rawValue)" : "Total Spent")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            Text(total, format: .currency(code: "NZD"))
-                .font(.largeTitle.bold())
-                .contentTransition(.numericText())
-
-            if let budgetForSelectedRange, let remaining {
-                VStack(alignment: .leading, spacing: 6) {
-                    ProgressView(value: progress)
-                        .tint(progressColor)
-
-                    HStack {
-                        Text(remaining >= 0 ? "\(remaining, format: .currency(code: "NZD")) left" : "\(abs(remaining), format: .currency(code: "NZD")) over budget")
-                            .foregroundColor(progressColor)
-                            .fontWeight(.medium)
-                        Spacer()
-                        Text("of \(budgetForSelectedRange.amount, format: .currency(code: "NZD"))")
-                            .foregroundStyle(.secondary)
-                        SyncIcon(item: budgetForSelectedRange)
-                    }
-                    .font(.caption)
-                }
-            } else {
-                Button {
-                    showingBudgetEdit = true
-                } label: {
-                    Text("Set \(selectedRange.rawValue)ly Budget")
-                }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
+        VStack(spacing: 12) {
+            SummaryCard(label: isCurrentPeriod ? "Total Spent This \(selectedRange.rawValue)" : "Total Spent", amount: total) {
+                budgetSummary
             }
 
             if !history.allSatisfy({ $0.total == 0 }) {
+                // Group colors stay readable on the neutral card rather than on brand blue.
                 historyChart
-                    .padding(.top, 4)
+                    .padding(DBMetrics.cardPadding)
+                    .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
             }
         }
-        .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .animation(.default, value: periodOffset)
+    }
+
+    @ViewBuilder
+    private var budgetSummary: some View {
+        if let budgetForSelectedRange, let remaining {
+            VStack(alignment: .leading, spacing: 8) {
+                ProgressView(value: progress)
+                    .tint(.white)
+                HStack {
+                    if remaining >= 0 {
+                        Chip(text: "\(remaining.formatted(.currency(code: "NZD"))) left")
+                    } else {
+                        Chip(text: "\(abs(remaining).formatted(.currency(code: "NZD"))) over budget", background: .dbNegative)
+                    }
+                    Spacer()
+                    Text("of \(budgetForSelectedRange.amount, format: .currency(code: "NZD"))")
+                        .dbNumberStyle()
+                        .font(.caption)
+                        .opacity(0.8)
+                    SyncIcon(item: budgetForSelectedRange)
+                }
+            }
+        } else {
+            Button {
+                showingBudgetEdit = true
+            } label: {
+                Chip(text: "Set \(selectedRange.rawValue)ly Budget")
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var expensesSection: some View {
         Section {
             if filteredExpenses.isEmpty {
                 Text("No expenses this \(selectedRange.rawValue.lowercased()).")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
+                    .dbCardRow()
             } else {
                 ForEach(filteredExpenses.prefix(Self.previewCount)) { expense in
                     Button {
@@ -276,6 +285,7 @@ struct ExpensesView: View {
                         ExpenseRow(expense: expense)
                     }
                     .tint(.primary)
+                    .dbCardRow()
                 }
                 if filteredExpenses.count > Self.previewCount {
                     NavigationLink(value: PeriodExpensesRoute(
@@ -285,11 +295,12 @@ struct ExpensesView: View {
                         Text("See All (\(filteredExpenses.count))")
                             .foregroundStyle(.tint)
                     }
+                    .dbCardRow()
                 }
             }
         } header: {
             HStack {
-                Text(groupFilter.map { "\($0) Expenses" } ?? "Expenses")
+                SectionLabel(groupFilter.map { "\($0) Expenses" } ?? "Expenses")
                 Spacer()
                 if groupFilter != nil {
                     Button("Show All") {
@@ -353,7 +364,7 @@ struct ExpensesView: View {
                 if let selected = history.first(where: { $0.offset == periodOffset }) {
                     RectangleMark(x: .value("Period", barLabel(selected)))
                         .foregroundStyle(Color.secondary.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: DBMetrics.smallRadius, style: .continuous))
                 }
 
                 ForEach(history) { spending in
@@ -372,7 +383,7 @@ struct ExpensesView: View {
                 if let budgetAmount {
                     RuleMark(y: .value("Budget", budgetAmount))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                 }
             }
             .chartXScale(domain: history.map(barLabel))
@@ -419,6 +430,7 @@ struct ExpensesView: View {
                         .fontWeight(.medium)
                     Spacer()
                     Text(spent, format: .currency(code: "NZD"))
+                        .dbNumberStyle()
                         .fontWeight(.semibold)
                     if isFiltered {
                         Image(systemName: "line.3.horizontal.decrease.circle.fill")
@@ -439,11 +451,13 @@ struct ExpensesView: View {
 
                 HStack {
                     Text(remaining >= 0 ? "\(remaining, format: .currency(code: "NZD")) left" : "\(abs(remaining), format: .currency(code: "NZD")) over budget")
+                        .dbNumberStyle()
                         .foregroundColor(color)
                         .fontWeight(.medium)
                     Spacer()
                     Text("of \(budget.amount, format: .currency(code: "NZD"))")
-                        .foregroundStyle(.secondary)
+                        .dbNumberStyle()
+                        .foregroundStyle(Color.dbMuted)
                     SyncIcon(item: budget)
                 }
                 .font(.caption)
@@ -451,12 +465,12 @@ struct ExpensesView: View {
                 HStack {
                     Text("No \(selectedRange.rawValue.lowercased())ly limit")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                     Spacer()
                     Button("Set Limit") {
                         limitEditingGroup = group
                     }
-                    .buttonStyle(.bordered)
+                    .dbSecondaryButton()
                     .buttonBorderShape(.capsule)
                 }
             }
@@ -465,9 +479,9 @@ struct ExpensesView: View {
 
     private func budgetColor(_ fraction: Double) -> Color {
         switch fraction {
-        case ..<0.8: return .green
+        case ..<0.8: return .dbPositive
         case ..<1.0: return .orange
-        default: return .red
+        default: return .dbNegative
         }
     }
 }
@@ -485,7 +499,9 @@ private struct PeriodExpenseListView: View {
                 ExpenseRow(expense: expense)
             }
             .tint(.primary)
+            .dbCardRow()
         }
+        .dbScreenBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $viewingExpense) { expense in

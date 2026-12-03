@@ -31,7 +31,7 @@ struct IconPickerView: View {
                             FriendAvatar(name: name, iconName: icon, size: 52)
                                 .overlay {
                                     if iconName == icon {
-                                        Circle().strokeBorder(.blue, lineWidth: 2)
+                                        RoundedRectangle.dbTile(size: 52).strokeBorder(Color.accentColor, lineWidth: 2)
                                     }
                                 }
                         }

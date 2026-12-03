@@ -97,10 +97,10 @@ class Activity {
         case .deleted:
             return .secondary
         case .paid, .settledUp:
-            return .green
+            return .dbPositive
         case .created, .updated:
             guard friendName != nil else { return .secondary }
-            return paidByMe ? .green : .orange
+            return paidByMe ? .dbPositive : .orange
         }
     }
 }

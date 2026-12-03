@@ -26,7 +26,7 @@ struct FriendRow: View {
                         Text("Connected")
                     }
                     .font(.caption)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(.tint)
                 } else if friend.connectionID != nil {
                     HStack(spacing: 4) {
                         Image(systemName: "hourglass")
@@ -39,20 +39,28 @@ struct FriendRow: View {
 
             Spacer(minLength: 8)
 
-            if balance == 0 {
-                Label("Settled up", systemImage: "checkmark.circle.fill")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .trailing, spacing: 2) {
+                AmountText(amount: balance, tone: AmountText.Tone(balance: balance), showsSign: balance != 0)
                     .lineLimit(1)
-                    .layoutPriority(1)
-            } else {
-                Text(balance, format: .currency(code: "NZD").sign(strategy: .always()))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(balance > 0 ? .green : .red)
+                Text(balanceCaption)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.dbMuted)
                     .lineLimit(1)
-                    .layoutPriority(1)
             }
+            .layoutPriority(1)
         }
+    }
+}
+
+private extension FriendRow {
+    var balanceCaption: String {
+        if balance > 0 {
+            return "You're owed"
+        }
+        if balance < 0 {
+            return "You owe"
+        }
+        return "All square"
     }
 }
 
@@ -68,10 +76,9 @@ struct FriendAvatar: View {
         return letters.isEmpty ? "?" : String(letters).uppercased()
     }
 
-    private var color: Color {
-        let hash = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
-        let palette: [Color] = [.blue, .purple, .orange, .pink, .teal, .indigo, .green]
-        return palette[hash % palette.count]
+    /// Rounded square, scaled from the 36pt design size.
+    private var shape: RoundedRectangle {
+        .dbTile(size: size)
     }
 
     var body: some View {
@@ -81,25 +88,25 @@ struct FriendAvatar: View {
                     .resizable()
                     .scaledToFill()
             } else if let iconName {
-                Circle()
-                    .fill(color.opacity(0.15))
+                shape
+                    .fill(Color.dbBrandTint)
                     .overlay {
                         Image(systemName: iconName)
                             .font(.system(size: size * 0.42, weight: .semibold))
-                            .foregroundStyle(color)
+                            .foregroundStyle(.tint)
                     }
             } else {
-                Circle()
-                    .fill(color.opacity(0.15))
+                shape
+                    .fill(Color.dbBrandTint)
                     .overlay {
                         Text(initials)
-                            .font(.system(size: size * 0.4, weight: .semibold))
-                            .foregroundStyle(color)
+                            .font(.system(size: size * 0.4, weight: .bold))
+                            .foregroundStyle(.tint)
                     }
             }
         }
         .frame(width: size, height: size)
-        .clipShape(Circle())
+        .clipShape(shape)
     }
 }
 

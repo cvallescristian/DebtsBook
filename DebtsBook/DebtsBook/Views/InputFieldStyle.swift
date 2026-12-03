@@ -5,11 +5,11 @@ private struct InputFieldStyle: ViewModifier {
         content
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.dbSurface)
+            .clipShape(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color(.separator), lineWidth: 1)
+                RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous)
+                    .strokeBorder(Color.dbSeparator, lineWidth: 1)
             )
             .padding(.horizontal)
     }

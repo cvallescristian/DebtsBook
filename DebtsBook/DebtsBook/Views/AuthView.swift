@@ -14,17 +14,15 @@ struct AuthView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "person.crop.circle.badge.checkmark")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+            IconTile(systemName: "person.crop.circle.badge.checkmark")
 
             Text("Sign in to DebtsBook")
-                .font(.title2.bold())
+                .font(.title2.weight(.heavy))
 
             if linkSent {
                 Text("Check \(email) for a 8-digit code (or a sign-in link).")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 
@@ -37,7 +35,7 @@ struct AuthView: View {
                 if let callbackError = authService.lastError {
                     Text(callbackError)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.dbNegative)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                 }
@@ -59,7 +57,7 @@ struct AuthView: View {
                     linkSent = false
                     code = ""
                 }
-                .buttonStyle(.bordered)
+                .dbSecondaryButton()
             } else {
                 SignInWithAppleButton(.signIn) { request in
                     authService.prepareAppleRequest(request)
@@ -76,7 +74,7 @@ struct AuthView: View {
 
                 Text("or")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
 
                 TextField("Email", text: $email)
                     .textContentType(.emailAddress)
@@ -88,7 +86,7 @@ struct AuthView: View {
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.dbNegative)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                 }
@@ -108,6 +106,7 @@ struct AuthView: View {
             }
         }
         .padding()
+        .presentationBackground(Color.dbBackground)
     }
 
     private func verifyCode() {
