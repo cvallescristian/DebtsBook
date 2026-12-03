@@ -348,3 +348,69 @@ struct BudgetPlanTests {
         #expect(budgetInsights(current, history: history, now: now).isEmpty)
     }
 }
+
+
+@MainActor
+struct ExpenseSuggestionsTests {
+
+    private let now = Date()
+
+    private func daysAgo(_ n: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: -n, to: now)!
+    }
+
+    @Test func titleUsedTwiceBecomesASuggestion() {
+        let expenses = [
+            Expense(title: "Starbucks", amount: 6.5, date: daysAgo(2)),
+            Expense(title: " starbucks ", amount: 6.5, date: daysAgo(1)),
+            Expense(title: "Taxi", amount: 30, date: daysAgo(1)),
+        ]
+        let suggestions = ExpenseSuggestions.learn(from: expenses)
+        #expect(suggestions.map(\.title) == ["starbucks"])
+        #expect(suggestions.first?.count == 2)
+        #expect(suggestions.first?.amount == 6.5)
+    }
+
+    @Test func usesTheMostCommonAmountOrTheLatest() {
+        let common = ExpenseSuggestions.learn(from: [
+            Expense(title: "Coffee", amount: 5, date: daysAgo(3)),
+            Expense(title: "Coffee", amount: 5, date: daysAgo(2)),
+            Expense(title: "Coffee", amount: 7, date: daysAgo(1)),
+        ])
+        #expect(common.first?.amount == 5)
+
+        let allDifferent = ExpenseSuggestions.learn(from: [
+            Expense(title: "Groceries", amount: 80, date: daysAgo(2)),
+            Expense(title: "Groceries", amount: 95, date: daysAgo(1)),
+        ])
+        #expect(allDifferent.first?.amount == 95)
+    }
+
+    @Test func usesTheMostCommonBudget() {
+        let food = ExpenseGroup(name: "Food")
+        let treats = ExpenseGroup(name: "Treats")
+        let suggestion = ExpenseSuggestions.learn(from: [
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(3)),
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(2)),
+            Expense(title: "Starbucks", amount: 6, group: treats, date: daysAgo(1)),
+        ]).first
+        #expect(suggestion?.group?.name == "Food")
+    }
+
+    @Test func mostFrequentComesFirst() {
+        let expenses = (0..<3).map { Expense(title: "Bus", amount: 4, date: daysAgo($0)) }
+            + (0..<2).map { Expense(title: "Bakery", amount: 9, date: daysAgo($0)) }
+        #expect(ExpenseSuggestions.learn(from: expenses).map(\.title) == ["Bus", "Bakery"])
+    }
+
+    @Test func matchesFromTwoLettersOnWordStarts() {
+        let suggestions = ExpenseSuggestions.learn(from: [
+            Expense(title: "Starbucks Reserve", amount: 9, date: daysAgo(2)),
+            Expense(title: "Starbucks Reserve", amount: 9, date: daysAgo(1)),
+        ])
+        #expect(ExpenseSuggestions.matching("s", in: suggestions).isEmpty)
+        #expect(ExpenseSuggestions.matching("st", in: suggestions).count == 1)
+        #expect(ExpenseSuggestions.matching("res", in: suggestions).count == 1)
+        #expect(ExpenseSuggestions.matching("starbucks reserve", in: suggestions).isEmpty)
+    }
+}
