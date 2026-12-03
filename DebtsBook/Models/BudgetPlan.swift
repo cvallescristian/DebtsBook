@@ -255,12 +255,14 @@ func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], now: 
         }
     }
 
-    if let previous = history.last, let previousLeft = previous.totalLeft, previousLeft > 0 {
+    // Periods with no spending at all (often before the budget existed) say nothing about habits.
+    let tracked = history.filter { $0.totalSpent > 0 }
+    if let previous = history.last, previous.totalSpent > 0, let previousLeft = previous.totalLeft, previousLeft > 0 {
         insights.append(BudgetInsight(kind: .good, group: nil, title: "Last \(periodName) you were \(money(previousLeft)) under budget.", detail: "Consider moving it to savings so it doesn't get spent.", suggestedLimit: nil))
     }
-    let underCount = history.filter { ($0.totalLeft ?? -1) >= 0 }.count
-    if history.count >= 3 && underCount >= history.count - 1 {
-        insights.append(BudgetInsight(kind: .good, group: nil, title: "Under budget \(underCount) of the last \(history.count) \(periodName)s.", detail: "Your limits fit how you actually spend. Keep it up.", suggestedLimit: nil))
+    let underCount = tracked.filter { ($0.totalLeft ?? -1) >= 0 }.count
+    if tracked.count >= 3 && underCount >= tracked.count - 1 {
+        insights.append(BudgetInsight(kind: .good, group: nil, title: "Under budget \(underCount) of the last \(tracked.count) \(periodName)s.", detail: "Your limits fit how you actually spend. Keep it up.", suggestedLimit: nil))
     }
     return insights
 }

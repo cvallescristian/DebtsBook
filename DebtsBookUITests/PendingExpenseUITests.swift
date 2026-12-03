@@ -17,12 +17,20 @@ final class PendingExpenseUITests: XCTestCase {
         app.buttons["tab.expenses"].tap()
     }
 
+    /// Pending payments live behind the "to review" banner on the Expenses tab.
+    private func openReview() {
+        openExpenses()
+        let banner = app.buttons["reviewBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        banner.tap()
+    }
+
     private var pendingRow: XCUIElement {
         app.buttons["pendingExpenseRow"].firstMatch
     }
 
     func testExpensesTabShowsPendingPayment() {
-        openExpenses()
+        openReview()
         XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Countdown"].exists)
         let header = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Pending · 1")).firstMatch
@@ -30,7 +38,7 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     func testTappingPendingPrefillsNewExpense() {
-        openExpenses()
+        openReview()
         pendingRow.tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
@@ -49,20 +57,24 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     func testLoggingPendingCreatesExpenseAndClearsPending() {
-        openExpenses()
+        openReview()
         pendingRow.tap()
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
 
         app.buttons["Just Me"].tap()
         app.buttons["Create Expense"].tap()
 
-        XCTAssertTrue(app.navigationBars["Expenses"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))
         XCTAssertFalse(pendingRow.exists)
-        XCTAssertTrue(app.staticTexts["Countdown"].exists)
+        app.buttons["Done"].tap()
+        let allExpenses = app.buttons["allExpensesLink"]
+        XCTAssertTrue(allExpenses.waitForExistence(timeout: 15))
+        allExpenses.tap()
+        XCTAssertTrue(app.staticTexts["Countdown"].waitForExistence(timeout: 15))
     }
 
     func testDismissingPendingRemovesItWithoutAnExpense() {
-        openExpenses()
+        openReview()
         XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
 
         pendingRow.swipeLeft()
@@ -70,7 +82,7 @@ final class PendingExpenseUITests: XCTestCase {
 
         XCTAssertFalse(pendingRow.waitForExistence(timeout: 2))
         XCTAssertFalse(app.staticTexts["Countdown"].exists)
-        XCTAssertTrue(app.staticTexts["No Spending"].exists)
+        XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))
     }
 
     func testProfileOpensApplePayImportGuide() {

@@ -266,9 +266,19 @@ struct BudgetPlanTests {
     @Test func leftoverLastPeriodSuggestsSavings() {
         let food = group("Food Savings")
         let budgets = [Budget(amount: 100, period: .week, group: food)]
-        let history = [budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: -1, now: now)]
-        let current = budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: now)!
+        let expenses = [Expense(title: "Lunch", amount: 60, group: food, date: lastWeek)]
+        let history = [budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: -1, now: now)]
+        let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
         let insights = budgetInsights(current, history: history, now: now)
         #expect(insights.contains { $0.title.contains("under budget") && $0.kind == .good })
+    }
+
+    @Test func emptyPastPeriodsDontCountAsUnderBudget() {
+        let food = group("Food Empty")
+        let budgets = [Budget(amount: 100, period: .week, group: food)]
+        let history = (-4 ... -1).map { budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: $0, now: now) }
+        let current = budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        #expect(budgetInsights(current, history: history, now: now).isEmpty)
     }
 }
