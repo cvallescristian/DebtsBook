@@ -32,12 +32,12 @@ struct MainTabBar: View {
                 Button(action: onAddExpense) {
                     Image(systemName: "plus")
                         .font(.title2.weight(.semibold))
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(.white)
                         .frame(width: Self.height, height: Self.height)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(.accentColor.opacity(0.2)).interactive(), in: .circle)
+                .glassEffect(.regular.tint(.dbBrand).interactive(), in: .circle)
                 .accessibilityLabel("Add Expense")
                 .accessibilityIdentifier("tab.addExpense")
                 .accessibilityShowsLargeContentViewer {

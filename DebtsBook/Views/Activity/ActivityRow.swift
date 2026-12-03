@@ -7,7 +7,7 @@ struct ActivityRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: activity.icon)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dbMuted)
                 .frame(width: 24)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -18,7 +18,7 @@ struct ActivityRow: View {
                 }
                 Text(activity.date, format: .relative(presentation: .named))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
             }
         }
     }

@@ -31,7 +31,7 @@ struct SyncStatusRow: View {
                         label(for: summary)
                         Spacer()
                         Image(systemName: "arrow.clockwise")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                     }
                 }
                 .disabled(status.state == .syncing)
@@ -53,7 +53,7 @@ struct SyncStatusRow: View {
             return .orange
         }
         if isSignedIn {
-            return .blue
+            return Color.accentColor
         }
         return .secondary
     }

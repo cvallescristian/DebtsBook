@@ -19,7 +19,7 @@ private struct ConfirmationModal: View {
                 VStack(spacing: 12) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 44))
-                        .foregroundColor(.green)
+                        .foregroundColor(.dbPositive)
                     Text(successMessage)
                         .font(.headline)
                         .multilineTextAlignment(.center)
@@ -35,7 +35,7 @@ private struct ConfirmationModal: View {
                             .multilineTextAlignment(.center)
                         Text(message)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                             .multilineTextAlignment(.center)
                     }
                     .padding(.top, 24)
@@ -46,7 +46,7 @@ private struct ConfirmationModal: View {
                             confirmTapped()
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(isDestructive ? .red : .accentColor)
+                        .tint(isDestructive ? .dbNegative : .accentColor)
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
 

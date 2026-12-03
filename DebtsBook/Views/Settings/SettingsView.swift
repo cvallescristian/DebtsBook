@@ -36,7 +36,7 @@ struct SettingsView: View {
                     SyncStatusRow(isSignedIn: authService.isSignedIn)
                     if let email = authService.session?.user.email {
                         Text(email)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                         Button("Sign Out", role: .destructive) {
                             Task { await authService.signOut() }
                         }
@@ -46,13 +46,14 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Account")
+                    SectionLabel("Account")
                 } footer: {
                     if authService.session == nil {
                         Text("Sign in to connect and share expenses with friends who also use DebtsBook.")
                     }
                 }
-                Section("Appearance") {
+                .dbCardRow()
+                Section {
                     Picker("Appearance", selection: $appearanceMode) {
                         ForEach(AppearanceMode.allCases) { mode in
                             Text(mode.label).tag(mode)
@@ -60,7 +61,10 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                } header: {
+                    SectionLabel("Appearance")
                 }
+                .dbCardRow()
                 Section {
                     NavigationLink(value: SettingsRoute.notifications) {
                         LabeledContent {
@@ -73,6 +77,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Get notified when a connected friend adds, edits, or settles a shared expense.")
                 }
+                .dbCardRow()
                 Section {
                     NavigationLink(value: SettingsRoute.applePayImport) {
                         Label("Apple Pay Import", systemImage: "creditcard")
@@ -80,9 +85,13 @@ struct SettingsView: View {
                 } footer: {
                     Text("Turn Apple Pay payments into pending expenses automatically.")
                 }
-                Section("Security") {
+                .dbCardRow()
+                Section {
                     Toggle("Require Face ID", isOn: $requireFaceID)
+                } header: {
+                    SectionLabel("Security")
                 }
+                .dbCardRow()
                 Section {
                     Button {
                         exportURL = try? BackupService.exportData(context: modelContext)
@@ -99,7 +108,7 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Backup")
+                    SectionLabel("Backup")
                 } footer: {
                     if authService.isSignedIn {
                         Text("Your data is backed up to your account. Export saves a JSON snapshot of your friends, expenses, groups, budgets, and activity.")
@@ -107,6 +116,7 @@ struct SettingsView: View {
                         Text("Export saves a JSON file with all your friends, expenses, groups, budgets, and activity. Import adds records from a previously exported file.")
                     }
                 }
+                .dbCardRow()
                 Section {
                     Button("Delete All Expenses", role: .destructive) {
                         showingDeleteExpensesConfirmation = true
@@ -120,7 +130,7 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Danger Zone")
+                    SectionLabel("Danger Zone")
                 } footer: {
                     if authService.isSignedIn {
                         Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, groups, budgets, expenses, and activity. Deleting your account also removes it and all its data from our servers.")
@@ -128,6 +138,7 @@ struct SettingsView: View {
                         Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, groups, budgets, expenses, and activity.")
                     }
                 }
+                .dbCardRow()
             }
             .confirmationModal(
                 isPresented: $showingDeleteExpensesConfirmation,
@@ -179,6 +190,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showingDeleteAccount) {
                 DeleteAccountView()
             }
+            .dbScreenBackground()
             .navigationTitle("Settings")
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {

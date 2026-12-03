@@ -46,7 +46,7 @@ struct SplitOptionsPicker: View {
                         Text(title(for: option))
                             .foregroundStyle(.primary)
                         Text(resultText(for: option))
-                            .foregroundColor(option.paidByMe ? .green : .red)
+                            .foregroundColor(option.paidByMe ? .dbPositive : .dbNegative)
                     }
                     Spacer()
                     if paidByMe == option.paidByMe && splitType == option.splitType {

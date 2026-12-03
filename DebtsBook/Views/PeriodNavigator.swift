@@ -51,11 +51,11 @@ struct PeriodNavigator: View {
                                 .font(.headline)
                             Image(systemName: "chevron.down")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.dbMuted)
                         }
                         Text(range.label(for: interval))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
@@ -76,7 +76,7 @@ struct PeriodNavigator: View {
                 .disabled(isCurrentPeriod)
             }
             .padding(4)
-            .background(.thinMaterial, in: Capsule())
+            .background(Color.dbSurface, in: Capsule())
         }
         .animation(.default, value: offset)
         .sheet(isPresented: $showingPicker) {

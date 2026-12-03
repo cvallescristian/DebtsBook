@@ -42,10 +42,11 @@ struct BudgetLimitsEditView: View {
                             amountRow(BudgetKey(groupID: nil, period: period))
                         }
                     } header: {
-                        Text("Overall Budget")
+                        SectionLabel("Overall Budget")
                     } footer: {
                         Text("Covers all personal expenses (\"Just Me\").")
                     }
+                    .dbCardRow()
                 }
 
                 ForEach(visibleGroups) { group in
@@ -75,6 +76,7 @@ struct BudgetLimitsEditView: View {
                             amountRow(BudgetKey(groupID: group.persistentModelID, period: period))
                         }
                     }
+                    .dbCardRow()
                 }
 
                 if group == nil {
@@ -87,9 +89,11 @@ struct BudgetLimitsEditView: View {
                     } footer: {
                         Text("Leave a limit empty for no limit.")
                     }
+                    .dbCardRow()
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+            .dbScreenBackground()
             .navigationTitle(group.map { "\($0.name) Budget" } ?? "Budgets")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {

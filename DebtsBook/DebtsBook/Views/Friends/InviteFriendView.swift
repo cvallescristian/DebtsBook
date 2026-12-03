@@ -30,7 +30,7 @@ struct InviteFriendView: View {
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
                     Text("This shares all your expense history with \(friend.name) once redeemed.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                     ShareLink(item: "Connect with me on DebtsBook using code \(code)") {
@@ -50,7 +50,7 @@ struct InviteFriendView: View {
                     .disabled(isCancelling)
                 } else if let errorMessage {
                     Text(errorMessage)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.dbNegative)
                         .multilineTextAlignment(.center)
                 }
             }

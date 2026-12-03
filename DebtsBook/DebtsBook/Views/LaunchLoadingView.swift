@@ -5,7 +5,7 @@ struct LaunchLoadingView: View {
         VStack(spacing: 16) {
             Image(systemName: "person.crop.circle.badge.checkmark")
                 .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dbMuted)
             ProgressView()
         }
     }

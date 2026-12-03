@@ -72,13 +72,13 @@ struct FriendDetailView: View {
                         Text("Overall, you are owed")
                             .font(.title2)
                         Text(balance, format: .currency(code: "NZD"))
-                            .foregroundColor(.green)
+                            .foregroundColor(.dbPositive)
                             .font(Font.title2.bold())
                     } else if balance < 0 {
                         Text("Overall, you owe")
                             .font(.title2)
                         Text(-balance, format: .currency(code: "NZD"))
-                            .foregroundColor(.red)
+                            .foregroundColor(.dbNegative)
                             .font(Font.title2.bold())
                     } else {
                         Label("Settled up", systemImage: "hand.thumbsup.fill")
@@ -97,7 +97,7 @@ struct FriendDetailView: View {
                 if friend.linkedUserID != nil, let lastSyncedAt = friend.lastSyncedAt {
                     Text("Last synced \(lastSyncedAt.formatted(.relative(presentation: .named)))")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -144,7 +144,8 @@ struct FriendDetailView: View {
                 Section {
                     if expensesInPeriod.isEmpty {
                         Text("No expenses this \(selectedRange.rawValue.lowercased()).")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
+                            .dbCardRow()
                     } else {
                         ForEach(expensesInPeriod.prefix(Self.previewCount)) { expense in
                             Button {
@@ -154,6 +155,7 @@ struct FriendDetailView: View {
                             }
                             .tint(.primary)
                             .settleSwipeAction(for: expense, in: modelContext)
+                            .dbCardRow()
                         }
                         if expensesInPeriod.count > Self.previewCount {
                             NavigationLink {
@@ -162,6 +164,7 @@ struct FriendDetailView: View {
                                 Text("See All (\(expensesInPeriod.count))")
                                     .foregroundStyle(.tint)
                             }
+                            .dbCardRow()
                         }
                     }
                 }
@@ -177,6 +180,7 @@ struct FriendDetailView: View {
         ) {
             settleUp()
         }
+        .dbScreenBackground()
         .navigationTitle(friend.name)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -311,7 +315,9 @@ private struct FriendExpenseListView: View {
             }
             .tint(.primary)
             .settleSwipeAction(for: expense, in: modelContext)
+            .dbCardRow()
         }
+        .dbScreenBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editingExpense) { expense in
@@ -365,11 +371,11 @@ private struct FriendPeriodCard: View {
                                 .font(.headline)
                             Image(systemName: "chevron.down")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.dbMuted)
                         }
                         Text(range.label(for: interval))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
@@ -398,7 +404,7 @@ private struct FriendPeriodCard: View {
             }
         }
         .padding(12)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
         .animation(.default, value: offset)
         .sheet(isPresented: $showingPicker) {
             PeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
@@ -412,7 +418,7 @@ private struct FriendPeriodCard: View {
         VStack(alignment: alignment, spacing: 2) {
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dbMuted)
             Text(amount, format: .currency(code: "NZD"))
                 .font(.title3.bold())
                 .contentTransition(.numericText())
@@ -442,7 +448,9 @@ private struct FriendActivityView: View {
     var body: some View {
         List(friendsActivities) { activity in
             ActivityRow(activity: activity)
+                .dbCardRow()
         }
+        .dbScreenBackground()
         .addExpensePicksFriend(friend)
         .overlay {
             if friendsActivities.isEmpty {

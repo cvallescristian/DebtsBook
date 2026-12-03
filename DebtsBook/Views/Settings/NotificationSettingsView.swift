@@ -25,13 +25,18 @@ struct NotificationSettingsView: View {
             } footer: {
                 Text("Get notified when a connected friend changes a shared expense.")
             }
-            Section("Notify Me When a Friend") {
+            .dbCardRow()
+            Section {
                 Toggle("Adds, Edits, or Deletes an Expense", isOn: shown($notifyExpenseChanges))
                 Toggle("Marks an Expense as Paid", isOn: shown($notifyPaid))
                 Toggle("Settles Up With Me", isOn: shown($notifySettledUp))
+            } header: {
+                SectionLabel("Notify Me When a Friend")
             }
+            .dbCardRow()
             .disabled(!isEnabled)
         }
+        .dbScreenBackground()
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: notifyExpenseChanges) { updatePreferences() }

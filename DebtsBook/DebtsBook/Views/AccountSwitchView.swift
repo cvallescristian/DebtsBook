@@ -20,11 +20,11 @@ struct AccountSwitchView: View {
                     .foregroundStyle(.orange)
 
                 Text("This iPhone Has Data From Another Account")
-                    .font(.title2.bold())
+                    .font(.title2.weight(.heavy))
                     .multilineTextAlignment(.center)
 
                 Text("To use this account, the friends, expenses, groups and budgets on this iPhone will be erased. Your other account's shared data stays safe online.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
 
                 Spacer()
@@ -45,7 +45,7 @@ struct AccountSwitchView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .tint(.dbNegative)
                 .controlSize(.large)
 
                 Button("Cancel and Sign Out") {
