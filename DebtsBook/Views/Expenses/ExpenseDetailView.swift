@@ -8,6 +8,8 @@ struct ExpenseDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var showingEdit = false
+    @State private var showingDeleteConfirmation = false
+    @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
 
     /// Deleting from the edit sheet leaves this view holding a removed model.
     private var isGone: Bool {
@@ -45,6 +47,21 @@ struct ExpenseDetailView: View {
             }) {
                 ExpenseEditView(expense: expense)
             }
+            .confirmationModal(
+                isPresented: $showingDeleteConfirmation,
+                title: "Delete \(expense.title)?",
+                message: "This action cannot be undone.",
+                confirmLabel: "Delete",
+                successMessage: "Expense deleted",
+                onConfirm: {
+                    deleteExpense(expense, in: modelContext)
+                },
+                onDismiss: {
+                    if isGone {
+                        dismiss()
+                    }
+                }
+            )
         }
     }
 
@@ -73,12 +90,15 @@ struct ExpenseDetailView: View {
                 LabeledContent("Date") {
                     Text(expense.date, format: .dateTime.weekday(.wide).day().month(.wide).year())
                 }
-                if let group = expense.group {
+                // Hidden like the old row chip: no groups, or none of a shared expense is your spending.
+                if !groups.isEmpty && expense.myShare > 0 {
                     LabeledContent("Group") {
-                        HStack(spacing: 8) {
-                            GroupIcon(group: group, size: 24)
-                            Text(group.name)
+                        Menu {
+                            ExpenseGroupChoices(expense: expense, groups: groups)
+                        } label: {
+                            groupLabel
                         }
+                        .tint(.primary)
                     }
                 }
                 if let comment = expense.comment, !comment.isEmpty {
@@ -103,6 +123,27 @@ struct ExpenseDetailView: View {
                     .tint(expense.isSettled ? .orange : .green)
                 }
             }
+            Section {
+                Button(role: .destructive) {
+                    showingDeleteConfirmation = true
+                } label: {
+                    Text("Delete Expense")
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var groupLabel: some View {
+        if let group = expense.group {
+            HStack(spacing: 8) {
+                GroupIcon(group: group, size: 24)
+                Text(group.name)
+            }
+        } else {
+            Text("No group")
+                .foregroundStyle(.secondary)
         }
     }
 

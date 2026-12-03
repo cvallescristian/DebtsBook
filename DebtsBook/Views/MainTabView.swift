@@ -23,21 +23,25 @@ struct MainTabView: View {
 
     var body: some View {
         // The system bar can't show a separate Add Expense circle, so it's hidden for MainTabBar.
+        // Content margins reach every list in a tab, pushed pages included, so rows scroll clear of the bar.
         TabView(selection: $selectedTab) {
             Tab(value: MainTab.friends) {
                 FriendView()
                     .toolbarVisibility(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
             Tab(value: MainTab.expenses) {
                 ExpensesView(showingActivity: $showingExpensesActivity)
                     .toolbarVisibility(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
             Tab(value: MainTab.profile) {
                 ProfileView()
                     .toolbarVisibility(.hidden, for: .tabBar)
+                    .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .bottom) {
             MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge) {
                 showingExpenseNew = true
             }

@@ -7,6 +7,9 @@ struct MainTabBar: View {
     let onAddExpense: () -> Void
 
     private static let height: CGFloat = 62
+    private static let bottomPadding: CGFloat = 4
+    /// Space each screen leaves under its content so the last row scrolls clear of the bar.
+    static let reservedHeight: CGFloat = height + bottomPadding + 8
 
     var body: some View {
         GlassEffectContainer(spacing: 12) {
@@ -34,7 +37,7 @@ struct MainTabBar: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 4)
+        .padding(.bottom, Self.bottomPadding)
     }
 
     private func item(_ tab: MainTab, title: String, systemImage: String, id: String, badge: Int = 0) -> some View {
