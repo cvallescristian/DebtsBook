@@ -15,9 +15,7 @@ struct AccountSwitchView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Image(systemName: "person.2.badge.gearshape")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.orange)
+                IconTile(systemName: "person.2.badge.gearshape", color: .orange)
 
                 Text("This iPhone Has Data From Another Account")
                     .font(.title2.weight(.heavy))
@@ -34,7 +32,7 @@ struct AccountSwitchView: View {
                         Label("Export Backup", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .dbSecondaryButton()
                     .controlSize(.large)
                 }
 

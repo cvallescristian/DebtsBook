@@ -14,9 +14,7 @@ struct AuthView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "person.crop.circle.badge.checkmark")
-                .font(.system(size: 48))
-                .foregroundStyle(Color.dbMuted)
+            IconTile(systemName: "person.crop.circle.badge.checkmark")
 
             Text("Sign in to DebtsBook")
                 .font(.title2.weight(.heavy))
@@ -59,7 +57,7 @@ struct AuthView: View {
                     linkSent = false
                     code = ""
                 }
-                .buttonStyle(.bordered)
+                .dbSecondaryButton()
             } else {
                 SignInWithAppleButton(.signIn) { request in
                     authService.prepareAppleRequest(request)

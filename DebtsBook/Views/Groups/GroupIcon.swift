@@ -21,7 +21,7 @@ struct GroupIcon: View {
     }
 
     var body: some View {
-        Circle()
+        RoundedRectangle.dbTile(size: size)
             .fill(color.opacity(0.18))
             .overlay {
                 if let iconName {

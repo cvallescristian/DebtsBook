@@ -80,10 +80,12 @@ struct ExpenseDetailView: View {
                     LabeledContent("Split", value: expense.splitType == .equally ? "Equally" : "Full amount")
                     LabeledContent(expense.paidByMe ? "\(friend.name) owes you" : "You owe \(friend.name)") {
                         Text(expense.owedAmount, format: .currency(code: "NZD"))
+                            .dbNumberStyle()
                             .foregroundStyle(expense.paidByMe ? .dbPositive : .dbNegative)
                     }
                     LabeledContent("Your share") {
                         Text(expense.myShare, format: .currency(code: "NZD"))
+                            .dbNumberStyle()
                     }
                 } header: {
                     SectionLabel("Split")
@@ -162,7 +164,8 @@ struct ExpenseDetailView: View {
                 .font(.title2.weight(.heavy))
                 .multilineTextAlignment(.center)
             Text(expense.amount, format: .currency(code: "NZD"))
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .dbNumberStyle()
+                .font(.dbHeroNumber)
                 .contentTransition(.numericText())
             HStack(spacing: 8) {
                 Text(expense.isPersonal ? "Personal" : expense.paidByLabel)

@@ -78,7 +78,7 @@ struct FriendAvatar: View {
 
     /// Rounded square, scaled from the 36pt design size.
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: size * DBMetrics.avatarRadius / 36, style: .continuous)
+        .dbTile(size: size)
     }
 
     var body: some View {

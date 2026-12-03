@@ -15,9 +15,7 @@ struct RedeemInviteView: View {
             VStack(spacing: 16) {
                 Spacer()
 
-                Image(systemName: "person.badge.key.fill")
-                    .font(.system(size: 48))
-                    .foregroundStyle(Color.dbMuted)
+                IconTile(systemName: "person.badge.key.fill")
 
                 Text("Enter Invite Code")
                     .font(.title2.weight(.heavy))

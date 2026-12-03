@@ -6,6 +6,8 @@ import UIKit
 enum DBMetrics {
     static let cardRadius: CGFloat = 22
     static let avatarRadius: CGFloat = 12
+    static let fieldRadius: CGFloat = 12
+    static let smallRadius: CGFloat = 6
     static let cardPadding: CGFloat = 16
     static let rowSpacing: CGFloat = 12
 }
@@ -17,6 +19,13 @@ enum DBAppearance {
         let base = UIFont.systemFont(ofSize: 34, weight: .heavy)
         let largeTitle = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base)
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: largeTitle, .kern: -1]
+
+        // Segmented pickers: ink pill on the gray surface, like the Swiss Blue demo.
+        let segmented = UISegmentedControl.appearance()
+        segmented.selectedSegmentTintColor = UIColor(named: "DBInk")
+        segmented.backgroundColor = UIColor(named: "DBSurface")
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor(named: "DBBackground") ?? .white], for: .selected)
+        segmented.setTitleTextAttributes([.foregroundColor: UIColor(named: "DBMuted") ?? .gray], for: .normal)
     }
 }
 
@@ -29,7 +38,20 @@ extension Font {
     static let dbSectionLabel = Font.system(.caption, weight: .semibold)
 }
 
+extension RoundedRectangle {
+    /// Rounded square for an icon or avatar of `size`, scaled from the 36pt design size.
+    static func dbTile(size: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: size * DBMetrics.avatarRadius / 36, style: .continuous)
+    }
+}
+
 extension View {
+    /// Secondary action: brand tint background with brand-colored text.
+    func dbSecondaryButton() -> some View {
+        buttonStyle(.bordered)
+            .tint(Color.accentColor)
+    }
+
     /// Tight tracking and tabular digits for money, so columns of amounts line up.
     func dbNumberStyle() -> some View {
         monospacedDigit()

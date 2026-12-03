@@ -51,6 +51,23 @@ struct Chip: View {
     }
 }
 
+/// Large symbol on a tinted rounded tile, for the top of sign-in, lock and invite screens.
+/// Scales with Dynamic Type.
+struct IconTile: View {
+    let systemName: String
+    var color: Color = .accentColor
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 72
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.largeTitle.weight(.semibold))
+            .foregroundStyle(color)
+            .frame(width: size, height: size)
+            .background(color.opacity(0.15), in: RoundedRectangle.dbTile(size: size))
+            .accessibilityHidden(true)
+    }
+}
+
 /// Uppercase, tracked label above a card.
 struct SectionLabel: View {
     let text: String

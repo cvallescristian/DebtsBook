@@ -53,7 +53,7 @@ private struct ConfirmationModal: View {
                         Button("Cancel") {
                             dismiss()
                         }
-                        .buttonStyle(.bordered)
+                        .dbSecondaryButton()
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
                     }

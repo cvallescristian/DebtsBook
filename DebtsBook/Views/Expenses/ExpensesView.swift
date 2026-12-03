@@ -132,6 +132,7 @@ struct ExpensesView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .onChange(of: selectedRange) {
@@ -145,18 +146,18 @@ struct ExpensesView: View {
                 PeriodNavigator(range: selectedRange, offset: $periodOffset, dates: expenses.filter(\.countsAsSpending).map(\.date))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
                 summaryCard
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
 
                 if history.allSatisfy({ $0.total == 0 }) {
                     ContentUnavailableView(
                         "No Spending",
                         systemImage: "chart.bar",
-                        description: Text("Personal expenses (\"Just Me\") for \(selectedRange.label(for: selectedInterval)) will show up here.")
+                        description: Text("Your spending for \(selectedRange.label(for: selectedInterval)) will show up here.")
                     )
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -252,6 +253,7 @@ struct ExpensesView: View {
                     }
                     Spacer()
                     Text("of \(budgetForSelectedRange.amount, format: .currency(code: "NZD"))")
+                        .dbNumberStyle()
                         .font(.caption)
                         .opacity(0.8)
                     SyncIcon(item: budgetForSelectedRange)
@@ -362,7 +364,7 @@ struct ExpensesView: View {
                 if let selected = history.first(where: { $0.offset == periodOffset }) {
                     RectangleMark(x: .value("Period", barLabel(selected)))
                         .foregroundStyle(Color.secondary.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: DBMetrics.smallRadius, style: .continuous))
                 }
 
                 ForEach(history) { spending in
@@ -428,6 +430,7 @@ struct ExpensesView: View {
                         .fontWeight(.medium)
                     Spacer()
                     Text(spent, format: .currency(code: "NZD"))
+                        .dbNumberStyle()
                         .fontWeight(.semibold)
                     if isFiltered {
                         Image(systemName: "line.3.horizontal.decrease.circle.fill")
@@ -448,10 +451,12 @@ struct ExpensesView: View {
 
                 HStack {
                     Text(remaining >= 0 ? "\(remaining, format: .currency(code: "NZD")) left" : "\(abs(remaining), format: .currency(code: "NZD")) over budget")
+                        .dbNumberStyle()
                         .foregroundColor(color)
                         .fontWeight(.medium)
                     Spacer()
                     Text("of \(budget.amount, format: .currency(code: "NZD"))")
+                        .dbNumberStyle()
                         .foregroundStyle(Color.dbMuted)
                     SyncIcon(item: budget)
                 }
@@ -465,7 +470,7 @@ struct ExpensesView: View {
                     Button("Set Limit") {
                         limitEditingGroup = group
                     }
-                    .buttonStyle(.bordered)
+                    .dbSecondaryButton()
                     .buttonBorderShape(.capsule)
                 }
             }

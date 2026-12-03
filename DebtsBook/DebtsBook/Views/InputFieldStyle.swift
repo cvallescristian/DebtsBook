@@ -6,9 +6,9 @@ private struct InputFieldStyle: ViewModifier {
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
             .background(Color.dbSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous)
                     .strokeBorder(Color.dbSeparator, lineWidth: 1)
             )
             .padding(.horizontal)

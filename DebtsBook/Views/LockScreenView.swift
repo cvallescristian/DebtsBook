@@ -9,9 +9,7 @@ struct LockScreenView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(Color.dbMuted)
+            IconTile(systemName: "lock.fill")
 
             Text("DebtsBook is Locked")
                 .font(.title2.weight(.heavy))
