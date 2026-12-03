@@ -283,8 +283,6 @@ struct ExpensesView: View {
                     .textCase(nil)
                 }
             }
-        } footer: {
-            Text("Reports only track personal expenses (\"Just Me\"). Expenses shared with friends aren't included.")
         }
     }
 

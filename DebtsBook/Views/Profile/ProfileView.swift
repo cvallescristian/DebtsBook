@@ -175,7 +175,7 @@ struct ProfileView: View {
             .sheet(isPresented: $showingDeleteAccount) {
                 DeleteAccountView()
             }
-            .navigationTitle("Profile")
+            .navigationTitle("Settings")
         }
     }
 
