@@ -52,7 +52,7 @@ struct BudgetModelTests {
         let shared = Expense(title: "Dinner", amount: 80, friend: Friend(name: "Ana"), group: food, paidByMe: true, date: Date())
         let warnings = exceededBudgetWarnings(budgets: [budget], expenses: [shared], amount: 15, date: Date(), groupID: food.persistentModelID)
         #expect(warnings.count == 1)
-        #expect(warnings.first?.contains("Food budget") == true)
+        #expect(warnings.first?.contains("takes Food") == true)
     }
 
     @Test func groupBudgetOnlyCountsMatchingGroup() {
@@ -70,7 +70,23 @@ struct BudgetModelTests {
         let existing = Expense(title: "Groceries", amount: 40, group: food, date: Date())
         let warnings = exceededBudgetWarnings(budgets: [budget], expenses: [existing], amount: 20, date: Date(), groupID: food.persistentModelID)
         #expect(warnings.count == 1)
-        #expect(warnings.first?.contains("Food budget") == true)
+        #expect(warnings.first?.contains("takes Food") == true)
+    }
+
+    @Test func budgetStoredForEveryPeriodWarnsOnceInItsRhythm() {
+        let food = ExpenseGroup(name: "Food")
+        let budgets = BudgetPeriod.allCases.map { Budget(amount: $0.convert(100, from: .week), period: $0, group: food) }
+        let existing = Expense(title: "Groceries", amount: 95, group: food, date: Date())
+        let warnings = exceededBudgetWarnings(budgets: budgets, expenses: [existing], amount: 20, date: Date(), groupID: food.persistentModelID, rhythm: { _ in .week })
+        #expect(warnings.count == 1)
+        #expect(warnings.first?.contains("weekly") == true)
+    }
+
+    @Test func overallBudgetIsIgnoredOnceBudgetsHaveLimits() {
+        let food = ExpenseGroup(name: "Food")
+        let budgets = [Budget(amount: 10, period: .week), Budget(amount: 500, period: .week, group: food)]
+        let warnings = exceededBudgetWarnings(budgets: budgets, expenses: [], amount: 50, date: Date(), groupID: nil)
+        #expect(warnings.isEmpty)
     }
 
     @Test func previousPeriodIntervalIsImmediatelyBeforeCurrent() {
@@ -297,6 +313,31 @@ struct BudgetPlanTests {
         let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
         let insights = budgetInsights(current, history: history, now: now)
         #expect(insights.contains { $0.title.contains("under budget") && $0.kind == .good })
+    }
+
+    @Test func spendingWellAboveUsualIsFlagged() {
+        let food = group("Food Usual")
+        let budgets = [Budget(amount: 1000, period: .week, group: food)]
+        var expenses = (1...3).map { weeksAgo in
+            Expense(title: "Shop", amount: 100, group: food, date: Calendar.current.date(byAdding: .day, value: -7 * weeksAgo, to: now)!)
+        }
+        expenses.append(Expense(title: "Big shop", amount: 200, group: food, date: now))
+        let history = (-3 ... -1).map { budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: $0, now: now) }
+        let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        let insights = budgetInsights(current, history: history, expenses: expenses, now: now)
+        #expect(insights.contains { $0.title.contains("above your usual week") })
+    }
+
+    @Test func uncappedSpendingIsFlagged() {
+        let food = group("Food Capped")
+        let gifts = group("Gifts Uncapped")
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Lunch", amount: 20, group: food, date: now), Expense(title: "Present", amount: 30, group: gifts, date: now)],
+            budgets: [Budget(amount: 100, period: .week, group: food)],
+            groups: [food, gifts], period: .week, offset: 0, now: now
+        )
+        let insights = budgetInsights(overview, history: [], now: now)
+        #expect(insights.contains { $0.title.contains("has no limit") })
     }
 
     @Test func emptyPastPeriodsDontCountAsUnderBudget() {

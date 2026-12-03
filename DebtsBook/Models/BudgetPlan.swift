@@ -254,7 +254,7 @@ struct BudgetInsight: Identifiable {
 /// Plain rules a finance coach would apply: judge each budget against how much of the period has passed,
 /// look at the last few periods for limits that are always too low, and point out money left over.
 /// `history` holds the overviews for the periods before this one, oldest first.
-func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], now: Date = Date()) -> [BudgetInsight] {
+func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], expenses: [Expense] = [], now: Date = Date()) -> [BudgetInsight] {
     var insights: [BudgetInsight] = []
     let periodName = overview.period.rawValue.lowercased()
     let remaining = remainingUnits(in: overview, now: now)
@@ -299,12 +299,69 @@ func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], now: 
 
     // Periods with no spending at all (often before the budget existed) say nothing about habits.
     let tracked = history.filter { $0.totalSpent > 0 }
+    insights += spendingPatternInsights(overview, tracked: tracked, expenses: expenses, now: now)
+
     if let previous = history.last, previous.totalSpent > 0, let previousLeft = previous.totalLeft, previousLeft > 0 {
         insights.append(BudgetInsight(kind: .good, group: nil, title: "Last \(periodName) you were \(money(previousLeft)) under budget.", detail: "Consider moving it to savings so it doesn't get spent.", suggestedLimit: nil))
     }
     let underCount = tracked.filter { ($0.totalLeft ?? -1) >= 0 }.count
     if tracked.count >= 3 && underCount >= tracked.count - 1 {
         insights.append(BudgetInsight(kind: .good, group: nil, title: "Under budget \(underCount) of the last \(tracked.count) \(periodName)s.", detail: "Your limits fit how you actually spend. Keep it up.", suggestedLimit: nil))
+    }
+    return insights
+}
+
+/// Patterns beyond single budgets: pace against your usual, spending with no limit, one big purchase,
+/// and weekend-heavy spending.
+private func spendingPatternInsights(_ overview: BudgetOverview, tracked: [BudgetOverview], expenses: [Expense], now: Date) -> [BudgetInsight] {
+    var insights: [BudgetInsight] = []
+    let periodName = overview.period.rawValue.lowercased()
+    let scope = overview.isCurrent ? "this \(periodName)" : periodName
+
+    // Pace against the usual: compare where this period is heading with the recent average.
+    if overview.isCurrent, tracked.count >= 2, overview.elapsed >= 0.2, overview.totalSpent > 0 {
+        let usual = tracked.map(\.totalSpent).reduce(Decimal(0), +) / Decimal(tracked.count)
+        let projected = overview.totalSpent / Decimal(overview.elapsed)
+        if usual > 0 {
+            let ratio = Double(truncating: (projected / usual) as NSDecimalNumber)
+            let percent = Int((abs(ratio - 1) * 100).rounded())
+            if ratio >= 1.2 {
+                insights.append(BudgetInsight(kind: .attention, group: nil, title: "Spending is running \(percent)% above your usual \(periodName).", detail: "You usually spend about \(money(usual.roundedToCents)). At this pace you'll reach \(money(projected.roundedToCents)).", suggestedLimit: nil))
+            } else if ratio <= 0.85 {
+                insights.append(BudgetInsight(kind: .good, group: nil, title: "Spending is \(percent)% below your usual \(periodName).", detail: "You usually spend about \(money(usual.roundedToCents)). Nice restraint.", suggestedLimit: nil))
+            }
+        }
+    }
+
+    // Money spent with no limit at all.
+    let uncapped = overview.ungroupedSpent + overview.groups.filter { $0.limit == nil }.map(\.spent).reduce(Decimal(0), +)
+    if overview.hasLimits, overview.totalSpent > 0, uncapped > 0, uncapped / overview.totalSpent >= Decimal(string: "0.15")! {
+        let share = Int((Double(truncating: (uncapped / overview.totalSpent) as NSDecimalNumber) * 100).rounded())
+        insights.append(BudgetInsight(kind: .attention, group: nil, title: "\(money(uncapped)) \(scope) has no limit.", detail: "That's \(share)% of your spending. Giving those budgets a limit keeps the total in check.", suggestedLimit: nil))
+    }
+
+    let inPeriod = expenses.filter { $0.countsAsSpending && overview.interval.contains($0.date) }
+
+    // One purchase taking a big share.
+    if overview.totalSpent > 0, let biggest = inPeriod.max(by: { $0.myShare < $1.myShare }), inPeriod.count >= 3 {
+        let share = Double(truncating: (biggest.myShare / overview.totalSpent) as NSDecimalNumber)
+        if share >= 0.3 {
+            insights.append(BudgetInsight(kind: .attention, group: biggest.group, title: "\(biggest.title) was \(Int((share * 100).rounded()))% of your spending \(scope).", detail: "One \(money(biggest.myShare)) purchase. Worth checking it was planned.", suggestedLimit: nil))
+        }
+    }
+
+    // Weekend-heavy spending over the last eight weeks.
+    let calendar = Calendar.current
+    if let since = calendar.date(byAdding: .weekOfYear, value: -8, to: now) {
+        let recent = expenses.filter { $0.countsAsSpending && $0.date >= since && $0.date <= now }
+        let total = recent.map(\.myShare).reduce(Decimal(0), +)
+        let weekend = recent.filter { calendar.isDateInWeekend($0.date) }.map(\.myShare).reduce(Decimal(0), +)
+        if recent.count >= 8, total > 0 {
+            let share = Double(truncating: (weekend / total) as NSDecimalNumber)
+            if share >= 0.55 {
+                insights.append(BudgetInsight(kind: .attention, group: nil, title: "\(Int((share * 100).rounded()))% of your spending happens at weekends.", detail: "Over the last 8 weeks. Setting a weekend amount in advance can help.", suggestedLimit: nil))
+            }
+        }
     }
     return insights
 }

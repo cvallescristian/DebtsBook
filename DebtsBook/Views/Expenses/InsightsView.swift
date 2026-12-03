@@ -23,7 +23,7 @@ struct InsightsView: View {
     var body: some View {
         let current = overview(at: offset)
         let history = ((offset - Self.historyCount)..<offset).map(overview(at:))
-        let insights = budgetInsights(current, history: history)
+        let insights = budgetInsights(current, history: history, expenses: expenses)
         let attention = insights.filter { $0.kind == .attention }
         let good = insights.filter { $0.kind == .good }
 
