@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftData
 @testable import DebtsBook
 
 struct BudgetModelTests {
@@ -129,5 +130,145 @@ struct BudgetModelTests {
                 #expect(period.offset(of: date, from: now) == offset)
             }
         }
+    }
+}
+
+@MainActor
+struct BudgetPlanTests {
+
+    private var context: ModelContext { TestModelContainer.shared.mainContext }
+
+    /// Wednesday noon of a fixed week, so pace math doesn't depend on today's date.
+    private let now: Date = {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 2
+        components.hour = 12
+        return Calendar.current.date(from: components)!
+    }()
+
+    private func group(_ name: String) -> ExpenseGroup {
+        let group = ExpenseGroup(name: name)
+        context.insert(group)
+        return group
+    }
+
+    @Test func convertsBetweenPeriods() {
+        #expect(BudgetPeriod.month.convert(250, from: .week) == Decimal(string: "1083.33"))
+        #expect(BudgetPeriod.year.convert(250, from: .week) == 13000)
+        #expect(BudgetPeriod.week.convert(1200, from: .month) == Decimal(string: "276.92"))
+        #expect(BudgetPeriod.week.convert(40, from: .week) == 40)
+    }
+
+    @Test func groupLimitPrefersItsOwnPeriodThenConverts() {
+        let food = group("Food")
+        let monthly = Budget(amount: 1200, period: .month, group: food)
+        #expect(groupLimit(for: food, period: .month, budgets: [monthly]) == 1200)
+        #expect(groupLimit(for: food, period: .week, budgets: [monthly]) == Decimal(string: "276.92"))
+        #expect(groupLimit(for: group("Gifts"), period: .week, budgets: [monthly]) == nil)
+    }
+
+    @Test func settingALimitWritesAllThreePeriods() throws {
+        let food = group("Food Setter")
+        setGroupLimit(1200, per: .month, for: food, budgets: [], in: context)
+        let rows = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == food.persistentModelID }
+        #expect(rows.count == 3)
+        #expect(rows.first { $0.period == .month }?.amount == 1200)
+        #expect(rows.first { $0.period == .year }?.amount == 14400)
+        #expect(BudgetRhythm.get(for: food) == .month)
+
+        setGroupLimit(nil, per: .month, for: food, budgets: rows, in: context)
+        let after = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == food.persistentModelID }
+        #expect(after.isEmpty)
+        #expect(BudgetRhythm.get(for: food) == nil)
+    }
+
+    @Test func totalIsTheSumOfGroupLimits() {
+        let food = group("Food Total")
+        let transport = group("Transport Total")
+        let gifts = group("Gifts Total")
+        let budgets = [
+            Budget(amount: 300, period: .week, group: food),
+            Budget(amount: 40, period: .week, group: transport),
+            Budget(amount: 999, period: .week),
+        ]
+        let expenses = [
+            Expense(title: "Lunch", amount: 20, group: food, date: now),
+            Expense(title: "Present", amount: 30, group: gifts, date: now),
+            Expense(title: "Coffee", amount: 5, date: now),
+        ]
+        let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: [food, transport, gifts], period: .week, offset: 0, now: now)
+        #expect(overview.totalLimit == 340)
+        #expect(overview.totalSpent == 55)
+        #expect(overview.ungroupedSpent == 5)
+        // Limited groups first, then tracking-only groups with spending.
+        #expect(overview.groups.map(\.group.name) == ["Food Total", "Transport Total", "Gifts Total"])
+        #expect(overview.groups.last?.limit == nil)
+    }
+
+    @Test func overallBudgetIsTheFallbackWithoutGroupLimits() {
+        let overview = budgetOverview(expenses: [], budgets: [Budget(amount: 500, period: .week)], groups: [], period: .week, offset: 0, now: now)
+        #expect(overview.totalLimit == 500)
+        #expect(!overview.hasLimits)
+    }
+
+    @Test func pastPeriodForecastIsTheFinalResult() {
+        let food = group("Food Past")
+        let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: now)!
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Feast", amount: 120, group: food, date: lastWeek)],
+            budgets: [Budget(amount: 100, period: .week, group: food)],
+            groups: [food], period: .week, offset: -1, now: now
+        )
+        let forecast = budgetForecast(overview, now: now)
+        #expect(overview.isPast)
+        #expect(forecast?.overBy == 20)
+        #expect(forecast?.allowance == nil)
+    }
+
+    @Test func overBudgetGroupNeedsAttention() {
+        let transport = group("Transport Over")
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Taxi", amount: 48, group: transport, date: now)],
+            budgets: [Budget(amount: 40, period: .week, group: transport)],
+            groups: [transport], period: .week, offset: 0, now: now
+        )
+        let insights = budgetInsights(overview, history: [], now: now)
+        #expect(insights.first?.kind == .attention)
+        #expect(insights.first?.title.contains("over") == true)
+    }
+
+    @Test func groupOverInMostRecentPeriodsGetsARealisticLimit() {
+        let transport = group("Transport Habit")
+        let budgets = [Budget(amount: 40, period: .week, group: transport)]
+        let expenses = (0...4).map { weeksAgo in
+            Expense(title: "Bus", amount: 47, group: transport, date: Calendar.current.date(byAdding: .day, value: -7 * weeksAgo, to: now)!)
+        }
+        let history = (-4 ... -1).map { budgetOverview(expenses: expenses, budgets: budgets, groups: [transport], period: .week, offset: $0, now: now) }
+        let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [transport], period: .week, offset: 0, now: now)
+        let insight = budgetInsights(current, history: history, now: now).first { $0.group?.name == "Transport Habit" }
+        #expect(insight?.suggestedLimit == 50)
+    }
+
+    @Test func spendingAheadOfPaceIsFlagged() {
+        let food = group("Food Pace")
+        // Wednesday noon is ~36% of the week; 90% used is well ahead.
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Groceries", amount: 90, group: food, date: now)],
+            budgets: [Budget(amount: 100, period: .week, group: food)],
+            groups: [food], period: .week, offset: 0, now: now
+        )
+        let insight = budgetInsights(overview, history: [], now: now).first
+        #expect(insight?.title.contains("ahead of pace") == true)
+    }
+
+    @Test func leftoverLastPeriodSuggestsSavings() {
+        let food = group("Food Savings")
+        let budgets = [Budget(amount: 100, period: .week, group: food)]
+        let history = [budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: -1, now: now)]
+        let current = budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        let insights = budgetInsights(current, history: history, now: now)
+        #expect(insights.contains { $0.title.contains("under budget") && $0.kind == .good })
     }
 }
