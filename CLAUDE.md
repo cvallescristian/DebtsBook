@@ -37,6 +37,12 @@ UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on s
 - Put logic in unit tests; keep UI tests to checking that screens are wired up.
 - CI retries a failing test once (`-retry-tests-on-failure`) and uploads `TestResults.xcresult` on failure. Open it for screenshots before guessing.
 
+### Buttons
+
+- Add Expense lives only in the round glass + beside the tab bar (`MainTabBar`, a custom bar; the system one is hidden). UI tests tap tabs by identifier (`tab.friends`, `tab.expenses`, `tab.profile`, `tab.addExpense`). Don't add floating buttons over content. A screen that should pre-pick a friend sets `AddExpenseContext.friend`.
+- Full-width form actions (Create, Sign In, Confirm) use `.buttonStyle(.borderedProminent)` with `.controlSize(.large)`.
+- Don't hand-roll button padding or font sizes.
+
 ### Local setup
 
 Supabase-backed features (auth, friend linking, sync) require `DebtsBook/DebtsBook/Secrets.swift`, copied from `Secrets.swift.example` and filled in with each Supabase project's URL/anon key. This file is git-ignored.

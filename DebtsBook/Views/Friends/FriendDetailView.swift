@@ -5,7 +5,7 @@ struct FriendDetailView: View {
 
     let friend: Friend
     @State private var showingFriendEdit: Bool = false
-    @State private var showingExpenseNew: Bool = false
+    @Environment(AddExpenseContext.self) private var addExpenseContext: AddExpenseContext?
     @State private var viewingExpense: Expense?
     @State private var showingSettleUpConfirmation: Bool = false
     @State private var showingInviteFriend: Bool = false
@@ -168,21 +168,6 @@ struct FriendDetailView: View {
                 }
             }
         }
-        // Room for the floating Add Expense button, so it never covers the last row.
-        .contentMargins(.bottom, 88, for: .scrollContent)
-        .overlay(alignment: .bottomTrailing) {
-            Button {
-                showingExpenseNew = true
-            } label: {
-                Label("Add Expense", systemImage: "plus")
-                    .font(.headline)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 14)
-            }
-            .buttonStyle(.borderedProminent)
-            .clipShape(Capsule())
-            .padding()
-        }
         .confirmationModal(
             isPresented: $showingSettleUpConfirmation,
             title: "Settle up with \(friend.name)?",
@@ -236,11 +221,16 @@ struct FriendDetailView: View {
                 .accessibilityLabel("Edit Friend")
             }
         }
+        .onAppear {
+            addExpenseContext?.friend = friend
+        }
+        .onDisappear {
+            if addExpenseContext?.friend === friend {
+                addExpenseContext?.friend = nil
+            }
+        }
         .sheet(isPresented: $showingFriendEdit){
             FriendEditView(friend: friend, onDelete: { dismiss() })
-        }
-        .sheet(isPresented: $showingExpenseNew) {
-            ExpenseNewView(friend: friend)
         }
         .sheet(item: $viewingExpense) { expense in
             ExpenseDetailView(expense: expense)

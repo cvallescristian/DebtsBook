@@ -14,23 +14,37 @@ struct MainTabView: View {
     @State private var router = NotificationRouter.shared
     @State private var notifiedExpense: Expense?
     @State private var showingExpensesActivity = false
+    @State private var showingExpenseNew = false
+    @State private var addExpenseContext = AddExpenseContext()
 
     private var expensesBadge: Int {
         pendingExpenses.count + expenses.filter(\.needsCategorizing).count
     }
 
     var body: some View {
+        // The system bar can't show a separate Add Expense circle, so it's hidden for MainTabBar.
         TabView(selection: $selectedTab) {
-            Tab("Friends", systemImage: "person.2", value: MainTab.friends) {
+            Tab(value: MainTab.friends) {
                 FriendView()
+                    .toolbarVisibility(.hidden, for: .tabBar)
             }
-            Tab("Expenses", systemImage: "dollarsign.circle", value: MainTab.expenses) {
+            Tab(value: MainTab.expenses) {
                 ExpensesView(showingActivity: $showingExpensesActivity)
+                    .toolbarVisibility(.hidden, for: .tabBar)
             }
-            .badge(expensesBadge)
-            Tab("Profile", systemImage: "person.crop.circle", value: MainTab.profile) {
+            Tab(value: MainTab.profile) {
                 ProfileView()
+                    .toolbarVisibility(.hidden, for: .tabBar)
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge) {
+                showingExpenseNew = true
+            }
+        }
+        .environment(addExpenseContext)
+        .sheet(isPresented: $showingExpenseNew) {
+            newExpenseView
         }
         .sheet(item: $notifiedExpense) { expense in
             ExpenseDetailView(expense: expense)
@@ -40,6 +54,17 @@ struct MainTabView: View {
             guard let route = router.pendingRoute else { return }
             router.pendingRoute = nil
             await open(route)
+        }
+    }
+
+    @ViewBuilder
+    private var newExpenseView: some View {
+        if selectedTab != .friends {
+            ExpenseNewView()
+        } else if let friend = addExpenseContext.friend {
+            ExpenseNewView(friend: friend)
+        } else {
+            ExpenseNewView(startsWithFriend: true)
         }
     }
 

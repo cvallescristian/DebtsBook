@@ -14,7 +14,7 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     private func openExpenses() {
-        app.tabBars.buttons["Expenses"].tap()
+        app.buttons["tab.expenses"].tap()
     }
 
     private var pendingRow: XCUIElement {
@@ -42,7 +42,7 @@ final class PendingExpenseUITests: XCTestCase {
 
     func testNewExpenseFromExpensesTabStartsAsJustMe() {
         openExpenses()
-        app.buttons["Add Expense"].tap()
+        app.buttons["tab.addExpense"].tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Just Me"].isSelected)
@@ -74,7 +74,7 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     func testProfileOpensApplePayImportGuide() {
-        app.tabBars.buttons["Profile"].tap()
+        app.buttons["tab.profile"].tap()
         app.buttons["Apple Pay Import"].tap()
 
         XCTAssertTrue(app.navigationBars["Apple Pay Import"].waitForExistence(timeout: 15))

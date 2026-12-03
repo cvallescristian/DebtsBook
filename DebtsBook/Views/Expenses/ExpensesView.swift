@@ -5,7 +5,6 @@ import Charts
 struct ExpensesView: View {
 
     @Binding var showingActivity: Bool
-    @State private var showingExpenseNew: Bool = false
     @State private var selectedRange: BudgetPeriod = .week
     @State private var periodOffset: Int = 0
     @State private var selectedBarLabel: String?
@@ -167,19 +166,6 @@ struct ExpensesView: View {
                     expensesSection
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    showingExpenseNew = true
-                } label: {
-                    Label("Add Expense", systemImage: "plus")
-                        .font(.headline)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 14)
-                }
-                .buttonStyle(.borderedProminent)
-                .clipShape(Capsule())
-                .padding()
-            }
             .navigationTitle("Expenses")
             .toolbar {
                 ToolbarItemGroup(placement: .confirmationAction) {
@@ -200,9 +186,6 @@ struct ExpensesView: View {
             }
             .navigationDestination(isPresented: $showingActivity) {
                 ActivityView()
-            }
-            .sheet(isPresented: $showingExpenseNew) {
-                ExpenseNewView()
             }
             .sheet(isPresented: $showingBudgetEdit) {
                 BudgetLimitsEditView()
