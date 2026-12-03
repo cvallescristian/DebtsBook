@@ -38,7 +38,14 @@ struct FriendView: View {
                         Image(systemName: "link.circle")
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItemGroup(placement: .confirmationAction) {
+                    NavigationLink {
+                        ActivityView()
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                    }
+                    .accessibilityLabel("Activity")
+
                     Button {
                         showingFriendNew = true
                     } label: {

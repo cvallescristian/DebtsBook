@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 enum MainTab: Hashable {
-    case friends, reports, expenses, activity, profile
+    case friends, expenses, profile
 }
 
 struct MainTabView: View {
@@ -13,6 +13,7 @@ struct MainTabView: View {
     @State private var selectedTab: MainTab = .friends
     @State private var router = NotificationRouter.shared
     @State private var notifiedExpense: Expense?
+    @State private var showingExpensesActivity = false
 
     private var expensesBadge: Int {
         pendingExpenses.count + expenses.filter(\.needsCategorizing).count
@@ -23,16 +24,10 @@ struct MainTabView: View {
             Tab("Friends", systemImage: "person.2", value: MainTab.friends) {
                 FriendView()
             }
-            Tab("Reports", systemImage: "chart.bar", value: MainTab.reports) {
-                ReportsView()
-            }
             Tab("Expenses", systemImage: "dollarsign.circle", value: MainTab.expenses) {
-                ExpensesView()
+                ExpensesView(showingActivity: $showingExpensesActivity)
             }
             .badge(expensesBadge)
-            Tab("Activity", systemImage: "clock.arrow.circlepath", value: MainTab.activity) {
-                ActivityView()
-            }
             Tab("Profile", systemImage: "person.crop.circle", value: MainTab.profile) {
                 ProfileView()
             }
@@ -53,7 +48,7 @@ struct MainTabView: View {
         case .friends:
             selectedTab = .friends
         case .activity:
-            selectedTab = .activity
+            openActivity()
         case .expense(let remoteID):
             if let expense = expense(remoteID: remoteID) {
                 notifiedExpense = expense
@@ -64,9 +59,14 @@ struct MainTabView: View {
             if let expense = expense(remoteID: remoteID) {
                 notifiedExpense = expense
             } else {
-                selectedTab = .activity
+                openActivity()
             }
         }
+    }
+
+    private func openActivity() {
+        selectedTab = .expenses
+        showingExpensesActivity = true
     }
 
     private func expense(remoteID: UUID) -> Expense? {

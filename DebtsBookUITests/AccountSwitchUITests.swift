@@ -41,13 +41,14 @@ final class AccountSwitchUITests: XCTestCase {
 
     func testEraseAndSwitchRemovesLocalData() {
         app.tabBars.buttons["Expenses"].tap()
-        XCTAssertTrue(app.staticTexts["Dinner"].waitForExistence(timeout: 15))
+        let pendingRow = app.buttons["pendingExpenseRow"].firstMatch
+        XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
         openAccountSwitchSheet()
         eraseButton.tap()
         app.buttons["Erase All Data"].tap()
         XCTAssertTrue(eraseButton.waitForNonExistence(timeout: 15))
 
-        XCTAssertTrue(app.staticTexts["No Expenses"].waitForExistence(timeout: 15))
+        XCTAssertTrue(pendingRow.waitForNonExistence(timeout: 15))
         XCTAssertFalse(app.buttons["pendingExpenseRow"].exists)
     }
 }
