@@ -118,9 +118,10 @@ struct ExpensesView: View {
                         SectionLabel("Budgets")
                         Spacer()
                         if !groups.isEmpty {
-                            Button("Edit") {
+                            Button("Edit", systemImage: "pencil") {
                                 path.append(.editBudgets)
                             }
+                            .labelStyle(.titleAndIcon)
                             .font(.body.weight(.semibold))
                             .textCase(nil)
                         }
@@ -270,7 +271,7 @@ struct BudgetSummaryCard: View {
                     .dbNumberStyle()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                Text("Create your budget")
+                Label("Create your budget", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)

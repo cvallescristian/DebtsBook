@@ -196,6 +196,7 @@ struct FriendDetailView: View {
             title: "Settle up with \(friend.name)?",
             message: "This marks all of \(friend.name)'s open expenses as paid.",
             confirmLabel: "Settle Up",
+            confirmIcon: "checkmark.circle",
             successMessage: "Settled up with \(friend.name)",
             isDestructive: false
         ) {
@@ -239,6 +240,7 @@ struct FriendDetailView: View {
             title: "Disconnect from \(friend.name)?",
             message: "This stops syncing shared expenses between your accounts. You'll each keep your own copy of the history so far.",
             confirmLabel: "Disconnect",
+            confirmIcon: "link",
             successMessage: "Disconnected from \(friend.name)"
         ) {
             let succeeded = await ConnectService.shared.disconnect(friend: friend, context: modelContext)
@@ -520,7 +522,7 @@ struct FriendDetailView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.dbBackground)
             Spacer()
-            Button("Settle \(abs(selectedTotal).formatted(.currency(code: AppCurrency.code)))") {
+            Button("Settle \(abs(selectedTotal).formatted(.currency(code: AppCurrency.code)))", systemImage: "checkmark.circle") {
                 settleSelected()
             }
             .buttonStyle(.borderedProminent)

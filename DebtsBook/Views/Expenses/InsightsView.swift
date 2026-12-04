@@ -180,7 +180,7 @@ private struct InsightRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.dbMuted)
                 if let suggested = insight.suggestedLimit, let onApply {
-                    Button("Set limit to \(suggested.formatted(.currency(code: AppCurrency.code)))") {
+                    Button("Set limit to \(suggested.formatted(.currency(code: AppCurrency.code)))", systemImage: "slider.horizontal.3") {
                         onApply(suggested)
                     }
                     .dbSecondaryButton()

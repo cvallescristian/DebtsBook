@@ -116,7 +116,7 @@ struct BudgetSetupView: View {
                         .onSubmit(addCustom)
                         .authFieldStyle()
                         .padding(.horizontal, -16)
-                    Button("Add", action: addCustom)
+                    Button("Add", systemImage: "plus", action: addCustom)
                         .dbSecondaryButton()
                         .disabled(customName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }

@@ -35,8 +35,10 @@ struct GroupEditView: View {
                 GroupStyleSections(name: name, colorName: $colorName, iconName: $iconName)
 
                 Section {
-                    Button("Delete Budget", role: .destructive) {
+                    Button(role: .destructive) {
                         showingDeleteConfirmation = true
+                    } label: {
+                        DestructiveLabel("Delete Budget", systemImage: "trash")
                     }
                 }
                 .dbCardRow()

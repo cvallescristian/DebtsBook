@@ -85,6 +85,8 @@ extension View {
     func dbSecondaryButton() -> some View {
         buttonStyle(.bordered)
             .tint(Color.dbAccent)
+            // Inside a List, bordered buttons drop a Label's icon unless asked to keep it.
+            .labelStyle(.titleAndIcon)
     }
 
     /// Tight tracking and tabular digits for money, so columns of amounts line up.

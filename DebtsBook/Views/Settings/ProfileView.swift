@@ -89,10 +89,13 @@ struct ProfileCard: View {
                             .foregroundStyle(Color.dbMuted)
                     }
                 }
-                Button("Sign In", action: onSignIn)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .frame(maxWidth: .infinity)
+                Button(action: onSignIn) {
+                    Label("Sign In", systemImage: "person.crop.circle")
+                        .labelStyle(.titleAndIcon)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
             }
             .padding(.vertical, 6)
         }
@@ -144,7 +147,7 @@ struct ProfileView: View {
                             }
                         }
                     } label: {
-                        Text(profile.photo == nil ? "Add Photo" : "Edit Photo")
+                        Label(profile.photo == nil ? "Add Photo" : "Edit Photo", systemImage: profile.photo == nil ? "plus" : "pencil")
                     }
                     .dbSecondaryButton()
                     .disabled(isSavingPhoto)
@@ -201,8 +204,10 @@ struct ProfileView: View {
                     get: { requests.discoverable },
                     set: { value in Task { await requests.setDiscoverable(value) } }
                 ))
-                Button(isSigningOut ? "Backing Up…" : "Sign Out", role: .destructive) {
+                Button(role: .destructive) {
                     Task { await beginSignOut() }
+                } label: {
+                    DestructiveLabel(isSigningOut ? "Backing Up…" : "Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
                 }
                 .disabled(isSigningOut)
             } header: {
@@ -211,8 +216,10 @@ struct ProfileView: View {
             .dbCardRow()
 
             Section {
-                Button("Delete Account", role: .destructive) {
+                Button(role: .destructive) {
                     showingDeleteAccount = true
+                } label: {
+                    DestructiveLabel("Delete Account", systemImage: "person.crop.circle.badge.xmark")
                 }
             } footer: {
                 Text("Removes your account and all its data from our servers.")

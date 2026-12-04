@@ -56,7 +56,7 @@ struct ExpenseNewView: View {
                 Button {
                     save()
                 } label: {
-                    Text("Add expense")
+                    Label("Add expense", systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)

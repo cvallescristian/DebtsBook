@@ -35,7 +35,7 @@ struct ExpenseEditView: View {
                     Button(role: .destructive) {
                         showingDeleteConfirmation = true
                     } label: {
-                        Text("Delete Expense")
+                        Label("Delete Expense", systemImage: "trash")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .dbSecondaryButton()
@@ -63,7 +63,7 @@ struct ExpenseEditView: View {
                 Button {
                     save()
                 } label: {
-                    Text("Save changes")
+                    Label("Save changes", systemImage: "checkmark")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)

@@ -35,9 +35,10 @@ struct ExpenseDetailView: View {
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Edit") {
+                    Button("Edit", systemImage: "pencil") {
                         showingEdit = true
                     }
+                    .labelStyle(.titleAndIcon)
                     .disabled(isGone)
                 }
             }
@@ -139,7 +140,7 @@ struct ExpenseDetailView: View {
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
                 } label: {
-                    Text("Delete Expense")
+                    Label("Delete Expense", systemImage: "trash")
                         .frame(maxWidth: .infinity)
                 }
             }

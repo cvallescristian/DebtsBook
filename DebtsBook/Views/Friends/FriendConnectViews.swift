@@ -253,14 +253,15 @@ struct FriendRequestsSheet: View {
                                         accept(request)
                                     }
                                 } label: {
-                                    Text("Accept")
+                                    Label("Accept", systemImage: "checkmark")
+                                        .labelStyle(.titleAndIcon)
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.borderedProminent)
                                 Button {
                                     Task { await service.decline(request) }
                                 } label: {
-                                    Text("Decline")
+                                    Label("Decline", systemImage: "xmark")
                                         .frame(maxWidth: .infinity)
                                 }
                                 .dbSecondaryButton()
@@ -415,8 +416,10 @@ struct UsernameSheet: View {
                     .dbCardRow()
 
                     Section {
-                        Button("Remove username", role: .destructive) {
+                        Button(role: .destructive) {
                             save(nil)
+                        } label: {
+                            DestructiveLabel("Remove username", systemImage: "trash")
                         }
                     }
                     .dbCardRow()

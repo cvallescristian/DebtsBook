@@ -137,11 +137,15 @@ struct SettingsView: View {
                 }
                 .dbCardRow()
                 Section {
-                    Button("Delete All Expenses", role: .destructive) {
+                    Button(role: .destructive) {
                         showingDeleteExpensesConfirmation = true
+                    } label: {
+                        DestructiveLabel("Delete All Expenses", systemImage: "trash")
                     }
-                    Button("Reset App", role: .destructive) {
+                    Button(role: .destructive) {
                         showingResetAppConfirmation = true
+                    } label: {
+                        DestructiveLabel("Reset App", systemImage: "arrow.counterclockwise")
                     }
                 } header: {
                     SectionLabel("Danger Zone")
@@ -169,6 +173,7 @@ struct SettingsView: View {
                 title: "Reset the app?",
                 message: "This permanently deletes all friends, expenses, and activity. This action cannot be undone.",
                 confirmLabel: "Reset App",
+                confirmIcon: "arrow.counterclockwise",
                 successMessage: "App reset"
             ) {
                 await resetApp()

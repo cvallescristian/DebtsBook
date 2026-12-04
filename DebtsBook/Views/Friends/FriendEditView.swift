@@ -42,10 +42,12 @@ struct FriendEditView: View {
                     .focused($isInputFocused)
 
                 Section {
-                    Button("Delete Friend", role: .destructive) {
+                    Button(role: .destructive) {
                         deleteAttempted = false
                         deleteSucceeded = false
                         showingDeleteConfirmation = true
+                    } label: {
+                        DestructiveLabel("Delete Friend", systemImage: "trash")
                     }
                 }
                 .dbCardRow()

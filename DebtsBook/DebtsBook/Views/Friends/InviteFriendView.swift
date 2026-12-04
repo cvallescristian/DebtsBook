@@ -65,6 +65,7 @@ struct InviteFriendView: View {
                 title: "Cancel this invite?",
                 message: "The code will stop working and \(friend.name) will no longer be able to redeem it.",
                 confirmLabel: "Cancel Invite",
+                confirmIcon: "xmark",
                 successMessage: "Invite cancelled",
                 onConfirm: { cancelInvite() },
                 onDismiss: { dismiss() }

@@ -5,6 +5,7 @@ private struct ConfirmationModal: View {
     let title: String
     let message: String
     let confirmLabel: String
+    let confirmIcon: String
     let successMessage: String
     let isDestructive: Bool
     let onConfirm: (() -> Void)?
@@ -42,15 +43,17 @@ private struct ConfirmationModal: View {
                     .padding(.horizontal)
 
                     VStack(spacing: 8) {
-                        Button(confirmLabel, role: isDestructive ? .destructive : nil) {
+                        Button(role: isDestructive ? .destructive : nil) {
                             confirmTapped()
+                        } label: {
+                            Label(confirmLabel, systemImage: confirmIcon)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(isDestructive ? .dbDestructive : .dbAccent)
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
 
-                        Button("Cancel") {
+                        Button("Cancel", systemImage: "xmark") {
                             dismiss()
                         }
                         .dbSecondaryButton()
@@ -98,13 +101,14 @@ extension View {
         title: String,
         message: String,
         confirmLabel: String = "Confirm",
+        confirmIcon: String? = nil,
         successMessage: String,
         isDestructive: Bool = true,
         onConfirm: @escaping () -> Void,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, successMessage: successMessage, isDestructive: isDestructive, onConfirm: onConfirm, onConfirmAsync: nil)
+            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, confirmIcon: confirmIcon ?? (isDestructive ? "trash" : "checkmark"), successMessage: successMessage, isDestructive: isDestructive, onConfirm: onConfirm, onConfirmAsync: nil)
         }
     }
 
@@ -116,13 +120,14 @@ extension View {
         title: String,
         message: String,
         confirmLabel: String = "Confirm",
+        confirmIcon: String? = nil,
         successMessage: String,
         isDestructive: Bool = true,
         onConfirm: @escaping () async -> Bool,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, successMessage: successMessage, isDestructive: isDestructive, onConfirm: nil, onConfirmAsync: onConfirm)
+            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, confirmIcon: confirmIcon ?? (isDestructive ? "trash" : "checkmark"), successMessage: successMessage, isDestructive: isDestructive, onConfirm: nil, onConfirmAsync: onConfirm)
         }
     }
 }

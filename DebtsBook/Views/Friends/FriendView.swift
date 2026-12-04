@@ -105,12 +105,15 @@ struct FriendView: View {
                     .font(.body)
                     .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
-                Button("Sign In") {
+                Button {
                     showingSignInRequired = true
+                } label: {
+                    Label("Sign In", systemImage: "person.crop.circle")
+                        .labelStyle(.titleAndIcon)
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .frame(maxWidth: .infinity)
                 .padding(.top, 6)
             }
             .padding(24)

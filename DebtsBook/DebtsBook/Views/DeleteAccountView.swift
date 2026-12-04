@@ -48,7 +48,7 @@ struct DeleteAccountView: View {
                         }
                         .frame(height: 44)
                     } else {
-                        Button("Delete Account", role: .destructive) {
+                        Button("Delete Account", systemImage: "person.crop.circle.badge.xmark", role: .destructive) {
                             showingConfirmation = true
                         }
                     }
@@ -75,6 +75,7 @@ struct DeleteAccountView: View {
                 title: "Delete your account?",
                 message: "This permanently deletes your account and all its data. This action cannot be undone.",
                 confirmLabel: "Delete Account",
+                confirmIcon: "person.crop.circle.badge.xmark",
                 successMessage: "Account deleted",
                 onConfirm: {
                     await deleteAccount(appleAuthorizationCode: nil)

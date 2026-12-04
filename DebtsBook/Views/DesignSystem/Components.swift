@@ -165,3 +165,25 @@ extension View {
     }
     .background(Color.dbBackground)
 }
+
+/// A destructive action's label: icon and text both red, whatever the accent colour.
+/// (In a List, a destructive button tints only its text; the icon follows the accent.)
+struct DestructiveLabel: View {
+    let title: String
+    let systemImage: String
+
+    init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: systemImage)
+                .foregroundStyle(Color.dbNegative)
+        }
+        .foregroundStyle(Color.dbNegative)
+    }
+}
