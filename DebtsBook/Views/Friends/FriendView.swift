@@ -16,6 +16,8 @@ struct FriendView: View {
     @State private var showingSignInRequired: Bool = false
     @State private var expandedFriend: Friend?
     @State private var showsSettled = false
+    @State private var showingRequests = false
+    @State private var requests = FriendRequestService.shared
     var authService = AuthService.shared
     @Environment(\.modelContext) private var modelContext
     @Query private var friends: [Friend]
@@ -147,6 +149,28 @@ struct FriendView: View {
 
     private var friendsList: some View {
         List {
+            if !requests.incoming.isEmpty {
+                Section {
+                    Button {
+                        showingRequests = true
+                    } label: {
+                        HStack {
+                            Label(requests.incoming.count == 1 ? "1 friend request" : "\(requests.incoming.count) friend requests", systemImage: "person.badge.plus")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("friendRequestsBanner")
+                }
+            }
             if friends.isEmpty {
                 emptyState
             } else {
@@ -161,8 +185,11 @@ struct FriendView: View {
                 ForEach(Array(activitySections.enumerated()), id: \.element.title) { index, section in
                     Section {
                         ForEach(section.expenses) { expense in
-                            NavigationLink(value: FriendsRoute.friend(expense.friend!)) {
-                                SharedExpenseRow(expense: expense)
+                            // A sync can briefly leave an expense without its friend; skip it rather than crash.
+                            if let friend = expense.friend {
+                                NavigationLink(value: FriendsRoute.friend(friend)) {
+                                    SharedExpenseRow(expense: expense)
+                                }
                             }
                         }
                     } header: {
@@ -195,6 +222,13 @@ struct FriendView: View {
         .dbScreenBackground()
         .refreshable {
             await SyncCoordinator.syncAll(into: modelContext)
+            await requests.refresh()
+        }
+        .task(id: authService.syncUserID) {
+            await requests.refresh()
+        }
+        .sheet(isPresented: $showingRequests) {
+            FriendRequestsSheet()
         }
     }
 

@@ -36,6 +36,23 @@ final class ConnectService {
 
     private init() {}
 
+    /// The shared connection for `friend`, created (with you as user_a) if it doesn't exist yet.
+    /// Used by both invite codes and friend requests; the friend row is pushed so the server can
+    /// link it once the other person joins.
+    func ensureConnection(for friend: Friend, userID: UUID) async throws -> UUID {
+        let connectionID: UUID
+        if let existing = friend.connectionID {
+            connectionID = existing
+        } else {
+            let newID = UUID()
+            try await client.from("connections").insert(ConnectionInsert(id: newID, user_a: userID)).execute()
+            friend.connectionID = newID
+            connectionID = newID
+        }
+        await FriendSyncService.shared.push(friend: friend)
+        return connectionID
+    }
+
     /// Creates (or reuses) the shared connection for `friend` and returns a redeemable
     /// invite code. Expense history is deliberately NOT transferred yet — the other person
     /// hasn't redeemed the code, so their real account ID doesn't exist anywhere yet, and
@@ -45,18 +62,7 @@ final class ConnectService {
     func createInvite(for friend: Friend) async -> String? {
         guard let userID = AuthService.shared.syncUserID else { return nil }
         do {
-            let connectionID: UUID
-            if let existing = friend.connectionID {
-                connectionID = existing
-            } else {
-                let newID = UUID()
-                try await client.from("connections").insert(ConnectionInsert(id: newID, user_a: userID)).execute()
-                friend.connectionID = newID
-                connectionID = newID
-            }
-
-            await FriendSyncService.shared.push(friend: friend)
-
+            let connectionID = try await ensureConnection(for: friend, userID: userID)
             let code = Self.generateCode()
             let invite = InviteInsert(code: code, inviter_id: userID, connection_id: connectionID, expires_at: Date().addingTimeInterval(60 * 60 * 24))
             try await client.from("invites").insert(invite).execute()

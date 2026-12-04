@@ -77,3 +77,42 @@ export function message(activity: ActivityRecord, friendName: string): { title: 
       return { title: `${friendName} changed a shared expense`, body: title };
   }
 }
+
+export interface ReminderRecord {
+  id: string;
+  connection_id: string;
+  sender_id: string;
+  amount: number;
+  summary: string;
+  created_at: string;
+}
+
+export interface FriendRequestRecord {
+  id: string;
+  sender_id: string;
+  recipient_id: string | null;
+  status: string;
+  created_at: string;
+}
+
+export function reminderMessage(reminder: ReminderRecord, friendName: string): { title: string; body: string } {
+  const amount = `$${Number(reminder.amount).toFixed(2)}`;
+  const summary = reminder.summary.trim();
+  return {
+    title: `Reminder from ${friendName}`,
+    body: summary ? `You owe ${amount} for ${summary}.` : `You owe ${amount}.`,
+  };
+}
+
+/** Pushes only for a pending request that already has a recipient account. */
+export function shouldNotifyFriendRequest(request: FriendRequestRecord): request is FriendRequestRecord & { recipient_id: string } {
+  return request.status === "pending" && !!request.recipient_id && request.recipient_id !== request.sender_id;
+}
+
+export function friendRequestMessage(senderEmail: string | null): { title: string; body: string } {
+  const who = senderEmail ?? "Someone";
+  return {
+    title: "New friend request",
+    body: `${who} wants to connect and share expenses on DebtsBook.`,
+  };
+}

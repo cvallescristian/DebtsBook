@@ -460,3 +460,17 @@ struct CustomSplitTests {
         #expect(Expense.myShare(of: 100, splitType: .fullAmount, paidByMe: false) == 100)
     }
 }
+
+struct FriendRequestRoutingTests {
+
+    @Test func usernamesAreNormalizedLikeTheServer() {
+        #expect(FriendRequestService.normalizedUsername("@Cris_Pay ") == "cris_pay")
+        #expect(FriendRequestService.normalizedUsername("dani") == "dani")
+        #expect(FriendRequestService.normalizedUsername("  @@bea") == "bea")
+    }
+
+    @Test func friendRequestPushOpensTheRequests() {
+        #expect(NotificationRoute(userInfo: ["type": "friendRequest"]) == .friendRequests)
+        #expect(NotificationRoute(userInfo: ["type": "reminder"]) == .friends)
+    }
+}

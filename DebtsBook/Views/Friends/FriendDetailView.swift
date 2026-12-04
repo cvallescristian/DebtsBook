@@ -17,6 +17,10 @@ struct FriendDetailView: View {
     @State private var isSelecting = false
     @State private var selected: Set<PersistentIdentifier> = []
     @State private var showsSettled = false
+    @State private var showingConnect = false
+    @State private var showingRequestOptions = false
+    @State private var reminderResult: String?
+    @State private var requests = FriendRequestService.shared
     @Environment(\.expandFriendAvatar) private var expandFriendAvatar
     var authService = AuthService.shared
     @Environment(\.dismiss) private var dismiss
@@ -78,6 +82,9 @@ struct FriendDetailView: View {
             }
             return "Connected"
         }
+        if let request = requests.outgoingRequest(for: friend) {
+            return request.isDeclined ? "Request declined" : "Request sent"
+        }
         if friend.connectionID != nil {
             return "Invite pending"
         }
@@ -114,6 +121,26 @@ struct FriendDetailView: View {
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
+
+            if let request = requests.outgoingRequest(for: friend) {
+                Section {
+                    HStack {
+                        Label(request.isDeclined ? "\(request.recipientLabel) declined your request" : "Request sent to \(request.recipientLabel)",
+                              systemImage: request.isDeclined ? "xmark.circle" : "paperplane")
+                            .font(.subheadline)
+                            .lineLimit(2)
+                        Spacer()
+                        Button(request.isDeclined ? "Dismiss" : "Cancel") {
+                            Task { await requests.cancel(request) }
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.dbNegative)
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Cancel request")
+                    }
+                }
+                .dbCardRow()
+            }
 
             if hasUnsyncedData {
                 Section {
@@ -185,6 +212,24 @@ struct FriendDetailView: View {
         .sheet(isPresented: $showingInviteFriend) {
             InviteFriendView(friend: friend)
         }
+        .sheet(isPresented: $showingConnect) {
+            ConnectFriendSheet(friend: friend)
+        }
+        .confirmationDialog("Friend request", isPresented: $showingRequestOptions, titleVisibility: .hidden) {
+            Button("Share an invite link instead") {
+                showingInviteFriend = true
+            }
+            Button("Cancel request", role: .destructive) {
+                if let request = requests.outgoingRequest(for: friend) {
+                    Task { await requests.cancel(request) }
+                }
+            }
+        }
+        .alert("Reminder", isPresented: Binding(get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(reminderResult ?? "")
+        }
         .sheet(isPresented: $showingSignInRequired) {
             SignInRequiredView()
         }
@@ -208,6 +253,7 @@ struct FriendDetailView: View {
         }
         .task {
             await refreshFromRemote()
+            await requests.refresh()
         }
         .refreshable {
             await refreshFromRemote()
@@ -249,10 +295,20 @@ struct FriendDetailView: View {
     private func connectionAction() {
         if friend.linkedUserID != nil {
             showingDisconnectConfirmation = true
-        } else if friend.connectionID != nil || authService.isSignedIn {
-            showingInviteFriend = true
+        } else if requests.outgoingRequest(for: friend) != nil {
+            showingRequestOptions = true
+        } else if authService.isSignedIn {
+            showingConnect = true
         } else {
             showingSignInRequired = true
+        }
+    }
+
+    private func sendReminder() {
+        Task {
+            let titles = openExpenses.prefix(4).map(\.title).joined(separator: ", ")
+            let sent = await requests.remind(friend, amount: balance, summary: titles)
+            reminderResult = sent ? "\(friend.name) was notified." : (requests.lastError ?? "Couldn't send the reminder.")
         }
     }
 
@@ -261,7 +317,7 @@ struct FriendDetailView: View {
             actionTile(friendsExpenses.isEmpty ? "Add first expense" : "Add expense", systemImage: "plus", isPrimary: true) {
                 showingExpenseNew = true
             }
-            if friendsExpenses.isEmpty && friend.linkedUserID == nil {
+            if friendsExpenses.isEmpty && friend.linkedUserID == nil && requests.outgoingRequest(for: friend) == nil {
                 actionTile("Invite \(friend.name)", systemImage: "link") {
                     connectionAction()
                 }
@@ -269,12 +325,20 @@ struct FriendDetailView: View {
                 actionTile("Settle up", systemImage: "checkmark", isEnabled: !openExpenses.isEmpty) {
                     showingSettleUpConfirmation = true
                 }
-                ShareLink(item: reminderMessage) {
-                    tileLabel("Remind", systemImage: "bubble.left", isPrimary: false)
+                if friend.linkedUserID != nil {
+                    // Connected: a push on their phone, at most once a day.
+                    actionTile("Remind", systemImage: "bell", isEnabled: balance > 0) {
+                        sendReminder()
+                    }
+                } else {
+                    // Not connected: share a ready message (WhatsApp, Messages…).
+                    ShareLink(item: reminderMessage) {
+                        tileLabel("Remind", systemImage: "bubble.left", isPrimary: false)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(balance <= 0)
+                    .opacity(balance > 0 ? 1 : 0.4)
                 }
-                .buttonStyle(.plain)
-                .disabled(balance <= 0)
-                .opacity(balance > 0 ? 1 : 0.4)
             }
         }
         .padding(.top, 10)
@@ -408,7 +472,7 @@ struct FriendDetailView: View {
 
     @ViewBuilder
     private var emptySections: some View {
-        if friend.linkedUserID == nil {
+        if friend.linkedUserID == nil && requests.outgoingRequest(for: friend) == nil {
             Section {
                 Label("Invite \(friend.name) to connect: you'll both see the same expenses and balance, updated live.", systemImage: "lightbulb")
                     .font(.subheadline)
