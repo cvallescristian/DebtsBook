@@ -15,6 +15,7 @@ struct FriendView: View {
     @State private var showingRedeemInvite: Bool = false
     @State private var showingSignInRequired: Bool = false
     @State private var expandedFriend: Friend?
+    @State private var showsSettled = false
     var authService = AuthService.shared
     @Environment(\.modelContext) private var modelContext
     @Query private var friends: [Friend]
@@ -83,78 +84,352 @@ struct FriendView: View {
         .expandedAvatar($expandedFriend)
     }
 
-    private var balanceChip: String {
-        let balances = friends.map(balance(for:))
-        let owedBy = balances.filter { $0 > 0 }.count
-        let owing = balances.filter { $0 < 0 }.count
-        var parts: [String] = []
-        if owedBy > 0 {
-            parts.append(owedBy == 1 ? "1 friend owes you" : "\(owedBy) friends owe you")
+    /// Friends with something open first (largest first), then settled ones by name.
+    private var orderedFriends: [Friend] {
+        friends.sorted { lhs, rhs in
+            let left = abs(balance(for: lhs))
+            let right = abs(balance(for: rhs))
+            if (left > 0) != (right > 0) {
+                return left > 0
+            }
+            if left != right {
+                return left > right
+            }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
-        if owing > 0 {
-            parts.append(owing == 1 ? "You owe 1 friend" : "You owe \(owing) friends")
+    }
+
+    private var owedToYou: Decimal {
+        friends.map(balance(for:)).filter { $0 > 0 }.reduce(0, +)
+    }
+
+    private var youOwe: Decimal {
+        -friends.map(balance(for:)).filter { $0 < 0 }.reduce(0, +)
+    }
+
+    private var sharedExpenses: [Expense] {
+        expenses
+            .filter { $0.friend != nil && (showsSettled || !$0.isSettled) }
+            .sorted { $0.date > $1.date }
+    }
+
+    private var settledCount: Int {
+        expenses.filter { $0.friend != nil && $0.isSettled }.count
+    }
+
+    /// Newest first, in buckets: This week, Last week, Earlier this month, then each older month.
+    private var activitySections: [(title: String, expenses: [Expense])] {
+        let calendar = Calendar.current
+        let thisWeek = BudgetPeriod.week.dateInterval()
+        let lastWeek = BudgetPeriod.week.dateInterval(offset: -1)
+        let thisMonth = BudgetPeriod.month.dateInterval()
+        var result: [(title: String, expenses: [Expense])] = []
+        for expense in sharedExpenses {
+            let title: String
+            if thisWeek.contains(expense.date) || expense.date >= thisWeek.end {
+                title = "This week"
+            } else if lastWeek.contains(expense.date) {
+                title = "Last week"
+            } else if thisMonth.contains(expense.date) {
+                title = "Earlier this month"
+            } else {
+                let start = calendar.dateInterval(of: .month, for: expense.date)?.start ?? expense.date
+                title = start.formatted(.dateTime.month(.wide).year())
+            }
+            if result.last?.title == title {
+                result[result.count - 1].expenses.append(expense)
+            } else {
+                result.append((title, [expense]))
+            }
         }
-        if parts.isEmpty {
-            return "All settled up"
-        }
-        return parts.joined(separator: " · ")
+        return result
     }
 
     private var friendsList: some View {
         List {
-            if !friends.isEmpty {
+            if friends.isEmpty {
+                emptyState
+            } else {
                 Section {
-                    SummaryCard(label: "Overall balance", amount: overallBalance, chip: balanceChip)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                    OverallBalanceCard(total: overallBalance, owedToYou: owedToYou, youOwe: youOwe)
+                    peopleStrip
                 }
-            }
-            Section {
-                ForEach(Array(friends.enumerated()), id: \.element.persistentModelID) { index, friend in
-                    NavigationLink(value: FriendsRoute.friend(friend)) {
-                        VStack(spacing: 0) {
-                            // The tap target sits over the row's avatar rather than inside FriendRow,
-                            // so rows don't redraw (and read a just-deleted friend) on every list update.
-                            FriendRow(friend: friend, balance: balance(for: friend))
-                                .overlay(alignment: .leading) {
-                                    Color.clear
-                                        .frame(width: 44, height: 44)
-                                        .contentShape(Circle())
-                                        .highPriorityGesture(TapGesture().onEnded { expandedFriend = friend })
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityLabel("Show \(friend.name)'s photo")
-                                }
-                                .padding(.vertical, 8)
-                            if index < friends.count - 1 {
-                                Rectangle()
-                                    .fill(Color.dbSeparator)
-                                    .frame(height: 0.5)
-                                    .padding(.leading, 48)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+
+                ForEach(Array(activitySections.enumerated()), id: \.element.title) { index, section in
+                    Section {
+                        ForEach(section.expenses) { expense in
+                            NavigationLink(value: FriendsRoute.friend(expense.friend!)) {
+                                SharedExpenseRow(expense: expense)
+                            }
+                        }
+                    } header: {
+                        HStack {
+                            SectionLabel(section.title)
+                            Spacer()
+                            if index == 0 {
+                                settledToggle
                             }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                    .listRowSeparator(.hidden)
                     .dbCardRow()
                 }
-            } header: {
-                if !friends.isEmpty {
-                    SectionLabel("Friends")
+                if activitySections.isEmpty {
+                    Section {
+                        Text(settledCount > 0 ? "Everything is settled." : "Add an expense with a friend and it shows up here.")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.dbMuted)
+                    } header: {
+                        HStack {
+                            SectionLabel("Recent")
+                            Spacer()
+                            settledToggle
+                        }
+                    }
+                    .dbCardRow()
                 }
             }
         }
         .dbScreenBackground()
-        .overlay {
-            if friends.isEmpty {
-                ContentUnavailableView("No Friends", systemImage: "person.2", description: Text("Tap \(Image(systemName: "person.badge.plus")) at the top to add your first friend."))
-            }
-        }
         .refreshable {
             await SyncCoordinator.syncAll(into: modelContext)
         }
     }
+
+    @ViewBuilder
+    private var settledToggle: some View {
+        if settledCount > 0 {
+            Button(showsSettled ? "Hide settled" : "Show settled (\(settledCount))") {
+                withAnimation {
+                    showsSettled.toggle()
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .textCase(nil)
+        }
+    }
+
+    private var peopleStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(orderedFriends) { friend in
+                    NavigationLink(value: FriendsRoute.friend(friend)) {
+                        FriendTile(friend: friend, balance: balance(for: friend))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("friendTile")
+                }
+                Button {
+                    showingFriendNew = true
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: "plus")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(.tint)
+                            .frame(width: 60, height: 60)
+                            .background(Color.dbSurface, in: RoundedRectangle.dbTile(size: 60))
+                        Text("Add")
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .frame(width: 68)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add friend")
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        Section {
+            Button {
+                showingFriendNew = true
+            } label: {
+                SummaryCardShell {
+                    Text("Split costs with friends")
+                        .font(.subheadline)
+                        .opacity(0.85)
+                    Text("Know who owes what, without the awkward maths")
+                        .font(.title2.weight(.black))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Add your first friend")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(.white, in: Capsule())
+                        .foregroundStyle(Color.dbBrand)
+                        .padding(.top, 4)
+                }
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+        Section {
+            Button {
+                if authService.isSignedIn {
+                    showingRedeemInvite = true
+                } else {
+                    showingSignInRequired = true
+                }
+            } label: {
+                HStack {
+                    Label("Got an invite code?", systemImage: "ticket")
+                        .foregroundStyle(Color.dbInk)
+                    Spacer()
+                    Text("Redeem")
+                        .fontWeight(.semibold)
+                }
+            }
+        }
+        .dbCardRow()
+        Section {
+            HowItWorksRow(number: 1, title: "Add a friend", detail: "Just a name is enough to start.")
+            HowItWorksRow(number: 2, title: "Add what you share", detail: "Dinners, rent, trips. Pick who paid and how to split.")
+            HowItWorksRow(number: 3, title: "Connect (optional)", detail: "Invite them and you both see the same list, live.")
+        } header: {
+            SectionLabel("How it works")
+        }
+        .dbCardRow()
+    }
 }
 
+/// Small brand card: overall balance, with owed to you and you owe on the right.
+private struct OverallBalanceCard: View {
+    let total: Decimal
+    let owedToYou: Decimal
+    let youOwe: Decimal
+
+    var body: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Overall")
+                    .font(.caption)
+                    .opacity(0.85)
+                Text(total, format: .currency(code: "NZD").sign(strategy: .always(showZero: false)))
+                    .font(.title.weight(.black))
+                    .dbNumberStyle()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("Owed to you \(owedToYou.formatted(.currency(code: "NZD")))")
+                Text("You owe \(youOwe.formatted(.currency(code: "NZD")))")
+            }
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+            .opacity(0.95)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Color.dbBrand, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .padding(.bottom, 8)
+    }
+}
+
+private struct FriendTile: View {
+    let friend: Friend
+    let balance: Decimal
+
+    var body: some View {
+        VStack(spacing: 3) {
+            FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 60)
+                .overlay(alignment: .bottomTrailing) {
+                    if friend.linkedUserID != nil {
+                        Circle()
+                            .fill(Color.dbPositive)
+                            .frame(width: 14, height: 14)
+                            .overlay(Circle().strokeBorder(Color.dbBackground, lineWidth: 2.5))
+                            .offset(x: 3, y: 3)
+                            .accessibilityLabel("Connected")
+                    }
+                }
+            Text(friend.name)
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+            if balance == 0 {
+                Text("settled")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color.dbMuted)
+            } else {
+                // Compact so it fits under the avatar: "+$1.3K".
+                Text(balance, format: .currency(code: "NZD").notation(.compactName).sign(strategy: .always()))
+                    .font(.caption.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(balance > 0 ? Color.dbPositive : Color.dbNegative)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .frame(width: 72)
+    }
+}
+
+private struct SharedExpenseRow: View {
+    let expense: Expense
+
+    var body: some View {
+        HStack(spacing: DBMetrics.rowSpacing) {
+            if let friend = expense.friend {
+                FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 34)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(expense.title)
+                    .font(.body.weight(.medium))
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.dbMuted)
+            }
+            Spacer()
+            AmountText(amount: expense.signedAmount, tone: tone, showsSign: true)
+        }
+        .opacity(expense.isSettled ? 0.55 : 1)
+    }
+
+    private var tone: AmountText.Tone {
+        if expense.isSettled {
+            return .neutral
+        }
+        return expense.paidByMe ? .positive : .negative
+    }
+
+    private var subtitle: String {
+        let date = expense.date.formatted(.dateTime.day().month(.abbreviated))
+        let name = expense.friend?.name ?? ""
+        return expense.isSettled ? "\(name) · \(date) · Settled" : "\(name) · \(date)"
+    }
+}
+
+private struct HowItWorksRow: View {
+    let number: Int
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DBMetrics.rowSpacing) {
+            Text("\(number)")
+                .font(.subheadline.weight(.heavy))
+                .foregroundStyle(.tint)
+                .frame(width: 30, height: 30)
+                .background(Color.dbBrandTint, in: RoundedRectangle.dbTile(size: 30))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(Color.dbMuted)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
 
 #Preview {
     FriendView()

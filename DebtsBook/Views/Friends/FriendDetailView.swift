@@ -1,19 +1,22 @@
 import SwiftUI
 import SwiftData
 
+/// A friend's page: who owes what, what's still open (settle all or some), and how to remind them.
 struct FriendDetailView: View {
 
     let friend: Friend
-    @State private var showingFriendEdit: Bool = false
+    @State private var showingFriendEdit = false
+    @State private var showingExpenseNew = false
     @State private var viewingExpense: Expense?
-    @State private var showingSettleUpConfirmation: Bool = false
-    @State private var showingInviteFriend: Bool = false
-    @State private var showingDisconnectConfirmation: Bool = false
-    @State private var showingSignInRequired: Bool = false
-    @State private var isSyncingExpenses: Bool = false
-    @State private var showingDisconnectError: Bool = false
-    @State private var selectedRange: BudgetPeriod = .week
-    @State private var periodOffset: Int = 0
+    @State private var showingSettleUpConfirmation = false
+    @State private var showingInviteFriend = false
+    @State private var showingDisconnectConfirmation = false
+    @State private var showingSignInRequired = false
+    @State private var isSyncingExpenses = false
+    @State private var showingDisconnectError = false
+    @State private var isSelecting = false
+    @State private var selected: Set<PersistentIdentifier> = []
+    @State private var showsSettled = false
     @Environment(\.expandFriendAvatar) private var expandFriendAvatar
     var authService = AuthService.shared
     @Environment(\.dismiss) private var dismiss
@@ -33,14 +36,12 @@ struct FriendDetailView: View {
             .sorted { $0.date > $1.date }
     }
 
-    private static let previewCount = 10
-
-    private var selectedInterval: DateInterval {
-        selectedRange.dateInterval(offset: periodOffset)
+    private var openExpenses: [Expense] {
+        friendsExpenses.filter { !$0.isSettled }
     }
 
-    private var expensesInPeriod: [Expense] {
-        friendsExpenses.dated(in: selectedInterval)
+    private var settledExpenses: [Expense] {
+        friendsExpenses.filter(\.isSettled)
     }
 
     private var balance: Decimal {
@@ -54,16 +55,15 @@ struct FriendDetailView: View {
         if balance < 0 {
             return "You owe \(friend.name)"
         }
-        return "All settled up"
+        return "All square"
     }
 
-    private var syncedChip: String? {
-        guard friend.linkedUserID != nil, let lastSyncedAt = friend.lastSyncedAt else { return nil }
-        return "Synced \(lastSyncedAt.formatted(.relative(presentation: .named)))"
-    }
-
-    private var hasUnsettledExpenses: Bool {
-        friendsExpenses.contains { !$0.isSettled }
+    private var balanceChip: String {
+        if friendsExpenses.isEmpty {
+            return "No expenses with \(friend.name) yet"
+        }
+        let count = openExpenses.count
+        return count == 1 ? "1 open expense" : "\(count) open expenses"
     }
 
     private var hasUnsyncedData: Bool {
@@ -71,138 +71,82 @@ struct FriendDetailView: View {
         return friendsExpenses.contains { $0.remoteID == nil } || friendsActivities.contains { $0.remoteID == nil }
     }
 
+    private var connectionText: String {
+        if friend.linkedUserID != nil {
+            if let lastSyncedAt = friend.lastSyncedAt {
+                return "Connected · synced \(lastSyncedAt.formatted(.relative(presentation: .named)))"
+            }
+            return "Connected"
+        }
+        if friend.connectionID != nil {
+            return "Invite pending"
+        }
+        return "Not connected"
+    }
+
+    private var selectedTotal: Decimal {
+        openExpenses.filter { selected.contains($0.persistentModelID) }.map(\.signedAmount).reduce(0, +)
+    }
+
+    /// This month's shared spending, and how much of it you paid.
+    private var thisMonth: (total: Decimal, paidShare: Int?) {
+        let month = BudgetPeriod.month.dateInterval()
+        let inMonth = friendsExpenses.filter { month.contains($0.date) }
+        let total = inMonth.map(\.amount).reduce(0, +)
+        guard total > 0 else { return (0, nil) }
+        let paid = inMonth.filter(\.paidByMe).map(\.amount).reduce(0, +)
+        return (total, Int((Double(truncating: (paid / total) as NSDecimalNumber) * 100).rounded()))
+    }
+
+    private var reminderMessage: String {
+        let titles = openExpenses.prefix(4).map(\.title).joined(separator: ", ")
+        let amount = balance.formatted(.currency(code: "NZD"))
+        return "Hi \(friend.name)! Just a reminder: you owe me \(amount) for \(titles). Thanks! 🙂"
+    }
+
     var body: some View {
         List {
-            VStack(spacing: 12) {
-                Button {
-                    expandFriendAvatar?(friend)
-                } label: {
-                    FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 64)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Show \(friend.name)'s photo")
-
-                SummaryCard(label: balanceLabel, amount: abs(balance), chip: syncedChip) {
-                    if hasUnsettledExpenses {
-                        Button("Settle Up") {
-                            showingSettleUpConfirmation = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.white)
-                        .foregroundStyle(Color.dbBrand)
-                        .padding(.top, 4)
-                    }
-                }
+            Section {
+                header
+                SummaryCard(label: balanceLabel, amount: abs(balance), chip: balanceChip)
+                actions
             }
-            .frame(maxWidth: .infinity)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
 
             if hasUnsyncedData {
-                Button {
-                    syncPendingData()
-                } label: {
-                    HStack {
-                        if isSyncingExpenses {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                        }
-                        Text(isSyncingExpenses ? "Syncing…" : "Some info hasn't synced yet. Tap to sync.")
+                Section {
+                    Button {
+                        syncPendingData()
+                    } label: {
+                        Label(isSyncingExpenses ? "Syncing…" : "Some info hasn't synced yet. Tap to sync.", systemImage: "arrow.triangle.2.circlepath")
                             .font(.subheadline)
                     }
-                    .frame(maxWidth: .infinity)
+                    .disabled(isSyncingExpenses)
                 }
-                .dbSecondaryButton()
-                .disabled(isSyncingExpenses)
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+                .dbCardRow()
             }
 
             if friendsExpenses.isEmpty {
-                ContentUnavailableView("No Expenses", systemImage: "dollarsign.circle", description: Text("Expenses with \(friend.name) will show up here."))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                emptySections
             } else {
-                FriendPeriodCard(
-                    range: $selectedRange,
-                    offset: $periodOffset,
-                    dates: friendsExpenses.map(\.date),
-                    spentTogether: expensesInPeriod.totalAmount,
-                    yourShare: expensesInPeriod.totalMyShare
-                )
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-
-                Section {
-                    if expensesInPeriod.isEmpty {
-                        Text("No expenses this \(selectedRange.rawValue.lowercased()).")
-                            .foregroundStyle(Color.dbMuted)
-                            .dbCardRow()
-                    } else {
-                        ForEach(expensesInPeriod.prefix(Self.previewCount)) { expense in
-                            Button {
-                                viewingExpense = expense
-                            } label: {
-                                ExpenseRow(expense: expense)
-                            }
-                            .tint(.primary)
-                            .settleSwipeAction(for: expense, in: modelContext)
-                            .dbCardRow()
-                        }
-                        if expensesInPeriod.count > Self.previewCount {
-                            NavigationLink {
-                                FriendExpenseListView(title: selectedRange.label(for: selectedInterval), expenses: expensesInPeriod)
-                            } label: {
-                                Text("See All (\(expensesInPeriod.count))")
-                                    .foregroundStyle(.tint)
-                            }
-                            .dbCardRow()
-                        }
-                    }
-                }
+                openSection
+                settledSection
+                togetherSection
             }
-        }
-        .confirmationModal(
-            isPresented: $showingSettleUpConfirmation,
-            title: "Settle up with \(friend.name)?",
-            message: "This marks all of \(friend.name)'s expenses as paid.",
-            confirmLabel: "Settle Up",
-            successMessage: "Settled up with \(friend.name)",
-            isDestructive: false
-        ) {
-            settleUp()
         }
         .dbScreenBackground()
+        // Room for the selection bar so it never covers the last open expense.
+        .contentMargins(.bottom, isSelecting ? MainTabBar.reservedHeight + 70 : MainTabBar.reservedHeight, for: .scrollContent)
+        .safeAreaInset(edge: .bottom) {
+            if isSelecting && !selected.isEmpty {
+                selectionBar
+            }
+        }
+        .addExpensePicksFriend(friend)
         .navigationTitle(friend.name)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                if friend.connectionID == nil {
-                    Button {
-                        if authService.isSignedIn {
-                            showingInviteFriend = true
-                        } else {
-                            showingSignInRequired = true
-                        }
-                    } label: {
-                        Image(systemName: "person.badge.plus")
-                    }
-                } else if friend.linkedUserID == nil {
-                    Button {
-                        showingInviteFriend = true
-                    } label: {
-                        Image(systemName: "hourglass")
-                    }
-                } else {
-                    Button {
-                        showingDisconnectConfirmation = true
-                    } label: {
-                        Image(systemName: "link.circle.fill")
-                    }
-                }
-            }
             ToolbarItemGroup(placement: .confirmationAction) {
                 NavigationLink {
                     FriendActivityView(friend: friend)
@@ -219,9 +163,21 @@ struct FriendDetailView: View {
                 .accessibilityLabel("Edit Friend")
             }
         }
-        .addExpensePicksFriend(friend)
-        .sheet(isPresented: $showingFriendEdit){
+        .confirmationModal(
+            isPresented: $showingSettleUpConfirmation,
+            title: "Settle up with \(friend.name)?",
+            message: "This marks all of \(friend.name)'s open expenses as paid.",
+            confirmLabel: "Settle Up",
+            successMessage: "Settled up with \(friend.name)",
+            isDestructive: false
+        ) {
+            settleUp()
+        }
+        .sheet(isPresented: $showingFriendEdit) {
             FriendEditView(friend: friend, onDelete: { dismiss() })
+        }
+        .sheet(isPresented: $showingExpenseNew) {
+            ExpenseNewView(friend: friend)
         }
         .sheet(item: $viewingExpense) { expense in
             ExpenseDetailView(expense: expense)
@@ -256,6 +212,259 @@ struct FriendDetailView: View {
         .refreshable {
             await refreshFromRemote()
         }
+    }
+
+    // MARK: - Header and actions
+
+    private var header: some View {
+        HStack(spacing: DBMetrics.rowSpacing) {
+            Button {
+                expandFriendAvatar?(friend)
+            } label: {
+                FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 56)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Show \(friend.name)'s photo")
+
+            VStack(alignment: .leading, spacing: 2) {
+                Button(action: connectionAction) {
+                    HStack(spacing: 4) {
+                        Text(connectionText)
+                        if friend.linkedUserID == nil {
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.bold))
+                        }
+                    }
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(friend.linkedUserID == nil ? Color.accentColor : Color.dbMuted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(friend.linkedUserID == nil ? "Invite \(friend.name) to connect" : "Disconnect")
+            }
+            Spacer()
+        }
+        .padding(.bottom, 12)
+    }
+
+    private func connectionAction() {
+        if friend.linkedUserID != nil {
+            showingDisconnectConfirmation = true
+        } else if friend.connectionID != nil || authService.isSignedIn {
+            showingInviteFriend = true
+        } else {
+            showingSignInRequired = true
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 8) {
+            actionTile(friendsExpenses.isEmpty ? "Add first expense" : "Add expense", systemImage: "plus", isPrimary: true) {
+                showingExpenseNew = true
+            }
+            if friendsExpenses.isEmpty && friend.linkedUserID == nil {
+                actionTile("Invite \(friend.name)", systemImage: "link") {
+                    connectionAction()
+                }
+            } else {
+                actionTile("Settle up", systemImage: "checkmark", isEnabled: !openExpenses.isEmpty) {
+                    showingSettleUpConfirmation = true
+                }
+                ShareLink(item: reminderMessage) {
+                    tileLabel("Remind", systemImage: "bubble.left", isPrimary: false)
+                }
+                .buttonStyle(.plain)
+                .disabled(balance <= 0)
+                .opacity(balance > 0 ? 1 : 0.4)
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private func actionTile(_ title: String, systemImage: String, isPrimary: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            tileLabel(title, systemImage: systemImage, isPrimary: isPrimary)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.4)
+    }
+
+    private func tileLabel(_ title: String, systemImage: String, isPrimary: Bool) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.headline)
+            Text(title)
+                .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 60)
+        .foregroundStyle(isPrimary ? Color.white : Color.dbInk)
+        .background(isPrimary ? Color.dbBrand : Color.dbSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    // MARK: - Expenses
+
+    private var openSection: some View {
+        Section {
+            if openExpenses.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Nothing open")
+                        .font(.body.weight(.semibold))
+                    Text("Everything with \(friend.name) is settled.")
+                        .font(.caption)
+                        .foregroundStyle(Color.dbMuted)
+                }
+                .padding(.vertical, 4)
+            }
+            ForEach(openExpenses) { expense in
+                Button {
+                    if isSelecting {
+                        toggleSelection(expense)
+                    } else {
+                        viewingExpense = expense
+                    }
+                } label: {
+                    HStack(spacing: DBMetrics.rowSpacing) {
+                        if isSelecting {
+                            let isOn = selected.contains(expense.persistentModelID)
+                            Image(systemName: isOn ? "checkmark.square.fill" : "square")
+                                .font(.title3)
+                                .foregroundStyle(isOn ? Color.accentColor : Color.dbMuted)
+                                .accessibilityHidden(true)
+                        }
+                        ExpenseRow(expense: expense)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .tint(.primary)
+                .accessibilityAddTraits(isSelecting && selected.contains(expense.persistentModelID) ? [.isSelected] : [])
+                .settleSwipeAction(for: expense, in: modelContext)
+            }
+        } header: {
+            HStack {
+                SectionLabel("Open · \(openExpenses.count)")
+                Spacer()
+                if openExpenses.count > 1 {
+                    Button(isSelecting ? "Cancel" : "Settle some") {
+                        isSelecting.toggle()
+                        selected.removeAll()
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .textCase(nil)
+                }
+            }
+        }
+        .dbCardRow()
+    }
+
+    @ViewBuilder
+    private var settledSection: some View {
+        if !settledExpenses.isEmpty {
+            Section {
+                if showsSettled {
+                    ForEach(settledExpenses) { expense in
+                        Button {
+                            viewingExpense = expense
+                        } label: {
+                            ExpenseRow(expense: expense)
+                        }
+                        .tint(.primary)
+                        .settleSwipeAction(for: expense, in: modelContext)
+                    }
+                }
+                Button(showsSettled ? "Hide settled" : "Show \(settledExpenses.count) settled") {
+                    withAnimation {
+                        showsSettled.toggle()
+                    }
+                }
+                .font(.body.weight(.semibold))
+            } header: {
+                SectionLabel("Settled")
+            }
+            .dbCardRow()
+        }
+    }
+
+    @ViewBuilder
+    private var togetherSection: some View {
+        let month = thisMonth
+        if month.total > 0 {
+            Section {
+                LabeledContent("Spent together") {
+                    Text(month.total, format: .currency(code: "NZD"))
+                        .dbNumberStyle()
+                }
+                if let paidShare = month.paidShare {
+                    LabeledContent("You paid", value: "\(paidShare)%")
+                }
+            } header: {
+                SectionLabel("Together this month")
+            }
+            .dbCardRow()
+        }
+    }
+
+    @ViewBuilder
+    private var emptySections: some View {
+        if friend.linkedUserID == nil {
+            Section {
+                Label("Invite \(friend.name) to connect: you'll both see the same expenses and balance, updated live.", systemImage: "lightbulb")
+                    .font(.subheadline)
+            }
+            .dbCardRow()
+        }
+        Section {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nothing here yet")
+                    .font(.body.weight(.semibold))
+                Text("Tap Add first expense to add what you shared with \(friend.name).")
+                    .font(.caption)
+                    .foregroundStyle(Color.dbMuted)
+            }
+            .padding(.vertical, 4)
+        } header: {
+            SectionLabel("Expenses")
+        }
+        .dbCardRow()
+    }
+
+    private var selectionBar: some View {
+        HStack {
+            Text("\(selected.count) selected · \(abs(selectedTotal).formatted(.currency(code: "NZD")))")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.dbBackground)
+            Spacer()
+            Button("Settle \(abs(selectedTotal).formatted(.currency(code: "NZD")))") {
+                settleSelected()
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("settleSelectedButton")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.dbInk, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.horizontal)
+        // Sit above the floating tab bar, not behind it.
+        .padding(.bottom, MainTabBar.reservedHeight + 8)
+    }
+
+    private func toggleSelection(_ expense: Expense) {
+        if selected.contains(expense.persistentModelID) {
+            selected.remove(expense.persistentModelID)
+        } else {
+            selected.insert(expense.persistentModelID)
+        }
+    }
+
+    /// Settles only the picked expenses, each logged as paid like a single swipe.
+    private func settleSelected() {
+        for expense in openExpenses where selected.contains(expense.persistentModelID) {
+            toggleSettled(for: expense, in: modelContext)
+        }
+        selected.removeAll()
+        isSelecting = false
     }
 
     private func refreshFromRemote() async {
@@ -295,143 +504,6 @@ struct FriendDetailView: View {
     }
 }
 
-private struct FriendExpenseListView: View {
-    let title: String
-    let expenses: [Expense]
-    @State private var editingExpense: Expense?
-    @Environment(\.modelContext) private var modelContext
-
-    var body: some View {
-        List(expenses) { expense in
-            Button {
-                editingExpense = expense
-            } label: {
-                ExpenseRow(expense: expense)
-            }
-            .tint(.primary)
-            .settleSwipeAction(for: expense, in: modelContext)
-            .dbCardRow()
-        }
-        .dbScreenBackground()
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editingExpense) { expense in
-            ExpenseEditView(expense: expense)
-        }
-    }
-}
-
-/// One card for picking the period and seeing its totals: ‹ › to step, the title opens the
-/// calendar (where the week/month/year range is chosen too), ↩ returns to now.
-private struct FriendPeriodCard: View {
-    @Binding var range: BudgetPeriod
-    @Binding var offset: Int
-    let dates: [Date]
-    let spentTogether: Decimal
-    let yourShare: Decimal
-
-    @State private var showingPicker = false
-
-    private var interval: DateInterval {
-        range.dateInterval(offset: offset)
-    }
-
-    private var canGoBack: Bool {
-        guard let oldest = dates.min() else { return false }
-        return oldest < interval.start
-    }
-
-    private var title: String {
-        switch offset {
-        case 0: return "This \(range.rawValue)"
-        case -1: return "Last \(range.rawValue)"
-        default: return "\(-offset) \(range.rawValue)s Ago"
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 0) {
-                arrow("chevron.left", label: "Previous \(range.rawValue)") {
-                    offset -= 1
-                }
-                .disabled(!canGoBack)
-
-                Button {
-                    showingPicker = true
-                } label: {
-                    VStack(spacing: 2) {
-                        HStack(spacing: 4) {
-                            Text(title)
-                                .font(.headline)
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Color.dbMuted)
-                        }
-                        Text(range.label(for: interval))
-                            .font(.subheadline)
-                            .foregroundStyle(Color.dbMuted)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Choose a week, month or year")
-
-                if offset != 0 {
-                    arrow("arrow.uturn.forward", label: "Back to This \(range.rawValue)") {
-                        offset = 0
-                    }
-                }
-
-                arrow("chevron.right", label: "Next \(range.rawValue)") {
-                    offset += 1
-                }
-                .disabled(offset == 0)
-            }
-
-            Divider()
-
-            HStack {
-                total("Spent together", spentTogether, alignment: .leading)
-                Spacer()
-                total("Your share", yourShare, alignment: .trailing)
-            }
-        }
-        .padding(12)
-        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
-        .animation(.default, value: offset)
-        .sheet(isPresented: $showingPicker) {
-            PeriodPicker(range: range, selected: interval, spendingDates: dates, allowsRangeChange: true) { newRange, date in
-                range = newRange
-                offset = newRange.offset(of: date)
-            }
-        }
-    }
-
-    private func total(_ label: String, _ amount: Decimal, alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 2) {
-            Text(label)
-                .font(.subheadline)
-                .foregroundStyle(Color.dbMuted)
-            Text(amount, format: .currency(code: "NZD"))
-                .dbNumberStyle()
-                .font(.title3.bold())
-                .contentTransition(.numericText())
-        }
-    }
-
-    private func arrow(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.body.weight(.semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(label)
-    }
-}
 
 private struct FriendActivityView: View {
     let friend: Friend

@@ -1,69 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct FriendRow: View {
-
-    let friend: Friend
-    let balance: Decimal
-
-    var body: some View {
-        HStack(spacing: 12) {
-            FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(friend.name)
-                        .font(.body)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    SyncIcon(item: friend)
-                        .font(.caption)
-                }
-
-                if friend.linkedUserID != nil {
-                    HStack(spacing: 4) {
-                        Image(systemName: "link.circle.fill")
-                        Text("Connected")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.tint)
-                } else if friend.connectionID != nil {
-                    HStack(spacing: 4) {
-                        Image(systemName: "hourglass")
-                        Text("Invite Pending")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                AmountText(amount: balance, tone: AmountText.Tone(balance: balance), showsSign: balance != 0)
-                    .lineLimit(1)
-                Text(balanceCaption)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.dbMuted)
-                    .lineLimit(1)
-            }
-            .layoutPriority(1)
-        }
-    }
-}
-
-private extension FriendRow {
-    var balanceCaption: String {
-        if balance > 0 {
-            return "You're owed"
-        }
-        if balance < 0 {
-            return "You owe"
-        }
-        return "All square"
-    }
-}
-
 struct FriendAvatar: View {
     let name: String
     var photoData: Data? = nil
@@ -107,13 +44,5 @@ struct FriendAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(shape)
-    }
-}
-
-#Preview {
-    List {
-        FriendRow(friend: Friend(name: "Testing Friend"), balance: 42.50)
-        FriendRow(friend: Friend(name: "valles.cristian1992@gmail.com"), balance: 0)
-        FriendRow(friend: Friend(name: "Jane Doe"), balance: -18)
     }
 }
