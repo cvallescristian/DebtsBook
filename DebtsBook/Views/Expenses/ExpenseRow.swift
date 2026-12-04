@@ -8,6 +8,15 @@ struct ExpenseRow: View {
     var showsDate = true
 
     var body: some View {
+        // A delete (sign out, Reset App) can redraw this row before its list drops it.
+        if expense.isDeleted || expense.modelContext == nil {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(expense.title)

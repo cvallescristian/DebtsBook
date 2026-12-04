@@ -49,8 +49,11 @@ struct ExpenseForm: View {
                     .multilineTextAlignment(.center)
             }
 
-            kindToggle
-                .padding(.top, 16)
+            // Signed out, only "Just me" (an older shared expense still shows its friend when edited).
+            if AuthService.shared.isSignedIn || !draft.isPersonal {
+                kindToggle
+                    .padding(.top, 16)
+            }
 
             if !draft.isPersonal {
                 SectionLabel("With")

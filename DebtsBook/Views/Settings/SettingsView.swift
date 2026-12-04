@@ -89,21 +89,26 @@ struct SettingsView: View {
                 }
                 .dbCardRow()
                 Section {
-                    NavigationLink(value: SettingsRoute.notifications) {
-                        LabeledContent {
-                            Text(notifyFriendChanges ? "On" : "Off")
-                        } label: {
-                            Label("Notifications", systemImage: "bell")
+                    // Pushes only come from connected friends, which need an account.
+                    if authService.isSignedIn {
+                        NavigationLink(value: SettingsRoute.notifications) {
+                            LabeledContent {
+                                Text(notifyFriendChanges ? "On" : "Off")
+                            } label: {
+                                Label("Notifications", systemImage: "bell")
+                            }
                         }
+                        .accessibilityIdentifier("notificationSettingsLink")
                     }
-                    .accessibilityIdentifier("notificationSettingsLink")
                     Toggle(isOn: $requireFaceID) {
                         Label("Require Face ID", systemImage: "faceid")
                     }
                 } header: {
-                    SectionLabel("Notifications & Privacy")
+                    SectionLabel(authService.isSignedIn ? "Notifications & Privacy" : "Privacy")
                 } footer: {
-                    Text("Get a push when a connected friend adds, edits or settles a shared expense.")
+                    if authService.isSignedIn {
+                        Text("Get a push when a connected friend adds, edits or settles a shared expense.")
+                    }
                 }
                 .dbCardRow()
                 Section {
@@ -215,6 +220,12 @@ struct SettingsView: View {
             .onChange(of: tabReselectCount) {
                 path.removeAll()
             }
+            // Signing out from Profile returns to Settings.
+            .onChange(of: authService.isSignedIn) { _, isSignedIn in
+                if !isSignedIn {
+                    path.removeAll()
+                }
+            }
         }
     }
 
@@ -268,9 +279,7 @@ struct SettingsView: View {
     /// activities, which have no friend).
     private func deleteAll<T: PersistentModel>(_ type: T.Type) {
         let objects = (try? modelContext.fetch(FetchDescriptor<T>())) ?? []
-        for object in objects {
-            DataStore.delete(object, from: modelContext)
-        }
+        DataStore.deleteAll(objects, from: modelContext)
     }
 }
 

@@ -111,6 +111,45 @@ struct SyncChangeTrackerTests {
         #expect(!lunch.isSynced)
     }
 
+    @Test func deleteAllRemovesEveryRowWithOneSave() throws {
+        let context = try makeContext()
+        let lunch = Expense(title: "Lunch", amount: 12)
+        let taxi = Expense(title: "Taxi", amount: 20)
+        context.insert(lunch)
+        context.insert(taxi)
+        try context.save()
+        let ids = try [#require(lunch.remoteID), #require(taxi.remoteID)]
+
+        DataStore.deleteAll([lunch, taxi], from: context)
+
+        #expect(try context.fetch(FetchDescriptor<Expense>()).isEmpty)
+        // Other tests' tombstones share the in-memory store, so look for these two only.
+        let saved = Set(try tombstones(in: context).map(\.remoteID))
+        #expect(ids.allSatisfy(saved.contains))
+    }
+
+    @Test func signingOutRemovesOnlyFriendDataWithoutTombstones() throws {
+        let context = try makeContext()
+        let friend = Friend(name: "Sam")
+        let dinner = Expense(title: "Dinner", amount: 30, friend: friend)
+        let lunch = Expense(title: "Lunch", amount: 12)
+        context.insert(friend)
+        context.insert(dinner)
+        context.insert(lunch)
+        try context.save()
+        let friendID = try #require(friend.remoteID)
+        let defaults = try #require(UserDefaults(suiteName: "signOutTest"))
+        defaults.set(Date(), forKey: "syncCursor.owner.personal_expenses")
+
+        AccountOwnership.removeFriendData(in: context, defaults: defaults)
+
+        #expect(try context.fetch(FetchDescriptor<Friend>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Expense>()).map(\.title) == ["Lunch"])
+        // Still on the server: nothing may be queued for deletion there.
+        #expect(!(try tombstones(in: context).contains { $0.remoteID == friendID }))
+        #expect(defaults.object(forKey: "syncCursor.owner.personal_expenses") == nil)
+    }
+
     @Test func ownerRowIsSyncedOnlyWithoutUnpushedEdits() throws {
         let context = try makeContext()
         let lunch = Expense(title: "Lunch", amount: 12)

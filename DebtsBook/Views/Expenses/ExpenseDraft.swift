@@ -88,7 +88,7 @@ final class ExpenseDraft {
         title = suggestion.title
         amountText = Self.text(for: suggestion.amount)
         groupID = suggestion.group?.persistentModelID
-        if let friend = suggestion.friend {
+        if let friend = suggestion.friend, AuthService.shared.isSignedIn {
             isPersonal = false
             friendID = friend.persistentModelID
             paidByMe = suggestion.paidByMe

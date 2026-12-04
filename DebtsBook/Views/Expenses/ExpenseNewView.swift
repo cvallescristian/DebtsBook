@@ -23,7 +23,8 @@ struct ExpenseNewView: View {
         let draft = ExpenseDraft()
         draft.groupID = group?.persistentModelID
         draft.friendID = friend?.persistentModelID
-        draft.isPersonal = friend == nil && !startsWithFriend
+        // Signed out, expenses are only "Just me": friends need an account.
+        draft.isPersonal = !AuthService.shared.isSignedIn || (friend == nil && !startsWithFriend)
         if let pending {
             draft.title = pending.merchant
             draft.amountText = ExpenseDraft.text(for: pending.amount)

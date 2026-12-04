@@ -2,6 +2,7 @@ import SwiftUI
 import PhotosUI
 import UIKit
 import Auth
+import SwiftData
 
 /// Your photo, or initials from your name or username, on a brand-tint tile.
 struct ProfileAvatar: View {
@@ -108,6 +109,9 @@ struct ProfileView: View {
     @State private var isSavingPhoto = false
     @State private var showingUsername = false
     @State private var showingDeleteAccount = false
+    @State private var isSigningOut = false
+    @State private var showingUnsyncedWarning = false
+    @Environment(\.modelContext) private var modelContext
     @FocusState private var nameFocused: Bool
 
     init() {}
@@ -197,9 +201,10 @@ struct ProfileView: View {
                     get: { requests.discoverable },
                     set: { value in Task { await requests.setDiscoverable(value) } }
                 ))
-                Button("Sign Out", role: .destructive) {
-                    Task { await authService.signOut() }
+                Button(isSigningOut ? "Backing Up…" : "Sign Out", role: .destructive) {
+                    Task { await beginSignOut() }
                 }
+                .disabled(isSigningOut)
             } header: {
                 SectionLabel("Account")
             }
@@ -244,6 +249,34 @@ struct ProfileView: View {
         .sheet(isPresented: $showingDeleteAccount) {
             DeleteAccountView()
         }
+        .alert("Some changes aren't backed up", isPresented: $showingUnsyncedWarning) {
+            Button("Sign Out and Delete", role: .destructive) {
+                Task { await finishSignOut() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Signing out removes friends and shared expenses from this iPhone. Changes that haven't synced yet will be lost.")
+        }
+    }
+
+    /// Backs everything up first; asks before signing out if that didn't fully work.
+    private func beginSignOut() async {
+        isSigningOut = true
+        await SyncCoordinator.syncAll(into: modelContext)
+        let status = SyncStatus.shared
+        if status.state == .failed || status.pendingChanges > 0 {
+            isSigningOut = false
+            showingUnsyncedWarning = true
+            return
+        }
+        await finishSignOut()
+    }
+
+    private func finishSignOut() async {
+        isSigningOut = true
+        await authService.signOut()
+        AccountOwnership.removeFriendData(in: modelContext)
+        isSigningOut = false
     }
 
     private func saveName() {
