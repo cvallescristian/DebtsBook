@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Swiss Blue design tokens. Colors live in the asset catalog (`DB*`, light and dark values, brand blues
-/// sampled from the app icon); Xcode generates `Color.dbBackground`, `Color.dbBrand`, etc. from them.
+/// sampled from the app icon); Xcode generates `Color.dbBackground` etc. from them. Brand colours follow the
+/// picked accent (`Personalization.swift`).
 enum DBMetrics {
     static let cardRadius: CGFloat = 22
     static let avatarRadius: CGFloat = 12
@@ -48,16 +49,16 @@ extension RoundedRectangle {
 extension View {
     /// An amount input that reads as a field: bordered box, heavy tabular digits, right aligned.
     func dbAmountField() -> some View {
-        keyboardType(.decimalPad)
+        let symbol = AppCurrency.symbol(for: AppCurrency.code)
+        return keyboardType(.decimalPad)
             .multilineTextAlignment(.trailing)
             .font(.title3.weight(.heavy))
             .monospacedDigit()
-            .padding(.leading, 28)
+            .padding(.leading, 16 + 12 * CGFloat(symbol.count))
             .padding(.trailing, 12)
             .frame(minWidth: 120, minHeight: 44)
             .overlay(alignment: .leading) {
-                // Every amount in the app is NZD for now.
-                Text("$")
+                Text(symbol)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(Color.dbMuted)
                     .padding(.leading, 12)
@@ -83,7 +84,7 @@ extension View {
     /// Secondary action: brand tint background with brand-colored text.
     func dbSecondaryButton() -> some View {
         buttonStyle(.bordered)
-            .tint(Color.accentColor)
+            .tint(Color.dbAccent)
     }
 
     /// Tight tracking and tabular digits for money, so columns of amounts line up.

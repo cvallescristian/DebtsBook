@@ -30,7 +30,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.6), value: authService.isRestoringSession)
         .preferredColorScheme(appearanceMode.colorScheme)
         // The asset-catalog accent alone didn't reach prominent buttons in sheets; set it explicitly.
-        .tint(Color("AccentColor"))
+        .tint(Color.dbAccent)
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
                 isUnlocked = false

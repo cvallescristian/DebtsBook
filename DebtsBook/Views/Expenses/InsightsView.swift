@@ -89,7 +89,7 @@ struct InsightsView: View {
                     x: .value("Period", range.label(for: period.interval)),
                     y: .value("Spent", spent)
                 )
-                .foregroundStyle(isOver ? Color.dbNegative : Color.accentColor)
+                .foregroundStyle(isOver ? Color.dbNegative : Color.dbAccent)
                 .opacity(period.offset == offset ? 1 : 0.45)
                 .clipShape(RoundedRectangle(cornerRadius: DBMetrics.smallRadius, style: .continuous))
             }
@@ -129,7 +129,7 @@ private struct ForecastCard: View {
                 .font(.subheadline)
                 .opacity(0.92)
             if let allowance = forecast.allowance {
-                Text("To finish on budget, keep it under \(allowance.formatted(.currency(code: "NZD"))) a \(forecast.allowanceUnit).")
+                Text("To finish on budget, keep it under \(allowance.formatted(.currency(code: AppCurrency.code))) a \(forecast.allowanceUnit).")
                     .font(.subheadline.weight(.semibold))
                     .padding(.top, 2)
             }
@@ -141,7 +141,7 @@ private struct ForecastCard: View {
     }
 
     private var headline: String {
-        let amount = abs(forecast.overBy).formatted(.currency(code: "NZD"))
+        let amount = abs(forecast.overBy).formatted(.currency(code: AppCurrency.code))
         if overview.isPast {
             if forecast.overBy > 0 {
                 return "\(amount) over budget"
@@ -156,9 +156,9 @@ private struct ForecastCard: View {
 
     private var detail: String {
         if overview.isPast {
-            return "You spent \(forecast.projected.formatted(.currency(code: "NZD"))) of \((overview.totalLimit ?? 0).formatted(.currency(code: "NZD")))."
+            return "You spent \(forecast.projected.formatted(.currency(code: AppCurrency.code))) of \((overview.totalLimit ?? 0).formatted(.currency(code: AppCurrency.code)))."
         }
-        return "At your current pace you'll spend about \(forecast.projected.formatted(.currency(code: "NZD"))) by the end of the \(overview.period.rawValue.lowercased())."
+        return "At your current pace you'll spend about \(forecast.projected.formatted(.currency(code: AppCurrency.code))) by the end of the \(overview.period.rawValue.lowercased())."
     }
 }
 
@@ -180,7 +180,7 @@ private struct InsightRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.dbMuted)
                 if let suggested = insight.suggestedLimit, let onApply {
-                    Button("Set limit to \(suggested.formatted(.currency(code: "NZD")))") {
+                    Button("Set limit to \(suggested.formatted(.currency(code: AppCurrency.code)))") {
                         onApply(suggested)
                     }
                     .dbSecondaryButton()
@@ -200,6 +200,6 @@ private struct IconBadge: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.tint)
             .frame(width: 32, height: 32)
-            .background(Color.accentColor.opacity(0.15), in: RoundedRectangle.dbTile(size: 32))
+            .background(Color.dbAccent.opacity(0.15), in: RoundedRectangle.dbTile(size: 32))
     }
 }

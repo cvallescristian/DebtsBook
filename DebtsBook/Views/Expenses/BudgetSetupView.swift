@@ -44,7 +44,7 @@ struct BudgetSetupView: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
                 ProgressView(value: Double(step), total: 3)
-                    .tint(.accentColor)
+                    .tint(.dbAccent)
                 switch step {
                 case 1: pickStep
                 case 2: limitStep
@@ -188,7 +188,7 @@ struct BudgetSetupView: View {
             Text("Your budget")
                 .font(.title.weight(.heavy))
             SummaryCard(label: "You can spend", amount: weeklyTotal, chip: "a week") {
-                Text("About \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: "NZD"))) a month · \((weeklyTotal / 7).roundedToCents.formatted(.currency(code: "NZD"))) a day")
+                Text("About \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month · \((weeklyTotal / 7).roundedToCents.formatted(.currency(code: AppCurrency.code))) a day")
                     .font(.subheadline)
             }
             Text("Expenses you add go into these budgets. The Expenses tab shows what's left, and Insights tells you how you're doing.")
@@ -203,7 +203,7 @@ struct BudgetSetupView: View {
         guard let amount = Decimal(string: draft.amount.replacingOccurrences(of: ",", with: ".")), amount > 0 else { return nil }
         let others = BudgetPeriod.allCases.filter { $0 != draft.period }
         let parts = others.map { period in
-            "\(period.convert(amount, from: draft.period).formatted(.currency(code: "NZD"))) a \(period.rawValue.lowercased())"
+            "\(period.convert(amount, from: draft.period).formatted(.currency(code: AppCurrency.code))) a \(period.rawValue.lowercased())"
         }
         return "= " + parts.joined(separator: " · ")
     }

@@ -46,7 +46,7 @@ private struct ConfirmationModal: View {
                             confirmTapped()
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(isDestructive ? .dbDestructive : .accentColor)
+                        .tint(isDestructive ? .dbDestructive : .dbAccent)
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
 

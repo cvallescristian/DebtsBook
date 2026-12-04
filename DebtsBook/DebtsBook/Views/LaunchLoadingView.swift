@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shown while the session restores: the wallet from the app icon on brand blue, its bars rising
+/// Shown while the session restores: the wallet from the app icon on the accent colour, its bars rising
 /// one after another. RootView removes it with `.circleReveal`, opening straight into the app.
 struct LaunchLoadingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,7 +21,7 @@ struct LaunchLoadingView: View {
     }
 }
 
-/// The app icon's wallet: deep blue band, bright blue body, four rising bars and a light clasp.
+/// The app icon's wallet in the accent colour: deep band, bright body, four rising bars and a pale clasp.
 private struct WalletMark: View {
     let animated: Bool
     @State private var rising = false
@@ -31,7 +31,7 @@ private struct WalletMark: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(red: 0.282, green: 0.522, blue: 0.875))
+                .fill(Color(hex: Personalization.shared.accent.darkAccentHex))
                 .overlay(alignment: .top) {
                     Rectangle()
                         .fill(Color.dbBrandDeep)
@@ -43,7 +43,7 @@ private struct WalletMark: View {
             HStack(alignment: .bottom, spacing: 7) {
                 ForEach(Self.heights.indices, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(Color(red: 0.824, green: 0.875, blue: 0.949))
+                        .fill(Color(hex: Personalization.shared.accent.tintLightHex))
                         .frame(width: 13, height: 46 * barHeight(index))
                         .animation(
                             animated ? .easeInOut(duration: 0.7).repeatForever(autoreverses: true).delay(Double(index) * 0.12) : nil,
@@ -55,7 +55,7 @@ private struct WalletMark: View {
             .offset(x: 14, y: 38)
 
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color(red: 0.824, green: 0.875, blue: 0.949))
+                .fill(Color(hex: Personalization.shared.accent.tintLightHex))
                 .frame(width: 44, height: 30)
                 .overlay(alignment: .leading) {
                     Circle()

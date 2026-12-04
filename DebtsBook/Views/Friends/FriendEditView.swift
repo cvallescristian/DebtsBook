@@ -89,7 +89,7 @@ struct FriendEditView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(Color.accentColor)
+                    .tint(Color.dbAccent)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

@@ -35,7 +35,7 @@ struct ExpenseGroupSection: View {
             } else if sharedShare == 0 {
                 Text("None of this is your spending, so it won't count in Expenses.")
             } else {
-                Text("Your share of \(sharedShare.formatted(.currency(code: "NZD"))) counts in Expenses.")
+                Text("Your share of \(sharedShare.formatted(.currency(code: AppCurrency.code))) counts in Expenses.")
             }
         }
     }

@@ -79,12 +79,12 @@ struct ExpenseDetailView: View {
                     LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
                     LabeledContent("Split", value: expense.splitType.label)
                     LabeledContent(expense.paidByMe ? "\(friend.name) owes you" : "You owe \(friend.name)") {
-                        Text(expense.owedAmount, format: .currency(code: "NZD"))
+                        Text(expense.owedAmount, format: .currency(code: AppCurrency.code))
                             .dbNumberStyle()
                             .foregroundStyle(expense.paidByMe ? .dbPositive : .dbNegative)
                     }
                     LabeledContent("Your share") {
-                        Text(expense.myShare, format: .currency(code: "NZD"))
+                        Text(expense.myShare, format: .currency(code: AppCurrency.code))
                             .dbNumberStyle()
                     }
                 } header: {
@@ -165,7 +165,7 @@ struct ExpenseDetailView: View {
             Text(expense.title)
                 .font(.title2.weight(.heavy))
                 .multilineTextAlignment(.center)
-            Text(expense.amount, format: .currency(code: "NZD"))
+            Text(expense.amount, format: .currency(code: AppCurrency.code))
                 .dbNumberStyle()
                 .font(.dbHeroNumber)
                 .contentTransition(.numericText())

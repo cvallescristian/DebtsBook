@@ -367,7 +367,7 @@ private func spendingPatternInsights(_ overview: BudgetOverview, tracked: [Budge
 }
 
 private func money(_ amount: Decimal) -> String {
-    amount.formatted(.currency(code: "NZD"))
+    amount.formatted(.currency(code: AppCurrency.code))
 }
 
 private func roundUp(_ amount: Decimal, to step: Decimal) -> Decimal {

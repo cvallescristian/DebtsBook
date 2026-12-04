@@ -33,7 +33,7 @@ struct SplitOptionsPicker: View {
     }
 
     private func resultText(owed: Decimal, paidByMe: Bool) -> String {
-        let formatted = owed.formatted(.currency(code: "NZD"))
+        let formatted = owed.formatted(.currency(code: AppCurrency.code))
         return paidByMe ? "\(friendName) owes you \(formatted)." : "You owe \(friendName) \(formatted)."
     }
 
@@ -76,7 +76,7 @@ struct SplitOptionsPicker: View {
             return "Type exactly who owes what."
         }
         if owed > amount {
-            return "Can't be more than \(amount.formatted(.currency(code: "NZD")))."
+            return "Can't be more than \(amount.formatted(.currency(code: AppCurrency.code)))."
         }
         return resultText(owed: owed, paidByMe: paidByMe)
     }

@@ -223,6 +223,7 @@ struct FriendView: View {
         .refreshable {
             await SyncCoordinator.syncAll(into: modelContext)
             await requests.refresh()
+            await ProfileService.shared.refresh()
         }
         .task(id: authService.syncUserID) {
             await requests.refresh()
@@ -343,7 +344,7 @@ private struct OverallBalanceCard: View {
                 Text("Overall")
                     .font(.caption)
                     .opacity(0.85)
-                Text(total, format: .currency(code: "NZD").sign(strategy: .always(showZero: false)))
+                Text(total, format: .currency(code: AppCurrency.code).sign(strategy: .always(showZero: false)))
                     .font(.title.weight(.black))
                     .dbNumberStyle()
                     .lineLimit(1)
@@ -351,8 +352,8 @@ private struct OverallBalanceCard: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("Owed to you \(owedToYou.formatted(.currency(code: "NZD")))")
-                Text("You owe \(youOwe.formatted(.currency(code: "NZD")))")
+                Text("Owed to you \(owedToYou.formatted(.currency(code: AppCurrency.code)))")
+                Text("You owe \(youOwe.formatted(.currency(code: AppCurrency.code)))")
             }
             .font(.caption.weight(.semibold))
             .monospacedDigit()
@@ -373,7 +374,7 @@ private struct FriendTile: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 60)
+            FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 60)
                 .overlay(alignment: .bottomTrailing) {
                     if friend.linkedUserID != nil {
                         Circle()
@@ -393,7 +394,7 @@ private struct FriendTile: View {
                     .foregroundStyle(Color.dbMuted)
             } else {
                 // Compact so it fits under the avatar: "+$1.3K".
-                Text(balance, format: .currency(code: "NZD").notation(.compactName).sign(strategy: .always()))
+                Text(balance, format: .currency(code: AppCurrency.code).notation(.compactName).sign(strategy: .always()))
                     .font(.caption.weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(balance > 0 ? Color.dbPositive : Color.dbNegative)
@@ -411,7 +412,7 @@ private struct SharedExpenseRow: View {
     var body: some View {
         HStack(spacing: DBMetrics.rowSpacing) {
             if let friend = expense.friend {
-                FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 34)
+                FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 34)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(expense.title)

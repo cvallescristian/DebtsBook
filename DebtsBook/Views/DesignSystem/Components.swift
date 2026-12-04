@@ -12,7 +12,7 @@ struct SummaryCard<Accessory: View>: View {
             Text(label)
                 .font(.subheadline)
                 .opacity(0.8)
-            Text(amount, format: .currency(code: "NZD"))
+            Text(amount, format: .currency(code: AppCurrency.code))
                 .font(.dbHeroNumber)
                 .dbNumberStyle()
                 .lineLimit(1)
@@ -70,7 +70,7 @@ struct Chip: View {
 /// Scales with Dynamic Type.
 struct IconTile: View {
     let systemName: String
-    var color: Color = .accentColor
+    var color: Color = .dbAccent
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 72
 
     var body: some View {
@@ -118,9 +118,9 @@ struct AmountText: View {
 
     private var format: Decimal.FormatStyle.Currency {
         if showsSign {
-            return .currency(code: "NZD").sign(strategy: .always())
+            return .currency(code: AppCurrency.code).sign(strategy: .always())
         }
-        return .currency(code: "NZD")
+        return .currency(code: AppCurrency.code)
     }
 
     private var color: Color {

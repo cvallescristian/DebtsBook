@@ -39,7 +39,7 @@ struct ExpenseInboxSections: View {
                             } label: {
                                 Label("Log", systemImage: "square.and.pencil")
                             }
-                            .tint(Color.accentColor)
+                            .tint(Color.dbAccent)
                         }
                     }
                     .dbCardRow()
@@ -87,14 +87,14 @@ private struct ToCategorizeRow: View {
         HStack(spacing: 12) {
             Image(systemName: "folder.badge.questionmark")
                 .font(.subheadline)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.dbAccent)
                 .frame(width: 36, height: 36)
-                .background(Color.accentColor.opacity(0.15), in: RoundedRectangle.dbTile(size: 36))
+                .background(Color.dbAccent.opacity(0.15), in: RoundedRectangle.dbTile(size: 36))
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(expense.title)
                     Spacer()
-                    Text(expense.myShare, format: .currency(code: "NZD"))
+                    Text(expense.myShare, format: .currency(code: AppCurrency.code))
                         .dbNumberStyle()
                 }
                 HStack {
@@ -125,7 +125,7 @@ private struct PendingExpenseRow: View {
                 HStack {
                     Text(pending.merchant)
                     Spacer()
-                    Text(pending.amount, format: .currency(code: "NZD"))
+                    Text(pending.amount, format: .currency(code: AppCurrency.code))
                         .dbNumberStyle()
                 }
                 HStack {

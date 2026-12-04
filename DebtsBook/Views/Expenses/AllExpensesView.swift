@@ -175,7 +175,7 @@ struct AllExpensesView: View {
                     HStack {
                         SectionLabel(section.title)
                         Spacer()
-                        Text(section.total, format: .currency(code: "NZD"))
+                        Text(section.total, format: .currency(code: AppCurrency.code))
                             .font(.dbSectionLabel)
                             .dbNumberStyle()
                             .foregroundStyle(Color.dbMuted)
