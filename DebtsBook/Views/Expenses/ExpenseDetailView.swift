@@ -77,7 +77,7 @@ struct ExpenseDetailView: View {
                 Section {
                     LabeledContent("With", value: friend.name)
                     LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
-                    LabeledContent("Split", value: expense.splitType == .equally ? "Equally" : "Full amount")
+                    LabeledContent("Split", value: expense.splitType.label)
                     LabeledContent(expense.paidByMe ? "\(friend.name) owes you" : "You owe \(friend.name)") {
                         Text(expense.owedAmount, format: .currency(code: "NZD"))
                             .dbNumberStyle()

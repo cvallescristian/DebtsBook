@@ -59,6 +59,7 @@ struct RedeemInviteView: View {
                 Spacer()
             }
             .padding()
+            .keyboardDoneButton()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

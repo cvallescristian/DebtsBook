@@ -106,6 +106,7 @@ struct AuthView: View {
             }
         }
         .padding()
+        .keyboardDoneButton()
         .presentationBackground(Color.dbBackground)
     }
 
