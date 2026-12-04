@@ -13,7 +13,7 @@ struct BackupServiceTests {
         "Friend": ["name", "createdAt", "photoData", "iconName"],
         "ExpenseGroup": ["name", "createdAt", "iconName", "colorName"],
         "Budget": ["amount", "period", "group"],
-        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "paidByMe", "splitType", "comment"],
+        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "paidByMe", "splitType", "comment", "customOwedAmount"],
         "Activity": ["type", "expenseTitle", "friendName", "amount", "paidByMe", "performedByMe", "date", "expense", "friend"],
     ]
 
