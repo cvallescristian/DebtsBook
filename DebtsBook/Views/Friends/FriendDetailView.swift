@@ -20,6 +20,7 @@ struct FriendDetailView: View {
     @State private var showingConnect = false
     @State private var showingRequestOptions = false
     @State private var reminderResult: String?
+    @State private var reminderTitle = "Reminder"
     @State private var requests = FriendRequestService.shared
     @Environment(\.expandFriendAvatar) private var expandFriendAvatar
     var authService = AuthService.shared
@@ -225,7 +226,7 @@ struct FriendDetailView: View {
                 }
             }
         }
-        .alert("Reminder", isPresented: Binding(get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } })) {
+        .alert(reminderTitle, isPresented: Binding(get: { reminderResult != nil }, set: { if !$0 { reminderResult = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(reminderResult ?? "")
@@ -308,6 +309,7 @@ struct FriendDetailView: View {
         Task {
             let titles = openExpenses.prefix(4).map(\.title).joined(separator: ", ")
             let sent = await requests.remind(friend, amount: balance, summary: titles)
+            reminderTitle = "Reminder"
             reminderResult = sent ? "\(friend.name) was notified." : (requests.lastError ?? "Couldn't send the reminder.")
         }
     }
@@ -325,9 +327,20 @@ struct FriendDetailView: View {
                 actionTile("Settle up", systemImage: "checkmark", isEnabled: !openExpenses.isEmpty) {
                     showingSettleUpConfirmation = true
                 }
-                if friend.linkedUserID != nil {
+                if balance <= 0 {
+                    // Looks off, but a tap says why instead of doing nothing.
+                    Button {
+                        explainNothingToRemind()
+                    } label: {
+                        tileLabel("Remind", systemImage: friend.linkedUserID != nil ? "bell" : "bubble.left", isPrimary: false)
+                            .opacity(0.4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue("Dimmed")
+                    .accessibilityHint(nothingToRemindReason)
+                } else if friend.linkedUserID != nil {
                     // Connected: a push on their phone, at most once a day.
-                    actionTile("Remind", systemImage: "bell", isEnabled: balance > 0) {
+                    actionTile("Remind", systemImage: "bell") {
                         sendReminder()
                     }
                 } else {
@@ -336,12 +349,23 @@ struct FriendDetailView: View {
                         tileLabel("Remind", systemImage: "bubble.left", isPrimary: false)
                     }
                     .buttonStyle(.plain)
-                    .disabled(balance <= 0)
-                    .opacity(balance > 0 ? 1 : 0.4)
                 }
             }
         }
         .padding(.top, 10)
+    }
+
+    private var nothingToRemindReason: String {
+        if balance < 0 {
+            let owed = (-balance).formatted(.currency(code: "NZD"))
+            return "You owe \(friend.name) \(owed), so there's nothing to remind them about."
+        }
+        return "You and \(friend.name) are all square."
+    }
+
+    private func explainNothingToRemind() {
+        reminderTitle = "Nothing to remind"
+        reminderResult = nothingToRemindReason
     }
 
     private func actionTile(_ title: String, systemImage: String, isPrimary: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) -> some View {
@@ -392,11 +416,7 @@ struct FriendDetailView: View {
                 } label: {
                     HStack(spacing: DBMetrics.rowSpacing) {
                         if isSelecting {
-                            let isOn = selected.contains(expense.persistentModelID)
-                            Image(systemName: isOn ? "checkmark.square.fill" : "square")
-                                .font(.title3)
-                                .foregroundStyle(isOn ? Color.accentColor : Color.dbMuted)
-                                .accessibilityHidden(true)
+                            SelectionBox(isOn: selected.contains(expense.persistentModelID))
                         }
                         ExpenseRow(expense: expense)
                     }
@@ -600,4 +620,27 @@ private struct FriendActivityView: View {
         FriendDetailView(friend: PreviewSampleData.friend)
     }
     .modelContainer(PreviewSampleData.container)
+}
+
+/// A rounded-square checkbox for picking several rows (a circle would read as a radio button).
+private struct SelectionBox: View {
+    let isOn: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: DBMetrics.smallRadius, style: .continuous)
+            .fill(isOn ? Color.accentColor : Color.clear)
+            .strokeBorder(isOn ? Color.accentColor : Color.dbMuted.opacity(0.6), lineWidth: 1.5)
+            .frame(width: 22, height: 22)
+            .overlay {
+                if isOn {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .scaleEffect(isOn ? 1 : 0.94)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isOn)
+            .accessibilityHidden(true)
+    }
 }
