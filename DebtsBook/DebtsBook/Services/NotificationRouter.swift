@@ -5,6 +5,7 @@ import Observation
 nonisolated enum NotificationRoute: Equatable {
     case expense(remoteID: UUID)
     case friends
+    case friendRequests
     case activity
 
     init(userInfo: [AnyHashable: Any]) {
@@ -17,8 +18,11 @@ nonisolated enum NotificationRoute: Equatable {
             } else {
                 self = .activity
             }
-        case "settledUp":
+        case "settledUp", "reminder":
             self = .friends
+        case "friendRequest":
+            // Opens the requests sheet: accepting is always an explicit tap there.
+            self = .friendRequests
         default:
             // "deleted" has no expense left to open; unknown types fall back to the log too.
             self = .activity

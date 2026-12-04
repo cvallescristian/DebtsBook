@@ -28,6 +28,8 @@ struct SettingsView: View {
     @State private var showingImportResult = false
     @State private var showingSignIn = false
     @State private var showingDeleteAccount = false
+    @State private var showingUsername = false
+    @State private var requests = FriendRequestService.shared
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,6 +39,15 @@ struct SettingsView: View {
                     if let email = authService.session?.user.email {
                         Text(email)
                             .foregroundStyle(Color.dbMuted)
+                        Button {
+                            showingUsername = true
+                        } label: {
+                            LabeledContent("Username") {
+                                Text(requests.username.map { "@\($0)" } ?? "Set a username")
+                                    .foregroundStyle(requests.username == nil ? Color.accentColor : Color.dbMuted)
+                            }
+                        }
+                        .tint(.primary)
                         Button("Sign Out", role: .destructive) {
                             Task { await authService.signOut() }
                         }
@@ -191,6 +202,9 @@ struct SettingsView: View {
                 DeleteAccountView()
             }
             .dbScreenBackground()
+            .sheet(isPresented: $showingUsername) {
+                UsernameSheet()
+            }
             .navigationTitle("Settings")
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {

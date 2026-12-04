@@ -19,6 +19,9 @@ enum DataStore {
 
     static func delete(_ model: some PersistentModel, from context: ModelContext) {
         context.delete(model)
+        // Save now so delete rules (nullify) apply at once; until then, related rows still point at
+        // the deleted model and reading it traps. The save hook records the tombstone and schedules sync.
+        try? context.save()
         commit(context)
     }
 

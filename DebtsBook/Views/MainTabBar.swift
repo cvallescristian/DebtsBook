@@ -9,6 +9,7 @@ extension EnvironmentValues {
 struct MainTabBar: View {
     @Binding var selection: MainTab
     let expensesBadge: Int
+    var friendsBadge: Int = 0
     let onReselect: (MainTab) -> Void
     let onAddExpense: () -> Void
 
@@ -21,7 +22,7 @@ struct MainTabBar: View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
                 HStack(spacing: 0) {
-                    item(.friends, title: "Friends", systemImage: "person.2.fill", id: "tab.friends")
+                    item(.friends, title: "Friends", systemImage: "person.2.fill", id: "tab.friends", badge: friendsBadge)
                     item(.expenses, title: "Expenses", systemImage: "dollarsign.circle.fill", id: "tab.expenses", badge: expensesBadge)
                     item(.settings, title: "Settings", systemImage: "gearshape.fill", id: "tab.settings")
                 }

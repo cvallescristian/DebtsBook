@@ -36,6 +36,21 @@ extension SummaryCard where Accessory == EmptyView {
     }
 }
 
+/// The brand card's look for custom content (e.g. an empty-state invitation).
+struct SummaryCardShell<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            content()
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DBMetrics.cardPadding)
+        .background(Color.dbBrand, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+    }
+}
+
 /// Small filled capsule for status text on the summary card.
 struct Chip: View {
     let text: String

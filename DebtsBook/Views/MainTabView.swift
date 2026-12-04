@@ -16,6 +16,8 @@ struct MainTabView: View {
     @State private var notifiedExpense: Expense?
     @State private var showingExpensesActivity = false
     @State private var showingExpenseNew = false
+    @State private var showingFriendRequests = false
+    @State private var friendRequests = FriendRequestService.shared
     @State private var addExpenseContext = AddExpenseContext()
     /// Bumped when the selected tab is tapped again; pages pushed from that tab's first screen close themselves.
     @State private var tabResets: [MainTab: Int] = [:]
@@ -48,7 +50,7 @@ struct MainTabView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge, onReselect: resetTab) {
+            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge, friendsBadge: friendRequests.incoming.count, onReselect: resetTab) {
                 showingExpenseNew = true
             }
         }
@@ -58,6 +60,13 @@ struct MainTabView: View {
         }
         .sheet(item: $notifiedExpense) { expense in
             ExpenseDetailView(expense: expense)
+        }
+        .sheet(isPresented: $showingFriendRequests) {
+            FriendRequestsSheet()
+        }
+        // Keyed on the sync user, which only exists once the account is confirmed after launch.
+        .task(id: AuthService.shared.syncUserID) {
+            await friendRequests.refresh()
         }
         // A tap that cold-launches the app lands before this view exists, hence the initial run.
         .task(id: router.pendingRoute) {
@@ -84,6 +93,10 @@ struct MainTabView: View {
         switch route {
         case .friends:
             selectedTab = .friends
+        case .friendRequests:
+            selectedTab = .friends
+            await friendRequests.refresh()
+            showingFriendRequests = true
         case .activity:
             openActivity()
         case .expense(let remoteID):

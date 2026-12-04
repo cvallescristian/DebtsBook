@@ -1,6 +1,8 @@
-// Sends an APNs push to the other member of a connection when an activity is inserted.
+// Sends APNs pushes: to the other member of a connection when an activity or a reminder is
+// inserted, and to the recipient of a new friend request.
 //
-// Triggered by a Database Webhook on INSERT into public.activities, which must send
+// Triggered by Database Webhooks on INSERT into public.activities, public.reminders and
+// public.friend_requests, which must send
 // the header `x-webhook-secret: <WEBHOOK_SECRET>`. Deploy with --no-verify-jwt since
 // the webhook secret, not a user JWT, authenticates the call.
 //
@@ -12,7 +14,20 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { type ActivityRecord, isStale, message, recipientFor, timingSafeEqual, wantsNotification } from "./logic.ts";
+import {
+  type ActivityRecord,
+  type DevicePreferences,
+  type FriendRequestRecord,
+  friendRequestMessage,
+  isStale,
+  message,
+  recipientFor,
+  type ReminderRecord,
+  reminderMessage,
+  shouldNotifyFriendRequest,
+  timingSafeEqual,
+  wantsNotification,
+} from "./logic.ts";
 
 const BUNDLE_ID = "Cristian.DebtsBook";
 const APNS_HOSTS: Record<string, string> = {
@@ -66,63 +81,37 @@ async function apnsJWT(): Promise<string> {
   return token;
 }
 
-Deno.serve(async (req) => {
-  const secret = Deno.env.get("WEBHOOK_SECRET");
-  if (!secret || !timingSafeEqual(req.headers.get("x-webhook-secret") ?? "", secret)) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+type Device = DevicePreferences & { token: string; env: string };
 
-  const payload = await req.json();
-  if (payload?.type !== "INSERT" || payload?.table !== "activities") {
-    return new Response("Ignored", { status: 200 });
-  }
-  const activity = payload.record as ActivityRecord;
-  if (!activity?.actor_user_id) return new Response("No actor", { status: 200 });
-  if (isStale(activity.date, Date.now())) {
-    return new Response("Stale", { status: 200 });
-  }
-
-  const { data: connection } = await supabase
-    .from("connections")
-    .select("user_a, user_b")
-    .eq("id", activity.connection_id)
-    .single();
-  if (!connection) return new Response("No connection", { status: 200 });
-
-  const recipient = recipientFor(connection, activity.actor_user_id);
-  if (!recipient) return new Response("No recipient", { status: 200 });
-
-  const { data: devices } = await supabase
+async function devicesFor(userID: string): Promise<Device[]> {
+  const { data } = await supabase
     .from("device_tokens")
     .select("token, env, notify_expense_changes, notify_paid, notify_settled_up")
-    .eq("user_id", recipient);
-  const tokens = devices?.filter((device) => wantsNotification(device, activity.type));
-  if (!tokens?.length) return new Response("No devices", { status: 200 });
+    .eq("user_id", userID);
+  return (data ?? []) as Device[];
+}
 
-  // The name the recipient gave this friend in their own app.
-  const { data: friend } = await supabase
+/** The name `owner` gave the friend who is `linkedUserID`, if any. */
+async function friendName(owner: string, linkedUserID: string): Promise<string> {
+  const { data } = await supabase
     .from("friends")
     .select("name")
-    .eq("owner_id", recipient)
-    .eq("linked_user_id", activity.actor_user_id)
+    .eq("owner_id", owner)
+    .eq("linked_user_id", linkedUserID)
     .limit(1)
     .maybeSingle();
+  return data?.name ?? "A friend";
+}
 
-  const { title, body } = message(activity, friend?.name ?? "A friend");
+async function send(devices: Device[], alert: { title: string; body: string }, data: Record<string, unknown>, threadID: string, collapseID: string) {
+  if (!devices.length) return;
   const apnsPayload = JSON.stringify({
-    aps: {
-      alert: { title, body },
-      sound: "default",
-      "thread-id": activity.connection_id,
-    },
+    aps: { alert, sound: "default", "thread-id": threadID },
     // Read by the app to open the right screen when the notification is tapped.
-    type: activity.type,
-    expense_id: activity.expense_id ?? null,
-    connection_id: activity.connection_id,
+    ...data,
   });
   const jwt = await apnsJWT();
-
-  await Promise.all(tokens.map(async ({ token, env }) => {
+  await Promise.all(devices.map(async ({ token, env }) => {
     const res = await fetch(`${APNS_HOSTS[env]}/3/device/${token}`, {
       method: "POST",
       headers: {
@@ -130,7 +119,7 @@ Deno.serve(async (req) => {
         "apns-topic": BUNDLE_ID,
         "apns-push-type": "alert",
         "apns-priority": "10",
-        "apns-collapse-id": activity.id,
+        "apns-collapse-id": collapseID,
       },
       body: apnsPayload,
     });
@@ -143,6 +132,78 @@ Deno.serve(async (req) => {
       await res.body?.cancel();
     }
   }));
+}
 
-  return new Response("OK", { status: 200 });
+async function connectionRecipient(connectionID: string, actor: string): Promise<string | null> {
+  const { data: connection } = await supabase
+    .from("connections")
+    .select("user_a, user_b")
+    .eq("id", connectionID)
+    .single();
+  if (!connection) return null;
+  return recipientFor(connection, actor);
+}
+
+async function handleActivity(activity: ActivityRecord): Promise<string> {
+  if (!activity?.actor_user_id) return "No actor";
+  if (isStale(activity.date, Date.now())) return "Stale";
+  const recipient = await connectionRecipient(activity.connection_id, activity.actor_user_id);
+  if (!recipient) return "No recipient";
+  const devices = (await devicesFor(recipient)).filter((device) => wantsNotification(device, activity.type));
+  if (!devices.length) return "No devices";
+  const alert = message(activity, await friendName(recipient, activity.actor_user_id));
+  await send(devices, alert, {
+    type: activity.type,
+    expense_id: activity.expense_id ?? null,
+    connection_id: activity.connection_id,
+  }, activity.connection_id, activity.id);
+  return "OK";
+}
+
+async function handleReminder(reminder: ReminderRecord): Promise<string> {
+  if (isStale(reminder.created_at, Date.now())) return "Stale";
+  const recipient = await connectionRecipient(reminder.connection_id, reminder.sender_id);
+  if (!recipient) return "No recipient";
+  const devices = await devicesFor(recipient);
+  if (!devices.length) return "No devices";
+  const alert = reminderMessage(reminder, await friendName(recipient, reminder.sender_id));
+  await send(devices, alert, { type: "reminder", connection_id: reminder.connection_id }, reminder.connection_id, reminder.id);
+  return "OK";
+}
+
+async function handleFriendRequest(request: FriendRequestRecord): Promise<string> {
+  if (!shouldNotifyFriendRequest(request)) return "Nothing to send";
+  if (isStale(request.created_at, Date.now())) return "Stale";
+  const devices = await devicesFor(request.recipient_id);
+  if (!devices.length) return "No devices";
+  // Senders are only ever shown by their @username, never an email.
+  const { data: profile } = await supabase.from("profiles").select("username").eq("id", request.sender_id).maybeSingle();
+  const senderLabel = profile?.username ? `@${profile.username}` : null;
+  await send(devices, friendRequestMessage(senderLabel), { type: "friendRequest" }, "friend-requests", request.id);
+  return "OK";
+}
+
+Deno.serve(async (req) => {
+  const secret = Deno.env.get("WEBHOOK_SECRET");
+  if (!secret || !timingSafeEqual(req.headers.get("x-webhook-secret") ?? "", secret)) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
+  const payload = await req.json();
+  if (payload?.type !== "INSERT") {
+    return new Response("Ignored", { status: 200 });
+  }
+  let result = "Ignored";
+  switch (payload?.table) {
+    case "activities":
+      result = await handleActivity(payload.record as ActivityRecord);
+      break;
+    case "reminders":
+      result = await handleReminder(payload.record as ReminderRecord);
+      break;
+    case "friend_requests":
+      result = await handleFriendRequest(payload.record as FriendRequestRecord);
+      break;
+  }
+  return new Response(result, { status: 200 });
 });
