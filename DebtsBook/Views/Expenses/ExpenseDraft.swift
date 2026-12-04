@@ -14,6 +14,8 @@ final class ExpenseDraft {
     var paidByMe = true
     var splitType: SplitType = .equally
     var comment = ""
+    /// For a custom split: what the person who didn't pay owes, as typed.
+    var customOwedText = ""
     /// The suggestion the fields were filled from, for the "Filled from your usual …" hint.
     var filledFrom: String?
 
@@ -28,13 +30,27 @@ final class ExpenseDraft {
         groupID = expense.group?.persistentModelID
         paidByMe = expense.paidByMe
         splitType = expense.splitType
+        customOwedText = expense.customOwedAmount.map(Self.text(for:)) ?? ""
         comment = expense.comment ?? ""
     }
 
     var amount: Decimal? {
-        let cleaned = amountText.filter { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: ".")
-        guard let value = Decimal(string: cleaned), value > 0 else { return nil }
+        guard let value = Self.parse(amountText), value > 0 else { return nil }
         return value
+    }
+
+    /// The custom amount owed, when the split is custom and it fits within the amount.
+    var customOwed: Decimal? {
+        guard splitType == .custom, let owed = Self.parse(customOwedText), owed >= 0 else { return nil }
+        if let amount, owed > amount {
+            return nil
+        }
+        return owed
+    }
+
+    static func parse(_ text: String) -> Decimal? {
+        let cleaned = text.filter { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: ".")
+        return Decimal(string: cleaned)
     }
 
     var trimmedTitle: String {
@@ -47,11 +63,15 @@ final class ExpenseDraft {
     }
 
     var isValid: Bool {
-        !trimmedTitle.isEmpty && amount != nil && (isPersonal || friendID != nil)
+        guard !trimmedTitle.isEmpty, amount != nil else { return false }
+        if isPersonal {
+            return true
+        }
+        return friendID != nil && (splitType != .custom || customOwed != nil)
     }
 
     var sharedShare: Decimal {
-        Expense.myShare(of: amount ?? 0, splitType: splitType, paidByMe: paidByMe)
+        Expense.myShare(of: amount ?? 0, splitType: splitType, paidByMe: paidByMe, customOwed: customOwed)
     }
 
     /// What this expense would add to the budgets, or nil if it doesn't count there.
@@ -72,7 +92,8 @@ final class ExpenseDraft {
             isPersonal = false
             friendID = friend.persistentModelID
             paidByMe = suggestion.paidByMe
-            splitType = suggestion.splitType
+            // A custom amount belongs to that one expense, so suggestions fall back to an equal split.
+            splitType = suggestion.splitType == .custom ? .equally : suggestion.splitType
         } else {
             isPersonal = true
         }

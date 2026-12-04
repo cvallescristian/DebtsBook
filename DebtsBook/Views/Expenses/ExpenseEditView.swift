@@ -109,6 +109,7 @@ struct ExpenseEditView: View {
         expense.group = selectedGroup
         expense.paidByMe = draft.paidByMe
         expense.splitType = draft.splitType
+        expense.customOwedAmount = draft.splitType == .custom ? draft.customOwed : nil
         expense.comment = draft.trimmedComment
         if newFriend?.linkedUserID != nil && (groupChanged || friendChanged) {
             expense.groupDecided = true

@@ -26,6 +26,8 @@ class Expense {
     var group: ExpenseGroup?
     var paidByMe: Bool = true
     var splitType: SplitType = SplitType.equally
+    /// For `.custom` splits: what the person who didn't pay owes the one who did. Nil otherwise.
+    var customOwedAmount: Decimal?
     var comment: String?
 
     init(title: String, amount: Decimal, friend: Friend? = nil, group: ExpenseGroup? = nil, paidByMe: Bool = true, splitType: SplitType = .equally, date: Date = Date(), comment: String? = nil) {
@@ -53,7 +55,7 @@ class Expense {
     /// Personal expenses (no friend) aren't a debt, so this is 0.
     var owedAmount: Decimal {
         guard friend != nil else { return 0 }
-        return splitType == .equally ? amount / 2 : amount
+        return Expense.owedAmount(of: amount, splitType: splitType, customOwed: customOwedAmount)
     }
 
     var signedAmount: Decimal {
@@ -71,7 +73,7 @@ class Expense {
     /// friend back is moving money, not new spending.
     var myShare: Decimal {
         guard friend != nil else { return amount }
-        return Expense.myShare(of: amount, splitType: splitType, paidByMe: paidByMe)
+        return Expense.myShare(of: amount, splitType: splitType, paidByMe: paidByMe, customOwed: customOwedAmount)
     }
 
     /// Personal expenses always count as spending; shared ones only once you give them a group.
@@ -91,22 +93,41 @@ class Expense {
         return myShare > 0 && date >= Expense.categorizeCutoff
     }
 
-    static func myShare(of amount: Decimal, splitType: SplitType, paidByMe: Bool) -> Decimal {
+    /// What the person who didn't pay owes the one who did.
+    static func owedAmount(of amount: Decimal, splitType: SplitType, customOwed: Decimal? = nil) -> Decimal {
         switch splitType {
         case .equally:
             return amount / 2
         case .fullAmount:
-            if paidByMe {
-                return 0
-            }
             return amount
+        case .custom:
+            return min(max(customOwed ?? 0, 0), amount)
         }
+    }
+
+    /// Your own part of the expense: what you paid minus what you're owed, or what you owe.
+    static func myShare(of amount: Decimal, splitType: SplitType, paidByMe: Bool, customOwed: Decimal? = nil) -> Decimal {
+        let owed = owedAmount(of: amount, splitType: splitType, customOwed: customOwed)
+        if paidByMe {
+            return amount - owed
+        }
+        return owed
     }
 }
 
 enum SplitType: String, Codable {
     case equally
     case fullAmount
+    /// An exact amount owed, stored in `Expense.customOwedAmount`.
+    case custom
+
+    var label: String {
+        switch self {
+        case .equally: return "Equally"
+        case .fullAmount: return "Full amount"
+        case .custom: return "Custom"
+        }
+    }
 }
 
 extension Array where Element == Expense {

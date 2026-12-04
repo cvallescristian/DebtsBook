@@ -92,6 +92,7 @@ struct ExpenseNewView: View {
         guard draft.isPersonal || friend != nil else { return }
         let group = groups.first { $0.persistentModelID == draft.groupID }
         let expense = Expense(title: draft.trimmedTitle, amount: amount, friend: friend, group: group, paidByMe: draft.paidByMe, splitType: draft.splitType, date: draft.date, comment: draft.trimmedComment)
+        expense.customOwedAmount = expense.splitType == .custom ? draft.customOwed : nil
         if expense.friend?.linkedUserID != nil {
             expense.groupDecided = true
             expense.groupNeedsSync = true

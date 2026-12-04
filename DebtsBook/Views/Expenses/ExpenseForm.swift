@@ -6,7 +6,7 @@ import SwiftData
 struct ExpenseForm: View {
 
     enum Field: Hashable {
-        case title, amount, note
+        case title, amount, note, customOwed
     }
 
     @Bindable var draft: ExpenseDraft
@@ -62,7 +62,7 @@ struct ExpenseForm: View {
                         .padding(.top, 18)
                         .padding(.bottom, 8)
                     VStack(spacing: 0) {
-                        SplitOptionsPicker(amount: draft.amount ?? 0, friendName: selectedFriend.name, paidByMe: $draft.paidByMe, splitType: $draft.splitType)
+                        SplitOptionsPicker(amount: draft.amount ?? 0, friendName: selectedFriend.name, paidByMe: $draft.paidByMe, splitType: $draft.splitType, customOwedText: $draft.customOwedText, customFocus: focus)
                     }
                     .padding(.horizontal, DBMetrics.cardPadding)
                     .padding(.vertical, 6)

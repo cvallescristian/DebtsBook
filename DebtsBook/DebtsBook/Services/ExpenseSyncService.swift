@@ -10,6 +10,7 @@ private struct RemoteExpense: Decodable {
     let is_settled: Bool
     let paid_by_user_id: UUID?
     let split_type: String
+    let owed_amount: Decimal?
     let comment: String?
     let date: Date
 }
@@ -27,6 +28,7 @@ private struct ExpenseUpsert: Encodable {
     let is_settled: Bool
     let paid_by_user_id: UUID?
     let split_type: String
+    let owed_amount: Decimal?
     let comment: String?
     let date: Date
 }
@@ -67,7 +69,8 @@ final class ExpenseSyncService {
         do {
             let remoteExpenses: [RemoteExpense] = try await client
                 .from("expenses")
-                .select("id, title, amount, is_settled, paid_by_user_id, split_type, comment, date")
+                // All columns, so this still works against a project without owed_amount (0016) yet.
+                .select()
                 .eq("connection_id", value: connectionID)
                 .execute()
                 .value
@@ -90,6 +93,7 @@ final class ExpenseSyncService {
                     local.isSettled = remote.is_settled
                     local.paidByMe = paidByMe
                     local.splitType = splitType
+                    local.customOwedAmount = splitType == .custom ? remote.owed_amount : nil
                     local.comment = remote.comment
                     local.date = remote.date
                 } else {
@@ -104,6 +108,7 @@ final class ExpenseSyncService {
                     )
                     expense.remoteID = remote.id
                     expense.isSettled = remote.is_settled
+                    expense.customOwedAmount = splitType == .custom ? remote.owed_amount : nil
                     context.insert(expense)
                 }
             }
@@ -167,6 +172,7 @@ final class ExpenseSyncService {
             is_settled: expense.isSettled,
             paid_by_user_id: paidByUserID,
             split_type: expense.splitType.rawValue,
+            owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil,
             comment: expense.comment,
             date: expense.date
         )

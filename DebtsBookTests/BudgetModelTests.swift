@@ -414,3 +414,49 @@ struct ExpenseSuggestionsTests {
         #expect(ExpenseSuggestions.matching("starbucks reserve", in: suggestions).isEmpty)
     }
 }
+
+
+@MainActor
+struct CustomSplitTests {
+
+    @Test func youPaidAndFriendOwesACustomAmount() {
+        let expense = Expense(title: "Dinner", amount: 80, friend: Friend(name: "Dani"), paidByMe: true, splitType: .custom)
+        expense.customOwedAmount = 30
+        #expect(expense.owedAmount == 30)
+        #expect(expense.signedAmount == 30)
+        #expect(expense.myShare == 50)
+    }
+
+    @Test func friendPaidAndYouOweACustomAmount() {
+        let expense = Expense(title: "Tickets", amount: 120, friend: Friend(name: "Sam"), paidByMe: false, splitType: .custom)
+        expense.customOwedAmount = 45
+        #expect(expense.signedAmount == -45)
+        #expect(expense.myShare == 45)
+    }
+
+    @Test func customAmountIsCappedAtTheExpense() {
+        #expect(Expense.owedAmount(of: 50, splitType: .custom, customOwed: 70) == 50)
+        #expect(Expense.owedAmount(of: 50, splitType: .custom, customOwed: nil) == 0)
+    }
+
+    @Test func draftNeedsAValidCustomAmount() {
+        let draft = ExpenseDraft()
+        draft.title = "Dinner"
+        draft.amountText = "80"
+        draft.isPersonal = false
+        draft.friendID = Friend(name: "Dani").persistentModelID
+        draft.splitType = .custom
+        #expect(!draft.isValid)
+        draft.customOwedText = "90"
+        #expect(!draft.isValid)
+        draft.customOwedText = "30"
+        #expect(draft.isValid)
+        #expect(draft.sharedShare == 50)
+    }
+
+    @Test func existingSplitsAreUnchanged() {
+        #expect(Expense.myShare(of: 100, splitType: .equally, paidByMe: true) == 50)
+        #expect(Expense.myShare(of: 100, splitType: .fullAmount, paidByMe: true) == 0)
+        #expect(Expense.myShare(of: 100, splitType: .fullAmount, paidByMe: false) == 100)
+    }
+}
