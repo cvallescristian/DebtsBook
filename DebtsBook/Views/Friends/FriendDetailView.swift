@@ -108,7 +108,7 @@ struct FriendDetailView: View {
 
     private var reminderMessage: String {
         let titles = openExpenses.prefix(4).map(\.title).joined(separator: ", ")
-        let amount = balance.formatted(.currency(code: "NZD"))
+        let amount = balance.formatted(.currency(code: AppCurrency.code))
         return "Hi \(friend.name)! Just a reminder: you owe me \(amount) for \(titles). Thanks! 🙂"
     }
 
@@ -196,6 +196,7 @@ struct FriendDetailView: View {
             title: "Settle up with \(friend.name)?",
             message: "This marks all of \(friend.name)'s open expenses as paid.",
             confirmLabel: "Settle Up",
+            confirmIcon: "checkmark.circle",
             successMessage: "Settled up with \(friend.name)",
             isDestructive: false
         ) {
@@ -239,6 +240,7 @@ struct FriendDetailView: View {
             title: "Disconnect from \(friend.name)?",
             message: "This stops syncing shared expenses between your accounts. You'll each keep your own copy of the history so far.",
             confirmLabel: "Disconnect",
+            confirmIcon: "link",
             successMessage: "Disconnected from \(friend.name)"
         ) {
             let succeeded = await ConnectService.shared.disconnect(friend: friend, context: modelContext)
@@ -268,7 +270,7 @@ struct FriendDetailView: View {
             Button {
                 expandFriendAvatar?(friend)
             } label: {
-                FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 56)
+                FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 56)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Show \(friend.name)'s photo")
@@ -283,7 +285,7 @@ struct FriendDetailView: View {
                         }
                     }
                     .font(.body.weight(.medium))
-                    .foregroundStyle(friend.linkedUserID == nil ? Color.accentColor : Color.dbMuted)
+                    .foregroundStyle(friend.linkedUserID == nil ? Color.dbAccent : Color.dbMuted)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(friend.linkedUserID == nil ? "Invite \(friend.name) to connect" : "Disconnect")
@@ -357,7 +359,7 @@ struct FriendDetailView: View {
 
     private var nothingToRemindReason: String {
         if balance < 0 {
-            let owed = (-balance).formatted(.currency(code: "NZD"))
+            let owed = (-balance).formatted(.currency(code: AppCurrency.code))
             return "You owe \(friend.name) \(owed), so there's nothing to remind them about."
         }
         return "You and \(friend.name) are all square."
@@ -477,7 +479,7 @@ struct FriendDetailView: View {
         if month.total > 0 {
             Section {
                 LabeledContent("Spent together") {
-                    Text(month.total, format: .currency(code: "NZD"))
+                    Text(month.total, format: .currency(code: AppCurrency.code))
                         .dbNumberStyle()
                 }
                 if let paidShare = month.paidShare {
@@ -516,11 +518,11 @@ struct FriendDetailView: View {
 
     private var selectionBar: some View {
         HStack {
-            Text("\(selected.count) selected · \(abs(selectedTotal).formatted(.currency(code: "NZD")))")
+            Text("\(selected.count) selected · \(abs(selectedTotal).formatted(.currency(code: AppCurrency.code)))")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.dbBackground)
             Spacer()
-            Button("Settle \(abs(selectedTotal).formatted(.currency(code: "NZD")))") {
+            Button("Settle \(abs(selectedTotal).formatted(.currency(code: AppCurrency.code)))", systemImage: "checkmark.circle") {
                 settleSelected()
             }
             .buttonStyle(.borderedProminent)
@@ -628,8 +630,8 @@ private struct SelectionBox: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: DBMetrics.smallRadius, style: .continuous)
-            .fill(isOn ? Color.accentColor : Color.clear)
-            .strokeBorder(isOn ? Color.accentColor : Color.dbMuted.opacity(0.6), lineWidth: 1.5)
+            .fill(isOn ? Color.dbAccent : Color.clear)
+            .strokeBorder(isOn ? Color.dbAccent : Color.dbMuted.opacity(0.6), lineWidth: 1.5)
             .frame(width: 22, height: 22)
             .overlay {
                 if isOn {

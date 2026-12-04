@@ -53,7 +53,7 @@ struct SyncStatusRow: View {
             return .orange
         }
         if isSignedIn {
-            return Color.accentColor
+            return Color.dbAccent
         }
         return .secondary
     }

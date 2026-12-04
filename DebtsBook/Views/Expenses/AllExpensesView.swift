@@ -137,7 +137,7 @@ struct AllExpensesView: View {
             if case .group(let group) = filter, let status = currentStatus(for: group), status.limit != nil {
                 Section {
                     BudgetStatusRow(status: status)
-                    Button("Edit limit") {
+                    Button("Edit limit", systemImage: "pencil") {
                         editingLimit = group
                     }
                 } header: {
@@ -175,7 +175,7 @@ struct AllExpensesView: View {
                     HStack {
                         SectionLabel(section.title)
                         Spacer()
-                        Text(section.total, format: .currency(code: "NZD"))
+                        Text(section.total, format: .currency(code: AppCurrency.code))
                             .font(.dbSectionLabel)
                             .dbNumberStyle()
                             .foregroundStyle(Color.dbMuted)

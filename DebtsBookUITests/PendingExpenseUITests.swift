@@ -46,15 +46,16 @@ final class PendingExpenseUITests: XCTestCase {
         XCTAssertEqual(app.textFields["expenseTitle"].value as? String, "Countdown")
         let amount = app.textFields["expenseAmount"].value as? String ?? ""
         XCTAssertTrue(amount.contains("42.5"), "Amount was \(amount)")
-        XCTAssertTrue(app.buttons["Just me"].isSelected)
+        // UI tests run signed out, where expenses are only "Just me".
+        XCTAssertFalse(app.buttons["With a friend"].exists)
     }
 
-    func testNewExpenseFromExpensesTabStartsAsJustMe() {
+    func testNewExpenseSignedOutIsJustMe() {
         openExpenses()
         app.buttons["tab.addExpense"].tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Just me"].isSelected)
+        XCTAssertFalse(app.buttons["With a friend"].exists)
     }
 
     func testLoggingPendingCreatesExpenseAndClearsPending() {
@@ -62,7 +63,6 @@ final class PendingExpenseUITests: XCTestCase {
         pendingRow.tap()
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
 
-        app.buttons["Just me"].tap()
         app.buttons["addExpenseButton"].tap()
 
         XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))

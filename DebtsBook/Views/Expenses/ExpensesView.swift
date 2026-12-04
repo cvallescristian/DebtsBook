@@ -118,9 +118,10 @@ struct ExpensesView: View {
                         SectionLabel("Budgets")
                         Spacer()
                         if !groups.isEmpty {
-                            Button("Edit") {
+                            Button("Edit", systemImage: "pencil") {
                                 path.append(.editBudgets)
                             }
+                            .labelStyle(.titleAndIcon)
                             .font(.body.weight(.semibold))
                             .textCase(nil)
                         }
@@ -259,18 +260,18 @@ struct BudgetSummaryCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
-                Text("\(overview.totalSpent.formatted(.currency(code: "NZD"))) spent of \(limit.formatted(.currency(code: "NZD")))")
+                Text("\(overview.totalSpent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code)))")
                     .font(.subheadline)
                     .opacity(0.92)
                 progress(limit: limit)
                     .padding(.top, 6)
             } else {
-                Text(overview.totalSpent, format: .currency(code: "NZD"))
+                Text(overview.totalSpent, format: .currency(code: AppCurrency.code))
                     .font(.dbHeroNumber)
                     .dbNumberStyle()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                Text("Create your budget")
+                Label("Create your budget", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -299,7 +300,7 @@ struct BudgetSummaryCard: View {
     }
 
     private func bigText(left: Decimal) -> String {
-        let amount = abs(left).formatted(.currency(code: "NZD"))
+        let amount = abs(left).formatted(.currency(code: AppCurrency.code))
         if left < 0 {
             return "\(amount) over"
         }
@@ -412,11 +413,11 @@ struct BudgetStatusRow: View {
                 if let limit = status.limit {
                     ProgressView(value: min(status.fractionUsed, 1))
                         .tint(barColor)
-                    Text("\(status.spent.formatted(.currency(code: "NZD"))) spent of \(limit.formatted(.currency(code: "NZD")))\(status.usesOwnRhythm ? " this \(status.period.rawValue.lowercased())" : "")")
+                    Text("\(status.spent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code)))\(status.usesOwnRhythm ? " this \(status.period.rawValue.lowercased())" : "")")
                         .font(.caption)
                         .foregroundStyle(Color.dbMuted)
                 } else {
-                    Text("No limit · \(status.spent.formatted(.currency(code: "NZD"))) spent")
+                    Text("No limit · \(status.spent.formatted(.currency(code: AppCurrency.code))) spent")
                         .font(.caption)
                         .foregroundStyle(Color.dbMuted)
                 }
@@ -426,7 +427,7 @@ struct BudgetStatusRow: View {
     }
 
     private func leftText(_ left: Decimal) -> String {
-        let amount = abs(left).formatted(.currency(code: "NZD"))
+        let amount = abs(left).formatted(.currency(code: AppCurrency.code))
         if left < 0 {
             return "\(amount) over"
         }
@@ -443,7 +444,7 @@ struct BudgetStatusRow: View {
         if status.fractionUsed >= 0.8 {
             return .orange
         }
-        return .accentColor
+        return .dbAccent
     }
 }
 
@@ -456,7 +457,7 @@ private struct UngroupedRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(PeriodSpending.noGroupName)
                     .font(.body.weight(.medium))
-                Text("Not in a budget · \(spent.formatted(.currency(code: "NZD"))) spent")
+                Text("Not in a budget · \(spent.formatted(.currency(code: AppCurrency.code))) spent")
                     .font(.caption)
                     .foregroundStyle(Color.dbMuted)
             }

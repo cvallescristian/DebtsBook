@@ -78,7 +78,7 @@ class Activity {
     }
 
     var resultText: String? {
-        let formattedAmount = amount.formatted(.currency(code: "NZD"))
+        let formattedAmount = amount.formatted(.currency(code: AppCurrency.code))
         switch type {
         case .created, .updated:
             guard friendName != nil else { return "You spent \(formattedAmount)." }

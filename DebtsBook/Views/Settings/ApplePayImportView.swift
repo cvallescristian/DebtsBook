@@ -34,7 +34,7 @@ struct ApplePayImportView: View {
                 Link(destination: Self.guideURL) {
                     Label("Open Full Guide", systemImage: "safari")
                 }
-                Button("Open Shortcuts") {
+                Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
                     if let url = URL(string: "shortcuts://") {
                         UIApplication.shared.open(url)
                     }

@@ -35,7 +35,13 @@ struct FriendView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            friendsList
+            Group {
+                if authService.isSignedIn {
+                    friendsList
+                } else {
+                    signedOutFriends
+                }
+            }
             .navigationDestination(for: FriendsRoute.self) { route in
                 switch route {
                 case .activity:
@@ -49,6 +55,7 @@ struct FriendView: View {
             }
             .navigationTitle("Friends")
             .toolbar {
+                if authService.isSignedIn {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         if authService.isSignedIn {
@@ -72,6 +79,7 @@ struct FriendView: View {
                         Image(systemName: "person.badge.plus")
                     }
                 }
+                }
             }
             .sheet(isPresented: $showingFriendNew) {
                 FriendNewView()
@@ -84,6 +92,38 @@ struct FriendView: View {
             }
         }
         .expandedAvatar($expandedFriend)
+    }
+
+    /// Friends need an account: signed out, the tab only invites you to sign in.
+    private var signedOutFriends: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                IconTile(systemName: "person.2.fill")
+                Text("Split costs with friends")
+                    .font(.title2.weight(.bold))
+                Text("Sign in to add friends, share expenses and send reminders. Your own expenses work without an account.")
+                    .font(.body)
+                    .foregroundStyle(Color.dbMuted)
+                    .multilineTextAlignment(.center)
+                Button {
+                    showingSignInRequired = true
+                } label: {
+                    Label("Sign In", systemImage: "person.crop.circle")
+                        .labelStyle(.titleAndIcon)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .padding(.top, 6)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity)
+            .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+            .padding(.horizontal, 16)
+            .padding(.top, 24)
+        }
+        .background(Color.dbBackground)
+        .accessibilityIdentifier("friendsSignedOut")
     }
 
     /// Friends with something open first (largest first), then settled ones by name.
@@ -223,6 +263,7 @@ struct FriendView: View {
         .refreshable {
             await SyncCoordinator.syncAll(into: modelContext)
             await requests.refresh()
+            await ProfileService.shared.refresh()
         }
         .task(id: authService.syncUserID) {
             await requests.refresh()
@@ -343,7 +384,7 @@ private struct OverallBalanceCard: View {
                 Text("Overall")
                     .font(.caption)
                     .opacity(0.85)
-                Text(total, format: .currency(code: "NZD").sign(strategy: .always(showZero: false)))
+                Text(total, format: .currency(code: AppCurrency.code).sign(strategy: .always(showZero: false)))
                     .font(.title.weight(.black))
                     .dbNumberStyle()
                     .lineLimit(1)
@@ -351,8 +392,8 @@ private struct OverallBalanceCard: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("Owed to you \(owedToYou.formatted(.currency(code: "NZD")))")
-                Text("You owe \(youOwe.formatted(.currency(code: "NZD")))")
+                Text("Owed to you \(owedToYou.formatted(.currency(code: AppCurrency.code)))")
+                Text("You owe \(youOwe.formatted(.currency(code: AppCurrency.code)))")
             }
             .font(.caption.weight(.semibold))
             .monospacedDigit()
@@ -373,7 +414,7 @@ private struct FriendTile: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 60)
+            FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 60)
                 .overlay(alignment: .bottomTrailing) {
                     if friend.linkedUserID != nil {
                         Circle()
@@ -393,7 +434,7 @@ private struct FriendTile: View {
                     .foregroundStyle(Color.dbMuted)
             } else {
                 // Compact so it fits under the avatar: "+$1.3K".
-                Text(balance, format: .currency(code: "NZD").notation(.compactName).sign(strategy: .always()))
+                Text(balance, format: .currency(code: AppCurrency.code).notation(.compactName).sign(strategy: .always()))
                     .font(.caption.weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(balance > 0 ? Color.dbPositive : Color.dbNegative)
@@ -409,9 +450,18 @@ private struct SharedExpenseRow: View {
     let expense: Expense
 
     var body: some View {
+        // A delete can redraw this row before the list drops it; reading a deleted expense traps.
+        if expense.isDeleted || expense.modelContext == nil {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: DBMetrics.rowSpacing) {
             if let friend = expense.friend {
-                FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 34)
+                FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 34)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(expense.title)

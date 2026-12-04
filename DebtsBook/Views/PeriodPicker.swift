@@ -268,14 +268,14 @@ private extension View {
             .foregroundStyle(isSelected ? Color.white : Color.primary)
             .background {
                 if isSelected {
-                    shape.fill(Color.accentColor)
+                    shape.fill(Color.dbAccent)
                 } else {
                     shape.fill(Color.dbSurface)
                 }
             }
             .overlay {
                 if isCurrent && !isSelected {
-                    shape.strokeBorder(Color.accentColor, lineWidth: 1.5)
+                    shape.strokeBorder(Color.dbAccent, lineWidth: 1.5)
                 }
             }
             .contentShape(shape)

@@ -136,7 +136,7 @@ func exceededBudgetWarnings(
             let newTotal = existingTotal + amount
             guard newTotal > budget.amount else { return nil }
             let over = newTotal - budget.amount
-            return "This exceeds your \(budget.period.rawValue.lowercased())ly budget by \(over.formatted(.currency(code: "NZD")))."
+            return "This exceeds your \(budget.period.rawValue.lowercased())ly budget by \(over.formatted(.currency(code: AppCurrency.code)))."
         }
     }
 
@@ -158,6 +158,6 @@ func exceededBudgetWarnings(
         .reduce(Decimal(0)) { $0 + $1.myShare }
     let newTotal = existingTotal + amount
     guard newTotal > limit else { return [] }
-    let over = (newTotal - limit).formatted(.currency(code: "NZD"))
-    return ["This takes \(group.name) \(over) over its \(period.rawValue.lowercased())ly budget of \(limit.formatted(.currency(code: "NZD")))."]
+    let over = (newTotal - limit).formatted(.currency(code: AppCurrency.code))
+    return ["This takes \(group.name) \(over) over its \(period.rawValue.lowercased())ly budget of \(limit.formatted(.currency(code: AppCurrency.code)))."]
 }

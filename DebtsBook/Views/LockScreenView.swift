@@ -22,7 +22,7 @@ struct LockScreenView: View {
                     .padding(.horizontal)
             }
 
-            Button("Unlock") {
+            Button("Unlock", systemImage: "faceid") {
                 authenticate()
             }
             .buttonStyle(.borderedProminent)

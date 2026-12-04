@@ -35,8 +35,10 @@ struct GroupEditView: View {
                 GroupStyleSections(name: name, colorName: $colorName, iconName: $iconName)
 
                 Section {
-                    Button("Delete Budget", role: .destructive) {
+                    Button(role: .destructive) {
                         showingDeleteConfirmation = true
+                    } label: {
+                        DestructiveLabel("Delete Budget", systemImage: "trash")
                     }
                 }
                 .dbCardRow()
@@ -70,7 +72,7 @@ struct GroupEditView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(Color.accentColor)
+                    .tint(Color.dbAccent)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

@@ -49,8 +49,11 @@ struct ExpenseForm: View {
                     .multilineTextAlignment(.center)
             }
 
-            kindToggle
-                .padding(.top, 16)
+            // Signed out, only "Just me" (an older shared expense still shows its friend when edited).
+            if AuthService.shared.isSignedIn || !draft.isPersonal {
+                kindToggle
+                    .padding(.top, 16)
+            }
 
             if !draft.isPersonal {
                 SectionLabel("With")
@@ -157,7 +160,7 @@ struct ExpenseForm: View {
                                 if let group = suggestion.group {
                                     GroupIcon(group: group, size: 26)
                                 }
-                                Text("\(suggestion.title) · \(suggestion.amount.formatted(.currency(code: "NZD")))")
+                                Text("\(suggestion.title) · \(suggestion.amount.formatted(.currency(code: AppCurrency.code)))")
                                     .font(.subheadline.weight(.semibold))
                             }
                             .padding(.leading, suggestion.group == nil ? 12 : 6)
@@ -176,7 +179,7 @@ struct ExpenseForm: View {
 
     private var amountField: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text("$")
+            Text(AppCurrency.symbol(for: AppCurrency.code))
                 .font(.system(size: 30, weight: .bold))
                 .foregroundStyle(Color.dbMuted)
             TextField("0.00", text: $draft.amountText)
@@ -237,10 +240,10 @@ struct ExpenseForm: View {
                                 draft.friendID = friend.persistentModelID
                             } label: {
                                 VStack(spacing: 4) {
-                                    FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: 48)
+                                    FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 48)
                                         .overlay(
                                             RoundedRectangle.dbTile(size: 48)
-                                                .strokeBorder(isOn ? Color.accentColor : .clear, lineWidth: 2.5)
+                                                .strokeBorder(isOn ? Color.dbAccent : .clear, lineWidth: 2.5)
                                         )
                                     Text(friend.name)
                                         .font(.caption.weight(isOn ? .bold : .regular))
@@ -289,7 +292,7 @@ struct ExpenseForm: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 12)
                         .frame(minHeight: 40)
-                        .background(Color.accentColor.opacity(0.12), in: Capsule())
+                        .background(Color.dbAccent.opacity(0.12), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
@@ -305,7 +308,7 @@ struct ExpenseForm: View {
         if draft.sharedShare == 0 {
             return "None of this is your spending, so it won't count in Expenses."
         }
-        return "Your share of \(draft.sharedShare.formatted(.currency(code: "NZD"))) counts in Expenses."
+        return "Your share of \(draft.sharedShare.formatted(.currency(code: AppCurrency.code))) counts in Expenses."
     }
 
     // MARK: - Date and note
@@ -358,7 +361,7 @@ private struct SuggestionRow: View {
                     .foregroundStyle(Color.dbMuted)
             }
             Spacer()
-            Text(suggestion.amount, format: .currency(code: "NZD"))
+            Text(suggestion.amount, format: .currency(code: AppCurrency.code))
                 .font(.dbAmount)
                 .dbNumberStyle()
         }

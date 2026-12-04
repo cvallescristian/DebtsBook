@@ -46,14 +46,14 @@ struct AuthView: View {
                     if isVerifyingCode {
                         ProgressView()
                     } else {
-                        Text("Verify Code")
+                        Label("Verify Code", systemImage: "checkmark.circle")
                     }
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(code.isEmpty || isVerifyingCode)
 
-                Button("Use a different email") {
+                Button("Use a different email", systemImage: "arrow.uturn.backward") {
                     linkSent = false
                     code = ""
                 }
@@ -97,7 +97,7 @@ struct AuthView: View {
                     if isSending {
                         ProgressView()
                     } else {
-                        Text("Send Sign-In Link")
+                        Label("Send Sign-In Link", systemImage: "envelope")
                     }
                 }
                 .buttonStyle(.borderedProminent)

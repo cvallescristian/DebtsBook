@@ -39,14 +39,14 @@ struct AccountSwitchView: View {
                 Button(role: .destructive) {
                     showingEraseConfirmation = true
                 } label: {
-                    Text("Erase and Switch")
+                    Label("Erase and Switch", systemImage: "arrow.triangle.2.circlepath")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.dbDestructive)
                 .controlSize(.large)
 
-                Button("Cancel and Sign Out") {
+                Button("Cancel and Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
                     Task {
                         await AuthService.shared.signOut()
                         dismiss()

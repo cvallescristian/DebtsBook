@@ -11,16 +11,14 @@ final class NotificationSettingsUITests: XCTestCase {
         app.launch()
     }
 
-    func testProfileOpensNotificationSettings() {
-        app.buttons["tab.settings"].tap()
-        let link = app.buttons["notificationSettingsLink"]
-        XCTAssertTrue(link.waitForExistence(timeout: 15))
-        link.tap()
+    /// UI tests run signed out: friends, and the pushes that come from them, need an account.
+    func testSignedOutHidesFriendFeatures() {
+        app.buttons["tab.friends"].tap()
+        XCTAssertTrue(app.staticTexts["Split costs with friends"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Sign In"].exists)
 
-        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.switches["Allow Notifications"].exists)
-        let expenseChanges = app.switches["Adds, Edits, or Deletes an Expense"]
-        XCTAssertTrue(expenseChanges.exists)
-        XCTAssertFalse(expenseChanges.isEnabled, "Per-type switches should be disabled while notifications are off")
+        app.buttons["tab.settings"].tap()
+        XCTAssertTrue(app.buttons["Apple Pay Import"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["notificationSettingsLink"].exists)
     }
 }

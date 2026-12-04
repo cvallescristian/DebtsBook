@@ -5,6 +5,9 @@ import UniformTypeIdentifiers
 import UIKit
 
 private enum SettingsRoute: Hashable {
+    case profile
+    case appIcon
+    case currency
     case notifications
     case applePayImport
 }
@@ -27,40 +30,19 @@ struct SettingsView: View {
     @State private var importResultMessage: String?
     @State private var showingImportResult = false
     @State private var showingSignIn = false
-    @State private var showingDeleteAccount = false
-    @State private var showingUsername = false
-    @State private var requests = FriendRequestService.shared
+    @Bindable private var personalization = Personalization.shared
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
                 Section {
-                    SyncStatusRow(isSignedIn: authService.isSignedIn)
-                    if let email = authService.session?.user.email {
-                        Text(email)
-                            .foregroundStyle(Color.dbMuted)
-                        Button {
-                            showingUsername = true
-                        } label: {
-                            LabeledContent("Username") {
-                                Text(requests.username.map { "@\($0)" } ?? "Set a username")
-                                    .foregroundStyle(requests.username == nil ? Color.accentColor : Color.dbMuted)
-                            }
+                    if authService.isSignedIn {
+                        NavigationLink(value: SettingsRoute.profile) {
+                            ProfileCard(onSignIn: {})
                         }
-                        .tint(.primary)
-                        Button("Sign Out", role: .destructive) {
-                            Task { await authService.signOut() }
-                        }
+                        .accessibilityIdentifier("profileLink")
                     } else {
-                        Button("Sign In") {
-                            showingSignIn = true
-                        }
-                    }
-                } header: {
-                    SectionLabel("Account")
-                } footer: {
-                    if authService.session == nil {
-                        Text("Sign in to connect and share expenses with friends who also use DebtsBook.")
+                        ProfileCard(onSignIn: { showingSignIn = true })
                     }
                 }
                 .dbCardRow()
@@ -72,35 +54,61 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                    AccentPickerRow()
+                    NavigationLink(value: SettingsRoute.appIcon) {
+                        LabeledContent {
+                            Text(AppIconChanger.current.name)
+                        } label: {
+                            Label {
+                                Text("App icon")
+                            } icon: {
+                                AppIconPreview(theme: AppIconChanger.current, size: 28)
+                            }
+                        }
+                    }
                 } header: {
                     SectionLabel("Appearance")
                 }
                 .dbCardRow()
                 Section {
-                    NavigationLink(value: SettingsRoute.notifications) {
+                    NavigationLink(value: SettingsRoute.currency) {
                         LabeledContent {
-                            Text(notifyFriendChanges ? "On" : "Off")
+                            Text("\(personalization.currencyCode) · \(AppCurrency.symbol(for: personalization.currencyCode))")
                         } label: {
-                            Label("Notifications", systemImage: "bell")
+                            Label("Currency", systemImage: "globe")
                         }
                     }
-                    .accessibilityIdentifier("notificationSettingsLink")
-                } footer: {
-                    Text("Get notified when a connected friend adds, edits, or settles a shared expense.")
-                }
-                .dbCardRow()
-                Section {
+                    .accessibilityIdentifier("currencyLink")
                     NavigationLink(value: SettingsRoute.applePayImport) {
                         Label("Apple Pay Import", systemImage: "creditcard")
                     }
+                } header: {
+                    SectionLabel("Money")
                 } footer: {
-                    Text("Turn Apple Pay payments into pending expenses automatically.")
+                    Text("Apple Pay Import turns card payments into expenses waiting for review.")
                 }
                 .dbCardRow()
                 Section {
-                    Toggle("Require Face ID", isOn: $requireFaceID)
+                    // Pushes only come from connected friends, which need an account.
+                    if authService.isSignedIn {
+                        NavigationLink(value: SettingsRoute.notifications) {
+                            LabeledContent {
+                                Text(notifyFriendChanges ? "On" : "Off")
+                            } label: {
+                                Label("Notifications", systemImage: "bell")
+                            }
+                        }
+                        .accessibilityIdentifier("notificationSettingsLink")
+                    }
+                    Toggle(isOn: $requireFaceID) {
+                        Label("Require Face ID", systemImage: "faceid")
+                    }
                 } header: {
-                    SectionLabel("Security")
+                    SectionLabel(authService.isSignedIn ? "Notifications & Privacy" : "Privacy")
+                } footer: {
+                    if authService.isSignedIn {
+                        Text("Get a push when a connected friend adds, edits or settles a shared expense.")
+                    }
                 }
                 .dbCardRow()
                 Section {
@@ -119,34 +127,33 @@ struct SettingsView: View {
                         }
                     }
                 } header: {
-                    SectionLabel("Backup")
+                    SectionLabel("Your Data")
                 } footer: {
                     if authService.isSignedIn {
-                        Text("Your data is backed up to your account. Export saves a JSON snapshot of your friends, expenses, budgets, and activity.")
+                        Text("Everything is backed up to your account. Export also saves a file with all your friends, expenses, budgets and activity. Import is available when signed out.")
                     } else {
-                        Text("Export saves a JSON file with all your friends, expenses, budgets, and activity. Import adds records from a previously exported file.")
+                        Text("Export saves a file with all your friends, expenses, budgets and activity. Import adds records from a file you exported before.")
                     }
                 }
                 .dbCardRow()
                 Section {
-                    Button("Delete All Expenses", role: .destructive) {
+                    Button(role: .destructive) {
                         showingDeleteExpensesConfirmation = true
+                    } label: {
+                        DestructiveLabel("Delete All Expenses", systemImage: "trash")
                     }
-                    Button("Reset App", role: .destructive) {
+                    Button(role: .destructive) {
                         showingResetAppConfirmation = true
-                    }
-                    if authService.isSignedIn {
-                        Button("Delete Account", role: .destructive) {
-                            showingDeleteAccount = true
-                        }
+                    } label: {
+                        DestructiveLabel("Reset App", systemImage: "arrow.counterclockwise")
                     }
                 } header: {
                     SectionLabel("Danger Zone")
                 } footer: {
                     if authService.isSignedIn {
-                        Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, budgets, expenses, and activity. Deleting your account also removes it and all its data from our servers.")
+                        Text("Delete All Expenses also deletes their activity. Reset App erases all friends, budgets, expenses and activity on this iPhone. To delete your account, open your profile.")
                     } else {
-                        Text("Deleting all expenses also deletes their activity. Resetting the app permanently deletes all friends, budgets, expenses, and activity.")
+                        Text("Delete All Expenses also deletes their activity. Reset App erases all friends, budgets, expenses and activity on this iPhone.")
                     }
                 }
                 .dbCardRow()
@@ -166,6 +173,7 @@ struct SettingsView: View {
                 title: "Reset the app?",
                 message: "This permanently deletes all friends, expenses, and activity. This action cannot be undone.",
                 confirmLabel: "Reset App",
+                confirmIcon: "arrow.counterclockwise",
                 successMessage: "App reset"
             ) {
                 await resetApp()
@@ -198,16 +206,16 @@ struct SettingsView: View {
             .sheet(isPresented: $showingSignIn) {
                 SignInRequiredView()
             }
-            .sheet(isPresented: $showingDeleteAccount) {
-                DeleteAccountView()
-            }
             .dbScreenBackground()
-            .sheet(isPresented: $showingUsername) {
-                UsernameSheet()
-            }
             .navigationTitle("Settings")
             .navigationDestination(for: SettingsRoute.self) { route in
                 switch route {
+                case .profile:
+                    ProfileView()
+                case .appIcon:
+                    AppIconView()
+                case .currency:
+                    CurrencyView()
                 case .notifications:
                     NotificationSettingsView()
                 case .applePayImport:
@@ -216,6 +224,12 @@ struct SettingsView: View {
             }
             .onChange(of: tabReselectCount) {
                 path.removeAll()
+            }
+            // Signing out from Profile returns to Settings.
+            .onChange(of: authService.isSignedIn) { _, isSignedIn in
+                if !isSignedIn {
+                    path.removeAll()
+                }
             }
         }
     }
@@ -270,9 +284,7 @@ struct SettingsView: View {
     /// activities, which have no friend).
     private func deleteAll<T: PersistentModel>(_ type: T.Type) {
         let objects = (try? modelContext.fetch(FetchDescriptor<T>())) ?? []
-        for object in objects {
-            DataStore.delete(object, from: modelContext)
-        }
+        DataStore.deleteAll(objects, from: modelContext)
     }
 }
 

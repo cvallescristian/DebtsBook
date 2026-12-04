@@ -24,7 +24,7 @@ struct BudgetsEditView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Total budget")
                         .font(.subheadline)
-                    Text("\(weeklyTotal.formatted(.currency(code: "NZD"))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: "NZD"))) a month")
+                    Text("\(weeklyTotal.formatted(.currency(code: AppCurrency.code))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month")
                         .font(.headline.weight(.heavy))
                         .dbNumberStyle()
                     Text("The sum of your budgets.")
@@ -32,7 +32,7 @@ struct BudgetsEditView: View {
                         .foregroundStyle(Color.dbMuted)
                 }
                 .padding(.vertical, 4)
-                .listRowBackground(Color.accentColor.opacity(0.12))
+                .listRowBackground(Color.dbAccent.opacity(0.12))
             }
 
             Section {
@@ -115,7 +115,7 @@ private struct BudgetEditRow: View {
             HStack(spacing: 6) {
                 if let limit {
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(limit, format: .currency(code: "NZD").precision(.fractionLength(0...2)))
+                        Text(limit, format: .currency(code: AppCurrency.code).precision(.fractionLength(0...2)))
                             .font(.dbAmount)
                             .dbNumberStyle()
                         Text("/\(rhythm.shortName)")
@@ -190,11 +190,11 @@ struct GroupLimitSheet: View {
                         Button {
                             editingStyle = true
                         } label: {
-                            GroupIcon(name: name.isEmpty ? group.name : name, iconName: iconName, color: GroupStyle.color(named: colorName) ?? .accentColor, size: 44)
+                            GroupIcon(name: name.isEmpty ? group.name : name, iconName: iconName, color: GroupStyle.color(named: colorName) ?? .dbAccent, size: 44)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "pencil.circle.fill")
                                         .font(.body)
-                                        .foregroundStyle(.white, Color.accentColor)
+                                        .foregroundStyle(.white, Color.dbAccent)
                                         .offset(x: 6, y: 6)
                                 }
                         }

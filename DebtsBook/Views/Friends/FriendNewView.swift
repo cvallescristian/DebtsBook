@@ -56,7 +56,7 @@ struct FriendNewView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(Color.accentColor)
+                    .tint(Color.dbAccent)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
