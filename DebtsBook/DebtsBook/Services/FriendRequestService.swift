@@ -64,6 +64,10 @@ private struct RequestIDParams: Encodable {
     let p_request_id: UUID
 }
 
+private struct ConnectionParams: Encodable {
+    let p_connection_id: UUID
+}
+
 private struct ReminderInsert: Encodable {
     let connection_id: UUID
     let amount: Decimal
@@ -202,7 +206,13 @@ final class FriendRequestService {
             lastError = nil
             return true
         } catch {
-            lastError = "You've already reminded \(friend.name) today. Try again tomorrow."
+            // Only say "already reminded" when that's really why; otherwise show what went wrong.
+            let recent: Bool? = try? await client.rpc("reminded_recently", params: ConnectionParams(p_connection_id: connectionID)).execute().value
+            if recent == true {
+                lastError = "You've already reminded \(friend.name) today. Try again tomorrow."
+            } else {
+                lastError = "Couldn't send the reminder. \(error.localizedDescription)"
+            }
             return false
         }
     }
