@@ -22,6 +22,8 @@ struct FriendDetailView: View {
     @State private var reminderResult: String?
     @State private var reminderTitle = "Reminder"
     @State private var requests = FriendRequestService.shared
+    @State private var showingSharedNew = false
+    private var sharedBudgets = SharedBudgetService.shared
     @Environment(\.expandFriendAvatar) private var expandFriendAvatar
     var authService = AuthService.shared
     @Environment(\.dismiss) private var dismiss
@@ -156,6 +158,10 @@ struct FriendDetailView: View {
                 .dbCardRow()
             }
 
+            if friend.linkedUserID != nil {
+                sharedBudgetsSection
+            }
+
             if friendsExpenses.isEmpty {
                 emptySections
             } else {
@@ -201,6 +207,10 @@ struct FriendDetailView: View {
             isDestructive: false
         ) {
             settleUp()
+        }
+        // On the page, not the section: a sheet inside a List row closes when the list redraws.
+        .sheet(isPresented: $showingSharedNew) {
+            SharedBudgetEditSheet(friend: friend)
         }
         .sheet(isPresented: $showingFriendEdit) {
             FriendEditView(friend: friend, onDelete: { dismiss() })
@@ -471,6 +481,27 @@ struct FriendDetailView: View {
             }
             .dbCardRow()
         }
+    }
+
+    private var sharedBudgetsSection: some View {
+        Section {
+            ForEach(sharedBudgets.budgets(for: friend)) { budget in
+                NavigationLink {
+                    SharedBudgetDetailView(budgetID: budget.id)
+                } label: {
+                    SharedBudgetRow(budget: budget, friend: friend, status: budget.status(in: expenses), showsFriendName: false)
+                }
+            }
+            Button {
+                showingSharedNew = true
+            } label: {
+                Label("Share a budget with \(friend.name)", systemImage: "person.2.fill")
+                    .font(.subheadline.weight(.semibold))
+            }
+        } header: {
+            SectionLabel("Shared budgets")
+        }
+        .dbCardRow()
     }
 
     @ViewBuilder

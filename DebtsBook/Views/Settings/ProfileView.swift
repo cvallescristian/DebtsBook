@@ -283,6 +283,7 @@ struct ProfileView: View {
         isSigningOut = true
         await authService.signOut()
         AccountOwnership.removeFriendData(in: modelContext)
+        SharedBudgetService.shared.clear()
         isSigningOut = false
     }
 

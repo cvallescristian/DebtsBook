@@ -55,6 +55,12 @@ Deno.test("messages per activity type", () => {
     body: "“Dinner”",
   });
   assertEquals(message(activity({ type: "paid" }), "Ana").title, "Ana marked an expense as paid");
+  assertEquals(message(activity({ type: "budgetCreated", expense_title: "Groceries", amount: 600 }), "Ana"), {
+    title: "Ana shared a budget with you",
+    body: "“Groceries” · $600.00 limit",
+  });
+  assertEquals(message(activity({ type: "budgetUpdated", expense_title: "Trip", amount: 0 }), "Ana").body, "“Trip” · No limit");
+  assertEquals(message(activity({ type: "budgetDeleted", expense_title: "Groceries" }), "Ana").title, "Ana deleted a shared budget");
   assertEquals(message(activity({ type: "settledUp", amount: 56.5 }), "Ana"), {
     title: "Ana settled up with you",
     body: "$56.50",

@@ -68,6 +68,7 @@ struct MainTabView: View {
         .task(id: AuthService.shared.syncUserID) {
             await friendRequests.refresh()
             await ProfileService.shared.refresh()
+            await SharedBudgetService.shared.refresh()
         }
         // A tap that cold-launches the app lands before this view exists, hence the initial run.
         .task(id: router.pendingRoute) {

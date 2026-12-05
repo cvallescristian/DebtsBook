@@ -12,6 +12,7 @@ enum ExpensesRoute: Hashable {
     case allExpenses(ExpenseFeedFilter)
     case insights
     case editBudgets
+    case sharedBudget(UUID)
 }
 
 /// The Expenses tab: money left in the chosen period, things to review, the way into every expense,
@@ -31,6 +32,9 @@ struct ExpensesView: View {
     @Query private var budgets: [Budget]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var pendingExpenses: [PendingExpense]
+    @Query private var friends: [Friend]
+    @State private var showingSharedNew = false
+    private var sharedBudgets = SharedBudgetService.shared
 
     private var overview: BudgetOverview {
         budgetOverview(expenses: expenses, budgets: budgets, groups: BudgetOrder.sorted(groups), period: range, offset: offset)
@@ -127,6 +131,10 @@ struct ExpensesView: View {
                         }
                     }
                 }
+
+                if AuthService.shared.isSignedIn && friends.contains(where: { $0.linkedUserID != nil }) {
+                    sharedSection
+                }
             }
             .dbScreenBackground()
             .listSectionSpacing(.compact)
@@ -154,6 +162,8 @@ struct ExpensesView: View {
                     InsightsView(range: range, offset: offset)
                 case .editBudgets:
                     BudgetsEditView()
+                case .sharedBudget(let id):
+                    SharedBudgetDetailView(budgetID: id)
                 }
             }
             .navigationDestination(isPresented: $showingActivity) {
@@ -168,6 +178,9 @@ struct ExpensesView: View {
                     offset = chosenRange.offset(of: date)
                 }
             }
+            .sheet(isPresented: $showingSharedNew) {
+                SharedBudgetEditSheet()
+            }
             .sheet(isPresented: $showingReview) {
                 ReviewSheet()
             }
@@ -177,6 +190,32 @@ struct ExpensesView: View {
             .sheet(isPresented: $showingSetup) {
                 BudgetSetupView()
             }
+        }
+    }
+
+    /// Budgets shared with connected friends. Separate from the total above: your share of those
+    /// expenses already counts in your own budgets.
+    private var sharedSection: some View {
+        Section {
+            ForEach(sharedBudgets.budgets) { budget in
+                if let friend = friends.first(where: { $0.connectionID == budget.connectionID && $0.linkedUserID != nil }) {
+                    NavigationLink(value: ExpensesRoute.sharedBudget(budget.id)) {
+                        SharedBudgetRow(budget: budget, friend: friend, status: budget.status(in: expenses))
+                    }
+                    .dbCardRow()
+                }
+            }
+            Button {
+                showingSharedNew = true
+            } label: {
+                Label("Share a budget with a friend", systemImage: "person.2.fill")
+                    .font(.body.weight(.semibold))
+            }
+            .dbCardRow()
+        } header: {
+            SectionLabel("Shared with friends")
+        } footer: {
+            Text("Plan spending together, like groceries or a trip. Shared budgets don't change your total above.")
         }
     }
 
