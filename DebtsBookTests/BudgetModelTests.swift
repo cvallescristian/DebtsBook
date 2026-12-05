@@ -586,3 +586,22 @@ struct OnboardingProgressTests {
         #expect(names == ["orange", "purple"])
     }
 }
+
+struct SecuritySettingsTests {
+    @Test func locksOnlyAfterTheChosenDelay() {
+        let left = Date(timeIntervalSince1970: 1_000)
+        #expect(AppLock.shouldLock(backgroundedAt: left, now: left.addingTimeInterval(1), delaySeconds: 0))
+        #expect(!AppLock.shouldLock(backgroundedAt: left, now: left.addingTimeInterval(59), delaySeconds: 60))
+        #expect(AppLock.shouldLock(backgroundedAt: left, now: left.addingTimeInterval(60), delaySeconds: 60))
+        #expect(!AppLock.shouldLock(backgroundedAt: nil, now: left, delaySeconds: 300))
+    }
+
+    @Test func notificationSummaryCountsSwitchesThatAreOn() throws {
+        let defaults = try #require(UserDefaults(suiteName: "NotificationSummaryTests"))
+        defaults.removePersistentDomain(forName: "NotificationSummaryTests")
+        #expect(NotificationSummary.text(enabled: false, defaults: defaults) == "Off")
+        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "On")
+        defaults.set(false, forKey: NotificationService.remindersKey)
+        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "5 of 6 on")
+    }
+}
