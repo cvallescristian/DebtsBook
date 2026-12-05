@@ -5,7 +5,10 @@ import Auth
 struct RootView: View {
 
     @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
-    @AppStorage("requireFaceID") private var requireFaceID: Bool = false
+    @AppStorage(AppLock.requireFaceIDKey) private var requireFaceID: Bool = false
+    @AppStorage(AppLock.delayKey) private var lockDelay = 0
+    @AppStorage(AppLock.hideInSwitcherKey) private var hideInSwitcher = true
+    @State private var backgroundedAt: Date?
     @State private var isUnlocked = false
     @State private var showingAccountSwitch = false
     @State private var showingOnboarding = false
@@ -43,10 +46,23 @@ struct RootView: View {
         .tint(Color.dbAccent)
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
-                isUnlocked = false
+                // With no delay, lock now so the app switcher never shows the unlocked app.
+                if lockDelay == 0 {
+                    isUnlocked = false
+                }
+                backgroundedAt = Date()
                 hasBeenInBackground = true
                 SyncCoordinator.scheduleBackgroundRefresh()
+            } else if newPhase == .inactive {
+                if hideInSwitcher && !TestModelContainer.isUITesting {
+                    PrivacyShield.shared.show()
+                }
             } else if newPhase == .active {
+                PrivacyShield.shared.hide()
+                if isUnlocked && AppLock.shouldLock(backgroundedAt: backgroundedAt, now: Date(), delaySeconds: lockDelay) && backgroundedAt != nil {
+                    isUnlocked = false
+                }
+                backgroundedAt = nil
                 Task { await SyncCoordinator.syncAll(into: modelContext) }
                 // UI tests open the sheet by backgrounding and reopening the app, so the test
                 // decides when it appears instead of a timer racing a slow simulator.

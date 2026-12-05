@@ -15,6 +15,10 @@ export interface DevicePreferences {
   notify_expense_changes: boolean;
   notify_paid: boolean;
   notify_settled_up: boolean;
+  // Migration 0024. Missing (a project without it yet) means on.
+  notify_friend_requests?: boolean;
+  notify_reminders?: boolean;
+  notify_budgets?: boolean;
 }
 
 export const STALE_AFTER_MS = 10 * 60 * 1000;
@@ -54,6 +58,14 @@ export function wantsNotification(device: DevicePreferences, type: string): bool
       return device.notify_paid;
     case "settledUp":
       return device.notify_settled_up;
+    case "budgetCreated":
+    case "budgetUpdated":
+    case "budgetDeleted":
+      return device.notify_budgets ?? true;
+    case "reminder":
+      return device.notify_reminders ?? true;
+    case "friendRequest":
+      return device.notify_friend_requests ?? true;
     default:
       return true;
   }
