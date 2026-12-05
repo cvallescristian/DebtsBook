@@ -314,7 +314,8 @@ struct BudgetSummaryCard: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(.white, in: Capsule())
+                    // A rounded rectangle, not a capsule: at large text sizes the label wraps.
+                    .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .foregroundStyle(Color.dbBrand)
                     .padding(.top, 4)
             }

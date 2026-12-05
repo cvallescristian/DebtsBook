@@ -658,6 +658,7 @@ private struct FriendActivityView: View {
 /// A rounded-square checkbox for picking several rows (a circle would read as a radio button).
 private struct SelectionBox: View {
     let isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         RoundedRectangle(cornerRadius: DBMetrics.smallRadius, style: .continuous)
@@ -669,11 +670,11 @@ private struct SelectionBox: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .heavy))
                         .foregroundStyle(.white)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                 }
             }
-            .scaleEffect(isOn ? 1 : 0.94)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isOn)
+            .scaleEffect(isOn || reduceMotion ? 1 : 0.94)
+            .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.25, dampingFraction: 0.6), value: isOn)
             .accessibilityHidden(true)
     }
 }

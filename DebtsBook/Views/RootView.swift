@@ -79,6 +79,11 @@ struct RootView: View {
 
     /// First launch only, never under tests. Installs that already have data count as set up.
     private func presentOnboardingIfNeeded() {
+        // UI tests opt in with -showOnboarding; otherwise tests never see it.
+        if TestModelContainer.isUITesting && ProcessInfo.processInfo.arguments.contains("-showOnboarding") {
+            showingOnboarding = true
+            return
+        }
         guard !TestModelContainer.isRunningTests, !TestModelContainer.isUITesting else { return }
         let show = OnboardingProgress.shouldShowOnLaunch(
             completed: onboardingCompleted,

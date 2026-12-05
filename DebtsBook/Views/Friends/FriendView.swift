@@ -78,6 +78,7 @@ struct FriendView: View {
                     } label: {
                         Image(systemName: "person.badge.plus")
                     }
+                    .accessibilityLabel("Add Friend")
                 }
                 }
             }

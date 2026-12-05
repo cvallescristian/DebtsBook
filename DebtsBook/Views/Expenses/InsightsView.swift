@@ -27,7 +27,20 @@ struct InsightsView: View {
         let attention = insights.filter { $0.kind == .attention }
         let good = insights.filter { $0.kind == .good }
 
+        let hasData = current.totalSpent > 0 || history.contains { $0.totalSpent > 0 }
+
         List {
+            if !hasData && insights.isEmpty {
+                Section {
+                    ContentUnavailableView(
+                        "Not enough data yet",
+                        systemImage: "chart.bar.xaxis",
+                        description: Text("Add a few expenses and set limits on your budgets. Insights appear here as your spending builds up.")
+                    )
+                }
+                .dbCardRow()
+            }
+
             if let forecast = budgetForecast(current) {
                 Section {
                     ForecastCard(overview: current, forecast: forecast)
