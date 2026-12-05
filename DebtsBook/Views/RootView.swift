@@ -8,6 +8,8 @@ struct RootView: View {
     @AppStorage("requireFaceID") private var requireFaceID: Bool = false
     @State private var isUnlocked = false
     @State private var showingAccountSwitch = false
+    @State private var showingOnboarding = false
+    @AppStorage(OnboardingProgress.completedKey) private var onboardingCompleted = false
     @State private var hasBeenInBackground = false
     @State private var authService = AuthService.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -28,6 +30,14 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.6), value: authService.isRestoringSession)
+        .onChange(of: authService.isRestoringSession) { _, restoring in
+            if !restoring {
+                presentOnboardingIfNeeded()
+            }
+        }
+        .fullScreenCover(isPresented: $showingOnboarding) {
+            OnboardingView()
+        }
         .preferredColorScheme(appearanceMode.colorScheme)
         // The asset-catalog accent alone didn't reach prominent buttons in sheets; set it explicitly.
         .tint(Color.dbAccent)
@@ -46,6 +56,9 @@ struct RootView: View {
             }
         }
         .onAppear {
+            if !authService.isRestoringSession {
+                presentOnboardingIfNeeded()
+            }
             SyncStatus.shared.startMonitoring {
                 Task { await SyncCoordinator.syncAll(into: modelContext) }
             }
@@ -61,6 +74,21 @@ struct RootView: View {
                 confirmOwnership()
             }
                 .interactiveDismissDisabled()
+        }
+    }
+
+    /// First launch only, never under tests. Installs that already have data count as set up.
+    private func presentOnboardingIfNeeded() {
+        guard !TestModelContainer.isRunningTests, !TestModelContainer.isUITesting else { return }
+        let show = OnboardingProgress.shouldShowOnLaunch(
+            completed: onboardingCompleted,
+            signedIn: authService.isSignedIn,
+            hasLocalData: AccountOwnership.hasLocalData(in: modelContext)
+        )
+        if show {
+            showingOnboarding = true
+        } else {
+            onboardingCompleted = true
         }
     }
 

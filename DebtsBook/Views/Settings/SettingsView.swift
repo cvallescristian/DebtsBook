@@ -30,7 +30,92 @@ struct SettingsView: View {
     @State private var importResultMessage: String?
     @State private var showingImportResult = false
     @State private var showingSignIn = false
+    @State private var showingOnboarding = false
+    /// After Reset App the setup runs as on a fresh install (no Close button).
+    @State private var onboardingIsFresh = false
+    @State private var didResetApp = false
+    @AppStorage(OnboardingProgress.completedKey) private var onboardingCompleted = false
+    @AppStorage(OnboardingProgress.cardHiddenKey) private var setupCardHidden = false
+    @Query private var groups: [ExpenseGroup]
+    @Query private var friends: [Friend]
     @Bindable private var personalization = Personalization.shared
+
+    private var setupProgress: (done: Int, total: Int) {
+        OnboardingProgress.count(
+            completed: onboardingCompleted,
+            signedIn: authService.isSignedIn,
+            hasBudgets: !groups.isEmpty,
+            hasLinkedFriend: friends.contains { $0.connectionID != nil }
+        )
+    }
+
+    private var nextSetupStep: String {
+        if !onboardingCompleted {
+            return "Next: your profile."
+        }
+        if groups.isEmpty {
+            return "Next: set up your budgets."
+        }
+        return "Next: add friends and share a budget."
+    }
+
+    private var gettingStartedSection: some View {
+        let progress = setupProgress
+        return Section {
+            if progress.done < progress.total && !setupCardHidden {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Finish setting up")
+                                .font(.subheadline)
+                                .foregroundStyle(Color.dbMuted)
+                            Text("\(progress.done) of \(progress.total) steps done")
+                                .font(.title3.weight(.heavy))
+                        }
+                        Spacer()
+                        Button("Hide", systemImage: "xmark") {
+                            setupCardHidden = true
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel("Hide setup card")
+                    }
+                    ProgressView(value: Double(progress.done), total: Double(progress.total))
+                        .tint(.dbAccent)
+                    Text(nextSetupStep)
+                        .font(.footnote)
+                        .foregroundStyle(Color.dbMuted)
+                    Button {
+                        onboardingIsFresh = false
+                        showingOnboarding = true
+                    } label: {
+                        Label("Continue Setup", systemImage: "arrow.right")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(.vertical, 6)
+            }
+            Button {
+                onboardingIsFresh = false
+                showingOnboarding = true
+            } label: {
+                LabeledContent {
+                    Text("\(progress.done) of \(progress.total)")
+                } label: {
+                    Label("Setup guide", systemImage: "checklist")
+                }
+            }
+            .tint(.primary)
+            .accessibilityIdentifier("setupGuideLink")
+        } header: {
+            SectionLabel("Getting Started")
+        } footer: {
+            Text("Go through the welcome steps again: profile, budgets and friends. Nothing you already set up is lost.")
+        }
+        .dbCardRow()
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -46,6 +131,7 @@ struct SettingsView: View {
                     }
                 }
                 .dbCardRow()
+                gettingStartedSection
                 Section {
                     Picker("Appearance", selection: $appearanceMode) {
                         ForEach(AppearanceMode.allCases) { mode in
@@ -174,11 +260,19 @@ struct SettingsView: View {
                 message: "This permanently deletes all friends, expenses, and activity. This action cannot be undone.",
                 confirmLabel: "Reset App",
                 confirmIcon: "arrow.counterclockwise",
-                successMessage: "App reset"
-            ) {
-                await resetApp()
-                return true
-            }
+                successMessage: "App reset",
+                onConfirm: {
+                    await resetApp()
+                    return true
+                },
+                onDismiss: {
+                    // Reset means starting from zero, so the welcome setup opens again.
+                    guard didResetApp else { return }
+                    didResetApp = false
+                    onboardingIsFresh = true
+                    showingOnboarding = true
+                }
+            )
             .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
                 switch result {
                 case .success(let url):
@@ -205,6 +299,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showingSignIn) {
                 SignInRequiredView()
+            }
+            .fullScreenCover(isPresented: $showingOnboarding) {
+                OnboardingView(isRerun: !onboardingIsFresh)
             }
             .dbScreenBackground()
             .navigationTitle("Settings")
@@ -260,6 +357,9 @@ struct SettingsView: View {
         deleteAll(Budget.self)
         deleteAll(PendingExpense.self)
         AccountOwnership.owner = nil
+        onboardingCompleted = false
+        setupCardHidden = false
+        didResetApp = true
     }
 
     /// Best-effort remote cleanup for expenses/activities of connected friends, without
