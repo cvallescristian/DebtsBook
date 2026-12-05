@@ -565,3 +565,24 @@ struct SharedBudgetTests {
         #expect(NotificationRoute(userInfo: ["type": "budgetCreated"]) == .activity)
     }
 }
+
+struct OnboardingProgressTests {
+    @Test func showsOnlyOnAFreshInstall() {
+        #expect(OnboardingProgress.shouldShowOnLaunch(completed: false, signedIn: false, hasLocalData: false))
+        #expect(!OnboardingProgress.shouldShowOnLaunch(completed: true, signedIn: false, hasLocalData: false))
+        #expect(!OnboardingProgress.shouldShowOnLaunch(completed: false, signedIn: true, hasLocalData: false))
+        #expect(!OnboardingProgress.shouldShowOnLaunch(completed: false, signedIn: false, hasLocalData: true))
+    }
+
+    @Test func offlineHasTwoStepsAndSignedInThree() {
+        let offline = OnboardingProgress.count(completed: true, signedIn: false, hasBudgets: true, hasLinkedFriend: false)
+        #expect(offline.done == 2 && offline.total == 2)
+        let online = OnboardingProgress.count(completed: true, signedIn: true, hasBudgets: false, hasLinkedFriend: true)
+        #expect(online.done == 2 && online.total == 3)
+    }
+
+    @Test func newBudgetsTakeUnusedColoursFirst() {
+        let names = OnboardingProgress.colorNames(forNew: 2, used: ["blue", nil, "green"], existingCount: 3)
+        #expect(names == ["orange", "purple"])
+    }
+}
