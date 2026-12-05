@@ -24,6 +24,12 @@ struct FriendDetailView: View {
     @State private var requests = FriendRequestService.shared
     @State private var showingSharedNew = false
     private var sharedBudgets = SharedBudgetService.shared
+
+    // Written out: the private property above makes the synthesized init private, which older
+    // Xcode versions (CI) don't let #Preview use.
+    init(friend: Friend) {
+        self.friend = friend
+    }
     @Environment(\.expandFriendAvatar) private var expandFriendAvatar
     var authService = AuthService.shared
     @Environment(\.dismiss) private var dismiss
