@@ -18,10 +18,11 @@ struct ExpenseNewView: View {
     /// Pending payments arrive with a title and amount, so they skip suggestions and start on the budget.
     private var learnsFromHistory: Bool { pending == nil }
 
-    init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false, group: ExpenseGroup? = nil) {
+    init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false, group: ExpenseGroup? = nil, sharedBudget: SharedBudget? = nil) {
         self.pending = pending
         let draft = ExpenseDraft()
         draft.groupID = group?.persistentModelID
+        draft.sharedBudgetID = sharedBudget?.id
         draft.friendID = friend?.persistentModelID
         // Signed out, expenses are only "Just me": friends need an account.
         draft.isPersonal = !AuthService.shared.isSignedIn || (friend == nil && !startsWithFriend)
@@ -94,6 +95,7 @@ struct ExpenseNewView: View {
         let group = groups.first { $0.persistentModelID == draft.groupID }
         let expense = Expense(title: draft.trimmedTitle, amount: amount, friend: friend, group: group, paidByMe: draft.paidByMe, splitType: draft.splitType, date: draft.date, comment: draft.trimmedComment)
         expense.customOwedAmount = expense.splitType == .custom ? draft.customOwed : nil
+        expense.sharedBudgetID = draft.sharedBudgetToSave(for: friend)
         if expense.friend?.linkedUserID != nil {
             expense.groupDecided = true
             expense.groupNeedsSync = true

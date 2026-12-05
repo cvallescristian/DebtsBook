@@ -86,6 +86,17 @@ struct ExpenseForm: View {
                 }
             }
 
+            if let selectedFriend, !draft.isPersonal, !SharedBudgetService.shared.budgets(for: selectedFriend).isEmpty {
+                SectionLabel("Shared budget")
+                    .padding(.top, 18)
+                    .padding(.bottom, 8)
+                sharedBudgetChips(for: selectedFriend)
+                Text("Its full amount counts in the budget you share with \(selectedFriend.name).")
+                    .font(.footnote)
+                    .foregroundStyle(Color.dbMuted)
+                    .padding(.top, 6)
+            }
+
             dateAndNote
                 .padding(.top, 18)
 
@@ -296,6 +307,35 @@ struct ExpenseForm: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
+            }
+        }
+    }
+
+    private func sharedBudgetChips(for friend: Friend) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(SharedBudgetService.shared.budgets(for: friend)) { budget in
+                    let isOn = draft.sharedBudgetID == budget.id
+                    Button {
+                        draft.sharedBudgetID = isOn ? nil : budget.id
+                    } label: {
+                        Label(budget.name, systemImage: budget.displayIconName)
+                            .font(.subheadline.weight(.semibold))
+                            .labelStyle(.titleAndIcon)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
+                            .foregroundStyle(isOn ? Color.white : Color.dbInk)
+                            .background(isOn ? Color.dbAccent : Color.dbSurface, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isOn ? [.isSelected] : [])
+                }
+            }
+        }
+        // A budget only belongs to the friend it's shared with.
+        .onChange(of: draft.friendID) {
+            if let id = draft.sharedBudgetID, !SharedBudgetService.shared.budgets(for: friend).contains(where: { $0.id == id }) {
+                draft.sharedBudgetID = nil
             }
         }
     }

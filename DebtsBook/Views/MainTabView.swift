@@ -68,12 +68,15 @@ struct MainTabView: View {
         .task(id: AuthService.shared.syncUserID) {
             await friendRequests.refresh()
             await ProfileService.shared.refresh()
+            await SharedBudgetService.shared.refresh()
         }
         // A tap that cold-launches the app lands before this view exists, hence the initial run.
         .task(id: router.pendingRoute) {
             guard let route = router.pendingRoute else { return }
             router.pendingRoute = nil
-            await open(route)
+            // Clearing the route restarts this task and cancels it, which would cancel open()'s
+            // network calls too, so it runs on its own.
+            Task { await open(route) }
         }
     }
 

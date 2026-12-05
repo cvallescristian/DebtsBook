@@ -96,23 +96,39 @@ final class FriendRequestService {
         friend.connectionID.flatMap { outgoing[$0] }
     }
 
-    func refresh() async {
+    /// Returns false when the incoming requests couldn't be loaded.
+    @discardableResult
+    func refresh() async -> Bool {
         guard AuthService.shared.syncUserID != nil else {
             incoming = []
             outgoing = [:]
-            return
+            return true
         }
+        let client = client
+        var loaded = false
         // Each list loads on its own, so one failure doesn't hide the other (or the Cancel button).
-        if let received: [IncomingFriendRequest] = try? await client.rpc("my_friend_requests").execute().value {
+        if let received: [IncomingFriendRequest] = try? await Self.retryingOnce({ try await client.rpc("my_friend_requests").execute().value }) {
             incoming = received
+            loaded = true
         }
         // Through a function: the table itself isn't readable (it would reveal accounts).
-        if let sent: [OutgoingFriendRequest] = try? await client.rpc("my_sent_friend_requests").execute().value {
+        if let sent: [OutgoingFriendRequest] = try? await Self.retryingOnce({ try await client.rpc("my_sent_friend_requests").execute().value }) {
             outgoing = Dictionary(sent.map { ($0.connection_id, $0) }, uniquingKeysWith: { first, _ in first })
         }
-        if let profiles: [ProfileSettings] = try? await client.rpc("my_profile").execute().value, let profile = profiles.first {
+        if let profiles: [ProfileSettings] = try? await Self.retryingOnce({ try await client.rpc("my_profile").execute().value }), let profile = profiles.first {
             username = profile.username
             discoverable = profile.discoverable
+        }
+        return loaded
+    }
+
+    /// After the app sits in the background, the first request can go out on a connection that has
+    /// already died ("network connection lost"). One retry opens a fresh one.
+    private static func retryingOnce<T>(_ operation: () async throws -> T) async throws -> T {
+        do {
+            return try await operation()
+        } catch let error as URLError where [.networkConnectionLost, .timedOut].contains(error.code) {
+            return try await operation()
         }
     }
 

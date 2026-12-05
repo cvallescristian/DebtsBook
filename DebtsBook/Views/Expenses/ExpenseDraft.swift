@@ -16,6 +16,8 @@ final class ExpenseDraft {
     var comment = ""
     /// For a custom split: what the person who didn't pay owes, as typed.
     var customOwedText = ""
+    /// A budget shared with the picked friend (SharedBudget.id), if any.
+    var sharedBudgetID: UUID?
     /// The suggestion the fields were filled from, for the "Filled from your usual …" hint.
     var filledFrom: String?
 
@@ -32,6 +34,13 @@ final class ExpenseDraft {
         splitType = expense.splitType
         customOwedText = expense.customOwedAmount.map(Self.text(for:)) ?? ""
         comment = expense.comment ?? ""
+        sharedBudgetID = expense.sharedBudgetID
+    }
+
+    /// The shared budget to save: only for a connected friend, and only one shared with them.
+    func sharedBudgetToSave(for friend: Friend?) -> UUID? {
+        guard !isPersonal, let friend, let sharedBudgetID else { return nil }
+        return SharedBudgetService.shared.budgets(for: friend).contains { $0.id == sharedBudgetID } ? sharedBudgetID : nil
     }
 
     var amount: Decimal? {

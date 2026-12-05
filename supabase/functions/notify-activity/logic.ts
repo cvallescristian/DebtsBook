@@ -59,6 +59,12 @@ export function wantsNotification(device: DevicePreferences, type: string): bool
   }
 }
 
+// Shared budgets without a limit are logged with amount 0.
+function budgetLimit(amount: number | null): string {
+  const value = Number(amount);
+  return value > 0 ? `$${value.toFixed(2)} limit` : "No limit";
+}
+
 export function message(activity: ActivityRecord, friendName: string): { title: string; body: string } {
   const title = `“${activity.expense_title}”`;
   const amount = `$${Number(activity.amount).toFixed(2)}`;
@@ -73,6 +79,12 @@ export function message(activity: ActivityRecord, friendName: string): { title: 
       return { title: `${friendName} marked an expense as paid`, body: `${title} · ${amount}` };
     case "settledUp":
       return { title: `${friendName} settled up with you`, body: amount };
+    case "budgetCreated":
+      return { title: `${friendName} shared a budget with you`, body: `${title} · ${budgetLimit(activity.amount)}` };
+    case "budgetUpdated":
+      return { title: `${friendName} changed a shared budget`, body: `${title} · ${budgetLimit(activity.amount)}` };
+    case "budgetDeleted":
+      return { title: `${friendName} deleted a shared budget`, body: title };
     default:
       return { title: `${friendName} changed a shared expense`, body: title };
   }

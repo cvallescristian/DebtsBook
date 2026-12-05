@@ -213,6 +213,7 @@ struct FriendRequestsSheet: View {
     @State private var working: UUID?
     @State private var confirming: IncomingFriendRequest?
     @State private var isLoading = true
+    @State private var loadFailed = false
 
     /// Friends you could link a request to: not connected to anyone yet.
     private var unconnected: [Friend] {
@@ -292,20 +293,28 @@ struct FriendRequestsSheet: View {
                 if service.incoming.isEmpty {
                     if isLoading {
                         ProgressView("Loading requests…")
+                    } else if loadFailed {
+                        ContentUnavailableView {
+                            Label("Couldn't load requests", systemImage: "wifi.exclamationmark")
+                        } description: {
+                            Text("Check your connection and try again.")
+                        } actions: {
+                            Button("Try Again", systemImage: "arrow.clockwise") {
+                                Task { await load() }
+                            }
+                            .dbSecondaryButton()
+                        }
                     } else {
                         ContentUnavailableView("No requests", systemImage: "person.2", description: Text("Friend requests you receive show up here."))
                     }
                 }
             }
             .refreshable {
-                await service.refresh()
+                await load()
             }
             // Always fetch on open: a tapped notification can arrive before the app has loaded it.
             .task(id: AuthService.shared.syncUserID) {
-                await service.refresh()
-                if AuthService.shared.syncUserID != nil {
-                    isLoading = false
-                }
+                await load()
             }
             .confirmationDialog(
                 "Share your history?",
@@ -329,6 +338,14 @@ struct FriendRequestsSheet: View {
                     }
                 }
             }
+        }
+    }
+
+    private func load() async {
+        let loaded = await service.refresh()
+        if AuthService.shared.syncUserID != nil {
+            loadFailed = !loaded
+            isLoading = false
         }
     }
 

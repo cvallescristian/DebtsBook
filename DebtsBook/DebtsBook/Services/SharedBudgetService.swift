@@ -1,0 +1,193 @@
+import Foundation
+import Observation
+import Supabase
+
+private struct RemoteSharedBudget: Codable {
+    let id: UUID
+    let connection_id: UUID
+    let name: String
+    let limit_amount: Decimal?
+    let period: String
+    let icon_name: String?
+    let color_name: String?
+}
+
+private struct SharedBudgetInsert: Encodable {
+    let connection_id: UUID
+    let name: String
+    let limit_amount: Decimal?
+    let period: String
+    let icon_name: String?
+    let color_name: String?
+}
+
+private struct SharedBudgetUpdate: Encodable {
+    let name: String
+    let limit_amount: Decimal?
+    let period: String
+    let icon_name: String?
+    let color_name: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case name, limit_amount, period, icon_name, color_name
+    }
+
+    // Written out so removing the limit sends null (the synthesized version would leave it out
+    // and the server would keep the old limit).
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(limit_amount, forKey: .limit_amount)
+        try container.encode(period, forKey: .period)
+        try container.encode(icon_name, forKey: .icon_name)
+        try container.encode(color_name, forKey: .color_name)
+    }
+}
+
+/// Shared budgets with connected friends (migration 0023). Server-first: changes go straight to
+/// `shared_budgets` (RLS lets only the two members of the connection in), and the last list is
+/// cached on the device so it shows offline. The server logs each change in `activities`.
+@MainActor
+@Observable
+final class SharedBudgetService {
+    static let shared = SharedBudgetService()
+
+    private let client = SupabaseManager.shared.client
+    private(set) var budgets: [SharedBudget] = []
+    var lastError: String?
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        budgets = Self.loadCache(from: defaults, owner: AuthService.shared.syncUserID)
+    }
+
+    func budgets(for friend: Friend) -> [SharedBudget] {
+        guard friend.linkedUserID != nil, let connectionID = friend.connectionID else { return [] }
+        return budgets.filter { $0.connectionID == connectionID }
+    }
+
+    func budget(id: UUID?) -> SharedBudget? {
+        guard let id else { return nil }
+        return budgets.first { $0.id == id }
+    }
+
+    func refresh() async {
+        guard let owner = AuthService.shared.syncUserID else {
+            budgets = []
+            return
+        }
+        do {
+            let rows: [RemoteSharedBudget] = try await client.from("shared_budgets")
+                .select(Self.columns)
+                .order("name")
+                .execute()
+                .value
+            budgets = rows.map(Self.budget(from:))
+            Self.saveCache(budgets, to: defaults, owner: owner)
+            lastError = nil
+        } catch {
+            // Keep the cached list: offline, or a project without 0023 yet.
+            lastError = Self.message(for: error)
+        }
+    }
+
+    /// Creates a budget shared with `friend`. Returns nil with `lastError` set when it fails.
+    func create(name: String, limit: Decimal?, period: BudgetPeriod, iconName: String?, colorName: String?, with friend: Friend) async -> SharedBudget? {
+        guard friend.linkedUserID != nil, let connectionID = friend.connectionID else {
+            lastError = "Connect with \(friend.name) first"
+            return nil
+        }
+        do {
+            let row: RemoteSharedBudget = try await client.from("shared_budgets")
+                .insert(SharedBudgetInsert(connection_id: connectionID, name: name.trimmingCharacters(in: .whitespaces), limit_amount: limit, period: SharedBudget.serverPeriod(period), icon_name: iconName, color_name: colorName))
+                .select(Self.columns)
+                .single()
+                .execute()
+                .value
+            let budget = Self.budget(from: row)
+            budgets.append(budget)
+            budgets.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            saveCache()
+            lastError = nil
+            return budget
+        } catch {
+            lastError = Self.message(for: error)
+            return nil
+        }
+    }
+
+    func update(_ budget: SharedBudget, name: String, limit: Decimal?, period: BudgetPeriod, iconName: String?, colorName: String?) async -> Bool {
+        do {
+            try await client.from("shared_budgets")
+                .update(SharedBudgetUpdate(name: name.trimmingCharacters(in: .whitespaces), limit_amount: limit, period: SharedBudget.serverPeriod(period), icon_name: iconName, color_name: colorName))
+                .eq("id", value: budget.id)
+                .execute()
+            if let index = budgets.firstIndex(where: { $0.id == budget.id }) {
+                budgets[index].name = name.trimmingCharacters(in: .whitespaces)
+                budgets[index].limit = limit
+                budgets[index].period = period
+                budgets[index].iconName = iconName
+                budgets[index].colorName = colorName
+            }
+            saveCache()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.message(for: error)
+            return false
+        }
+    }
+
+    /// Deletes the budget for both people. Its expenses stay; the server clears their tag.
+    func delete(_ budget: SharedBudget) async -> Bool {
+        do {
+            try await client.from("shared_budgets").delete().eq("id", value: budget.id).execute()
+            budgets.removeAll { $0.id == budget.id }
+            saveCache()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.message(for: error)
+            return false
+        }
+    }
+
+    /// Signing out: forget the list on this device.
+    func clear() {
+        budgets = []
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.cachePrefix) {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    // MARK: Cache
+
+    private static let cachePrefix = "sharedBudgets."
+    private static let columns = "id, connection_id, name, limit_amount, period, icon_name, color_name"
+
+    private func saveCache() {
+        guard let owner = AuthService.shared.syncUserID else { return }
+        Self.saveCache(budgets, to: defaults, owner: owner)
+    }
+
+    private static func saveCache(_ budgets: [SharedBudget], to defaults: UserDefaults, owner: UUID) {
+        defaults.set(try? JSONEncoder().encode(budgets), forKey: cachePrefix + owner.uuidString)
+    }
+
+    private static func loadCache(from defaults: UserDefaults, owner: UUID?) -> [SharedBudget] {
+        guard let owner, let data = defaults.data(forKey: cachePrefix + owner.uuidString) else { return [] }
+        return (try? JSONDecoder().decode([SharedBudget].self, from: data)) ?? []
+    }
+
+    private static func budget(from row: RemoteSharedBudget) -> SharedBudget {
+        SharedBudget(id: row.id, connectionID: row.connection_id, name: row.name, limit: row.limit_amount, period: SharedBudget.period(fromServer: row.period), iconName: row.icon_name, colorName: row.color_name)
+    }
+
+    private static func message(for error: Error) -> String {
+        if error is URLError {
+            return "You're offline. Try again when you're connected."
+        }
+        return "Couldn't save the shared budget. \(error.localizedDescription)"
+    }
+}

@@ -29,6 +29,8 @@ class Expense {
     /// For `.custom` splits: what the person who didn't pay owes the one who did. Nil otherwise.
     var customOwedAmount: Decimal?
     var comment: String?
+    /// The shared budget (SharedBudget.id) this expense counts in. Only for expenses with a connected friend.
+    var sharedBudgetID: UUID?
 
     init(title: String, amount: Decimal, friend: Friend? = nil, group: ExpenseGroup? = nil, paidByMe: Bool = true, splitType: SplitType = .equally, date: Date = Date(), comment: String? = nil) {
         self.title = title

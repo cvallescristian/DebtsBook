@@ -53,6 +53,7 @@ enum SyncCoordinator {
             await ExpenseSyncService.shared.pullExpenses(into: context, for: friend)
             await ActivitySyncService.shared.pullActivities(into: context, for: friend)
         }
+        await SharedBudgetService.shared.refresh()
         do {
             try await ownerSync.pull()
         } catch {
