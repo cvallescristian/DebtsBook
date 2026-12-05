@@ -474,3 +474,94 @@ struct FriendRequestRoutingTests {
         #expect(NotificationRoute(userInfo: ["type": "reminder"]) == .friends)
     }
 }
+
+@MainActor
+struct SharedBudgetTests {
+    private let calendar = Calendar.current
+
+    private func budget(limit: Decimal? = 600, period: BudgetPeriod = .month) -> SharedBudget {
+        SharedBudget(id: UUID(), connectionID: UUID(), name: "Groceries", limit: limit, period: period)
+    }
+
+    private func expense(_ amount: Decimal, in budget: SharedBudget?, paidByMe: Bool, daysAgo: Int = 0, now: Date) -> Expense {
+        let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
+        let expense = Expense(title: "Shop", amount: amount, friend: Friend(name: "Sam"), paidByMe: paidByMe, date: date)
+        expense.sharedBudgetID = budget?.id
+        return expense
+    }
+
+    @Test func fullAmountsCountSplitByWhoPaid() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15))!
+        let groceries = budget()
+        let expenses = [
+            expense(84.2, in: groceries, paidByMe: true, now: now),
+            expense(61.9, in: groceries, paidByMe: false, now: now),
+            expense(30, in: nil, paidByMe: true, now: now),
+            expense(50, in: budget(), paidByMe: true, now: now),
+        ]
+
+        let status = groceries.status(in: expenses, containing: now)
+
+        #expect(status.spent == Decimal(string: "146.1"))
+        #expect(status.paidByMe == Decimal(string: "84.2"))
+        #expect(status.paidByFriend == Decimal(string: "61.9"))
+        #expect(status.left == Decimal(string: "453.9"))
+        #expect(!status.isOver)
+    }
+
+    @Test func withoutALimitItOnlyTracksSpending() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15))!
+        let trip = budget(limit: nil)
+        let status = trip.status(in: [
+            expense(30, in: trip, paidByMe: true, now: now),
+            expense(90, in: trip, paidByMe: false, now: now),
+        ], containing: now)
+
+        #expect(status.spent == 120)
+        #expect(status.left == nil)
+        #expect(!status.isOver)
+        #expect(status.myFraction == 0.25)
+        #expect(status.friendFraction == 0.75)
+    }
+
+    @Test func onlyThisPeriodCounts() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3))!
+        let groceries = budget(limit: 100)
+        let expenses = [
+            expense(40, in: groceries, paidByMe: true, now: now),
+            expense(500, in: groceries, paidByMe: true, daysAgo: 10, now: now),
+        ]
+
+        let status = groceries.status(in: expenses, containing: now)
+
+        #expect(status.spent == 40)
+        #expect(groceries.expenses(in: expenses, containing: now).count == 1)
+    }
+
+    @Test func overspendingIsCappedOnTheBar() {
+        let now = Date()
+        let groceries = budget(limit: 100)
+        let status = groceries.status(in: [
+            expense(80, in: groceries, paidByMe: true, now: now),
+            expense(70, in: groceries, paidByMe: false, now: now),
+        ], containing: now)
+
+        #expect(status.isOver)
+        #expect(status.myFraction == 0.8)
+        #expect(abs(status.friendFraction - 0.2) < 0.0001)
+    }
+
+    @Test func periodsMatchTheServer() {
+        #expect(SharedBudget.serverPeriod(.week) == "week")
+        #expect(SharedBudget.period(fromServer: "year") == .year)
+        #expect(SharedBudget.period(fromServer: "unknown") == .month)
+    }
+
+    @Test func budgetActivityReadsForBothSides() {
+        let mine = Activity(type: .budgetCreated, expenseTitle: "Groceries", friendName: "Sam", amount: 600, paidByMe: true)
+        #expect(mine.title == "You shared the budget \u{201C}Groceries\u{201D} with Sam.")
+        let theirs = Activity(type: .budgetUpdated, expenseTitle: "Groceries", friendName: "Sam", amount: 650, paidByMe: true, performedByMe: false)
+        #expect(theirs.title == "Sam changed the shared budget \u{201C}Groceries\u{201D}.")
+        #expect(NotificationRoute(userInfo: ["type": "budgetCreated"]) == .activity)
+    }
+}
