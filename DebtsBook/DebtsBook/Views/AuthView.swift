@@ -13,101 +13,150 @@ struct AuthView: View {
     private var authService = AuthService.shared
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "person.crop.circle.badge.checkmark")
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                IconTile(systemName: "icloud.fill")
 
-            Text("Sign in to DebtsBook")
-                .font(.title2.bold())
-
-            if linkSent {
-                Text("Check \(email) for a 8-digit code (or a sign-in link).")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-
-                TextField("8-digit code", text: $code)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.center)
-                    .font(.title3.weight(.medium))
-                    .authFieldStyle()
-
-                if let callbackError = authService.lastError {
-                    Text(callbackError)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Back up and share")
+                        .font(.largeTitle.weight(.heavy))
+                    Text("Sign in to keep your data safe, use it on any iPhone and split expenses with friends.")
+                        .foregroundStyle(Color.dbMuted)
                 }
 
-                Button {
-                    verifyCode()
-                } label: {
-                    if isVerifyingCode {
-                        ProgressView()
-                    } else {
-                        Text("Verify Code")
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    benefit("Automatic backup")
+                    benefit("Friends, shared expenses and budgets")
+                    benefit("Your email is never shown to anyone")
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(code.isEmpty || isVerifyingCode)
+                .padding(DBMetrics.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
 
-                Button("Use a different email") {
-                    linkSent = false
-                    code = ""
+                if linkSent {
+                    codeEntry
+                } else {
+                    signInOptions
                 }
-                .buttonStyle(.bordered)
-            } else {
-                SignInWithAppleButton(.signIn) { request in
-                    authService.prepareAppleRequest(request)
-                } onCompletion: { result in
-                    Task {
-                        await authService.completeAppleSignIn(result)
-                        errorMessage = authService.lastError
-                    }
-                }
-                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                .frame(height: 50)
-                .padding(.horizontal)
-                .id(colorScheme)
+            }
+            .padding(24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .keyboardDoneButton()
+        .presentationBackground(Color.dbBackground)
+    }
 
-                Text("or")
+    private func benefit(_ text: String) -> some View {
+        Label {
+            Text(text)
+                .font(.subheadline)
+        } icon: {
+            Image(systemName: "checkmark")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Color.dbPositive)
+        }
+    }
+
+    private var signInOptions: some View {
+        VStack(spacing: 12) {
+            SignInWithAppleButton(.signIn) { request in
+                authService.prepareAppleRequest(request)
+            } onCompletion: { result in
+                Task {
+                    await authService.completeAppleSignIn(result)
+                    errorMessage = authService.lastError
+                }
+            }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 52)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .id(colorScheme)
+
+            HStack(spacing: 10) {
+                Rectangle().fill(Color.dbSeparator).frame(height: 1)
+                Text("or with email")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
+                    .fixedSize()
+                Rectangle().fill(Color.dbSeparator).frame(height: 1)
+            }
+            .accessibilityElement(children: .combine)
 
-                TextField("Email", text: $email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .authFieldStyle()
+            TextField("you@example.com", text: $email)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityLabel("Email")
+                .authFieldStyle(inset: false)
 
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
-                }
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.dbNegative)
+                    .multilineTextAlignment(.center)
+            }
 
-                Button {
-                    sendLink()
-                } label: {
+            Button {
+                sendLink()
+            } label: {
+                Group {
                     if isSending {
                         ProgressView()
                     } else {
-                        Text("Send Sign-In Link")
+                        Label("Send Code", systemImage: "paperplane.fill")
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(email.isEmpty || isSending)
+                .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(email.isEmpty || isSending)
         }
-        .padding()
+    }
+
+    private var codeEntry: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("We sent an 8-digit code to \(email). Enter it here, or tap the link in the email.")
+                .font(.subheadline)
+                .foregroundStyle(Color.dbMuted)
+
+            TextField("8-digit code", text: $code)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .multilineTextAlignment(.center)
+                .font(.title2.weight(.heavy).monospacedDigit())
+                .authFieldStyle(inset: false)
+
+            if let callbackError = authService.lastError {
+                Text(callbackError)
+                    .font(.footnote)
+                    .foregroundStyle(.dbNegative)
+            }
+
+            Button {
+                verifyCode()
+            } label: {
+                Group {
+                    if isVerifyingCode {
+                        ProgressView()
+                    } else {
+                        Label("Verify Code", systemImage: "checkmark.circle")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(code.isEmpty || isVerifyingCode)
+
+            Button("Use a different email", systemImage: "arrow.uturn.backward") {
+                linkSent = false
+                code = ""
+            }
+            .dbSecondaryButton()
+            .frame(maxWidth: .infinity)
+        }
     }
 
     private func verifyCode() {

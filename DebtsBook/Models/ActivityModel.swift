@@ -8,6 +8,11 @@ enum ActivityType: String, Codable {
     case deleted
     case paid
     case settledUp
+    /// Shared budget changes (migration 0023 logs them server-side): `expenseTitle` is the budget
+    /// name and `amount` its limit.
+    case budgetCreated
+    case budgetUpdated
+    case budgetDeleted
 }
 
 @Model
@@ -50,6 +55,8 @@ class Activity {
         case .updated: return "pencil.circle.fill"
         case .deleted: return "trash.fill"
         case .paid, .settledUp: return "banknote.fill"
+        case .budgetCreated, .budgetUpdated: return "chart.pie.fill"
+        case .budgetDeleted: return "trash.fill"
         }
     }
 
@@ -74,11 +81,23 @@ class Activity {
         case .paid: return paidByMe ? "\(friendName ?? "Friend") paid you." : "You paid \(friendName ?? "friend")."
         case .settledUp:
             return performedByMe ? "You settled up with \(actorName)." : "\(actorName) settled up with you."
+        case .budgetCreated:
+            return performedByMe
+                ? "You shared the budget \u{201C}\(expenseTitle)\u{201D} with \(actorName)."
+                : "\(actorName) shared the budget \u{201C}\(expenseTitle)\u{201D} with you."
+        case .budgetUpdated:
+            return performedByMe
+                ? "You changed the shared budget \u{201C}\(expenseTitle)\u{201D}."
+                : "\(actorName) changed the shared budget \u{201C}\(expenseTitle)\u{201D}."
+        case .budgetDeleted:
+            return performedByMe
+                ? "You deleted the shared budget \u{201C}\(expenseTitle)\u{201D}."
+                : "\(actorName) deleted the shared budget \u{201C}\(expenseTitle)\u{201D}."
         }
     }
 
     var resultText: String? {
-        let formattedAmount = amount.formatted(.currency(code: "NZD"))
+        let formattedAmount = amount.formatted(.currency(code: AppCurrency.code))
         switch type {
         case .created, .updated:
             guard friendName != nil else { return "You spent \(formattedAmount)." }
@@ -87,20 +106,23 @@ class Activity {
             return paidByMe ? "\(friendName ?? "Friend") paid you \(formattedAmount)." : "You paid \(formattedAmount)."
         case .settledUp:
             return "All settled up."
-        case .deleted:
+        case .deleted, .budgetDeleted:
             return nil
+        case .budgetCreated, .budgetUpdated:
+            // The server logs 0 for a budget without a limit.
+            return amount > 0 ? "Limit \(formattedAmount)." : "No limit."
         }
     }
 
     var resultColor: Color {
         switch type {
-        case .deleted:
+        case .deleted, .budgetDeleted, .budgetCreated, .budgetUpdated:
             return .secondary
         case .paid, .settledUp:
-            return .green
+            return .dbPositive
         case .created, .updated:
             guard friendName != nil else { return .secondary }
-            return paidByMe ? .green : .orange
+            return paidByMe ? .dbPositive : .orange
         }
     }
 }

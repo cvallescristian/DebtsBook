@@ -34,6 +34,8 @@ private struct BackupExpense: Codable {
     let groupID: UUID?
     let paidByMe: Bool
     let splitType: String
+    /// Custom splits only; absent in backups made before custom splits existed.
+    var customOwedAmount: Decimal?
     let comment: String?
 }
 
@@ -100,6 +102,7 @@ enum BackupService {
                 groupID: expense.group.flatMap { groupIDs[ObjectIdentifier($0)] },
                 paidByMe: expense.paidByMe,
                 splitType: expense.splitType.rawValue,
+                customOwedAmount: expense.customOwedAmount,
                 comment: expense.comment
             )
         }
@@ -198,6 +201,7 @@ enum BackupService {
                 comment: backupExpense.comment
             )
             expense.isSettled = backupExpense.isSettled
+            expense.customOwedAmount = splitType == .custom ? backupExpense.customOwedAmount : nil
             expense.createdAt = backupExpense.createdAt
             context.insert(expense)
             expensesByID[backupExpense.id] = expense

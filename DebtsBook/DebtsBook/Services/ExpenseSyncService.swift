@@ -10,8 +10,10 @@ private struct RemoteExpense: Decodable {
     let is_settled: Bool
     let paid_by_user_id: UUID?
     let split_type: String
+    let owed_amount: Decimal?
     let comment: String?
     let date: Date
+    let shared_budget_id: UUID?
 }
 
 private struct ConnectionMembers: Decodable {
@@ -27,8 +29,31 @@ private struct ExpenseUpsert: Encodable {
     let is_settled: Bool
     let paid_by_user_id: UUID?
     let split_type: String
+    let owed_amount: Decimal?
     let comment: String?
     let date: Date
+    let shared_budget_id: UUID?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, connection_id, title, amount, is_settled, paid_by_user_id, split_type, owed_amount, comment, date, shared_budget_id
+    }
+
+    // Written out so a removed tag is sent as null (the synthesized version would leave it out
+    // and the server would keep the old budget). owed_amount keeps its leave-out-when-nil behaviour.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(connection_id, forKey: .connection_id)
+        try container.encode(title, forKey: .title)
+        try container.encode(amount, forKey: .amount)
+        try container.encode(is_settled, forKey: .is_settled)
+        try container.encodeIfPresent(paid_by_user_id, forKey: .paid_by_user_id)
+        try container.encode(split_type, forKey: .split_type)
+        try container.encodeIfPresent(owed_amount, forKey: .owed_amount)
+        try container.encodeIfPresent(comment, forKey: .comment)
+        try container.encode(date, forKey: .date)
+        try container.encode(shared_budget_id, forKey: .shared_budget_id)
+    }
 }
 
 @Observable
@@ -67,7 +92,8 @@ final class ExpenseSyncService {
         do {
             let remoteExpenses: [RemoteExpense] = try await client
                 .from("expenses")
-                .select("id, title, amount, is_settled, paid_by_user_id, split_type, comment, date")
+                // All columns, so this still works against a project without owed_amount (0016) yet.
+                .select()
                 .eq("connection_id", value: connectionID)
                 .execute()
                 .value
@@ -90,8 +116,10 @@ final class ExpenseSyncService {
                     local.isSettled = remote.is_settled
                     local.paidByMe = paidByMe
                     local.splitType = splitType
+                    local.customOwedAmount = splitType == .custom ? remote.owed_amount : nil
                     local.comment = remote.comment
                     local.date = remote.date
+                    local.sharedBudgetID = remote.shared_budget_id
                 } else {
                     let expense = Expense(
                         title: remote.title,
@@ -104,6 +132,8 @@ final class ExpenseSyncService {
                     )
                     expense.remoteID = remote.id
                     expense.isSettled = remote.is_settled
+                    expense.customOwedAmount = splitType == .custom ? remote.owed_amount : nil
+                    expense.sharedBudgetID = remote.shared_budget_id
                     context.insert(expense)
                 }
             }
@@ -167,8 +197,10 @@ final class ExpenseSyncService {
             is_settled: expense.isSettled,
             paid_by_user_id: paidByUserID,
             split_type: expense.splitType.rawValue,
+            owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil,
             comment: expense.comment,
-            date: expense.date
+            date: expense.date,
+            shared_budget_id: expense.sharedBudgetID
         )
         do {
             try await client.from("expenses").upsert(upsert).execute()

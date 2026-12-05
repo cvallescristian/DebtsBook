@@ -23,7 +23,7 @@ struct ActivityModelTests {
         // and paidByMe disagree, and the title must follow performedByMe, not paidByMe.
         let activity = Activity(type: .created, expenseTitle: "Taxi", friendName: "Ana", amount: 10, paidByMe: true, performedByMe: false)
         #expect(activity.title == "Ana added \u{201C}Taxi\u{201D} with you.")
-        #expect(activity.resultText == "You get back \(Decimal(10).formatted(.currency(code: "NZD"))).")
+        #expect(activity.resultText == "You get back \(Decimal(10).formatted(.currency(code: AppCurrency.code))).")
     }
 
     @Test func updatedAndDeletedFollowPerformedByMe() {
@@ -56,7 +56,7 @@ struct ActivityModelTests {
     @Test func personalActivityHasNoFriendWording() {
         let activity = Activity(type: .created, expenseTitle: "Coffee", amount: 5, paidByMe: true)
         #expect(activity.title == "You added \u{201C}Coffee\u{201D}.")
-        #expect(activity.resultText == "You spent \(Decimal(5).formatted(.currency(code: "NZD"))).")
+        #expect(activity.resultText == "You spent \(Decimal(5).formatted(.currency(code: AppCurrency.code))).")
     }
 
     @Test func defaultPerformedByMeIsTrue() {

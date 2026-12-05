@@ -6,24 +6,26 @@ struct ActivityView: View {
     @Query(sort: \Activity.date, order: .reverse) private var activities: [Activity]
 
     var body: some View {
-        NavigationStack {
-            List {
-                ForEach(activities) { activity in
-                    ActivityRow(activity: activity)
-                }
+        List {
+            ForEach(activities) { activity in
+                ActivityRow(activity: activity)
+                    .dbCardRow()
             }
-            .overlay {
-                if activities.isEmpty {
-                    ContentUnavailableView("No Activity", systemImage: "clock.arrow.circlepath", description: Text("Changes you make to expenses will show up here."))
-                }
-            }
-            .navigationTitle("Activity")
         }
+        .dbScreenBackground()
+        .overlay {
+            if activities.isEmpty {
+                ContentUnavailableView("No Activity", systemImage: "clock.arrow.circlepath", description: Text("Changes you make to expenses will show up here."))
+            }
+        }
+        .navigationTitle("Activity")
     }
 }
 
 
 #Preview {
-    ActivityView()
-        .modelContainer(PreviewSampleData.container)
+    NavigationStack {
+        ActivityView()
+    }
+    .modelContainer(PreviewSampleData.container)
 }

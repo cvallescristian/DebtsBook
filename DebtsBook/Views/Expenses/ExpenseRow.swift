@@ -4,38 +4,48 @@ import SwiftData
 struct ExpenseRow: View {
 
     let expense: Expense
+    /// Off when the list is already grouped by day.
+    var showsDate = true
 
     var body: some View {
+        // A delete (sign out, Reset App) can redraw this row before its list drops it.
+        if expense.isDeleted || expense.modelContext == nil {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(expense.title)
                 if let comment = expense.comment, !comment.isEmpty {
                     Image(systemName: "book.closed.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                         .font(.caption)
                 }
                 Spacer()
                 if expense.isPersonal {
-                    Text(expense.amount, format: .currency(code: "NZD"))
-                        .foregroundStyle(.secondary)
+                    AmountText(amount: expense.amount)
                 } else {
-                    Text(expense.signedAmount, format: .currency(code: "NZD").sign(strategy: .always()))
-                        .foregroundColor(expense.paidByMe ? .green : .red)
+                    AmountText(amount: expense.signedAmount, tone: expense.paidByMe ? .positive : .negative, showsSign: true)
                 }
             }
             HStack {
                 Text(expense.isPersonal ? "Personal" : expense.paidByLabel)
-                Text(expense.date, format: .dateTime.day().month().year())
-                    .foregroundStyle(.secondary)
+                if showsDate {
+                    Text(expense.date, format: .dateTime.day().month().year())
+                        .foregroundStyle(Color.dbMuted)
+                }
                 SyncIcon(item: expense)
                 Spacer()
                 if !expense.isPersonal {
                     Text(expense.isSettled ? "Paid" : "Unpaid")
-                        .foregroundColor(expense.isSettled ? .green : .orange)
+                        .foregroundColor(expense.isSettled ? .dbPositive : .orange)
                 }
             }
             .font(.caption)
-            ExpenseGroupMenu(expense: expense)
         }
     }
 }
@@ -61,7 +71,7 @@ extension View {
                     systemImage: expense.isSettled ? "arrow.uturn.backward" : "checkmark"
                 )
             }
-            .tint(expense.isSettled ? .orange : .green)
+            .tint(expense.isSettled ? .orange : .dbPositive)
         }
     }
 }

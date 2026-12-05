@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Calendar for jumping straight to a week, month or year in Reports.
 /// Only periods between the oldest personal expense and now can be picked.
-struct ReportsPeriodPicker: View {
+struct PeriodPicker: View {
 
     /// The range of `selected`.
     let selectedRange: BudgetPeriod
@@ -11,6 +11,8 @@ struct ReportsPeriodPicker: View {
     let spendingDates: [Date]
     /// Shows a Week / Month / Year switch at the top so the range can be changed here too.
     let allowsRangeChange: Bool
+    /// Oldest date that can be picked; defaults to the oldest spending date.
+    let availableFrom: Date?
     let onSelect: (BudgetPeriod, Date) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -21,7 +23,8 @@ struct ReportsPeriodPicker: View {
 
     private let calendar = Calendar.current
 
-    init(range: BudgetPeriod, selected: DateInterval, spendingDates: [Date], allowsRangeChange: Bool = false, onSelect: @escaping (BudgetPeriod, Date) -> Void) {
+    init(range: BudgetPeriod, selected: DateInterval, spendingDates: [Date], allowsRangeChange: Bool = false, availableFrom: Date? = nil, onSelect: @escaping (BudgetPeriod, Date) -> Void) {
+        self.availableFrom = availableFrom
         self.selectedRange = range
         self.selected = selected
         self.spendingDates = spendingDates
@@ -36,7 +39,7 @@ struct ReportsPeriodPicker: View {
     }
 
     private var earliest: Date {
-        spendingDates.min() ?? Date()
+        availableFrom ?? spendingDates.min() ?? Date()
     }
 
     private func isAvailable(_ interval: DateInterval) -> Bool {
@@ -89,7 +92,7 @@ struct ReportsPeriodPicker: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.8), .large])
     }
 
     private func choose(_ interval: DateInterval) {
@@ -161,7 +164,7 @@ struct ReportsPeriodPicker: View {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dbMuted)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -265,14 +268,14 @@ private extension View {
             .foregroundStyle(isSelected ? Color.white : Color.primary)
             .background {
                 if isSelected {
-                    shape.fill(Color.accentColor)
+                    shape.fill(Color.dbAccent)
                 } else {
-                    shape.fill(Color(.secondarySystemFill))
+                    shape.fill(Color.dbSurface)
                 }
             }
             .overlay {
                 if isCurrent && !isSelected {
-                    shape.strokeBorder(Color.accentColor, lineWidth: 1.5)
+                    shape.strokeBorder(Color.dbAccent, lineWidth: 1.5)
                 }
             }
             .contentShape(shape)

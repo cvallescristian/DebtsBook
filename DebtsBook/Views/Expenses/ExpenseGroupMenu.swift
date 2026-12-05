@@ -30,54 +30,12 @@ struct ExpenseGroupChoices: View {
     }
 
     var body: some View {
-        Picker("Group", selection: selection) {
+        Picker("Budget", selection: selection) {
             Text("None").tag(nil as PersistentIdentifier?)
             ForEach(groups) { group in
                 Text(group.name)
                     .tag(group.persistentModelID as PersistentIdentifier?)
             }
         }
-    }
-}
-
-/// Group chip under an expense row: tap opens the groups and applies the pick at once.
-/// Hidden when there are no groups, or none of a shared expense is your spending.
-struct ExpenseGroupMenu: View {
-
-    let expense: Expense
-
-    @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
-
-    var body: some View {
-        if !groups.isEmpty && expense.myShare > 0 {
-            Menu {
-                ExpenseGroupChoices(expense: expense, groups: groups)
-            } label: {
-                chip
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Group: \(expense.group?.name ?? "None")")
-        }
-    }
-
-    private var chip: some View {
-        HStack(spacing: 6) {
-            if let group = expense.group {
-                GroupIcon(group: group, size: 20)
-                Text(group.name)
-            } else {
-                Image(systemName: "folder.badge.plus")
-                Text("Add group")
-            }
-            Image(systemName: "chevron.down")
-                .font(.caption2.weight(.semibold))
-        }
-        .font(.caption)
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color(.tertiarySystemFill), in: Capsule())
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
     }
 }

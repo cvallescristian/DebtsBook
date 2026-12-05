@@ -15,16 +15,14 @@ struct AccountSwitchView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Image(systemName: "person.2.badge.gearshape")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.orange)
+                IconTile(systemName: "person.2.badge.gearshape", color: .orange)
 
                 Text("This iPhone Has Data From Another Account")
-                    .font(.title2.bold())
+                    .font(.title2.weight(.heavy))
                     .multilineTextAlignment(.center)
 
-                Text("To use this account, the friends, expenses, groups and budgets on this iPhone will be erased. Your other account's shared data stays safe online.")
-                    .foregroundStyle(.secondary)
+                Text("To use this account, the friends, expenses and budgets on this iPhone will be erased. Your other account's shared data stays safe online.")
+                    .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
 
                 Spacer()
@@ -34,21 +32,21 @@ struct AccountSwitchView: View {
                         Label("Export Backup", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .dbSecondaryButton()
                     .controlSize(.large)
                 }
 
                 Button(role: .destructive) {
                     showingEraseConfirmation = true
                 } label: {
-                    Text("Erase and Switch")
+                    Label("Erase and Switch", systemImage: "arrow.triangle.2.circlepath")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .tint(.dbDestructive)
                 .controlSize(.large)
 
-                Button("Cancel and Sign Out") {
+                Button("Cancel and Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
                     Task {
                         await AuthService.shared.signOut()
                         dismiss()
@@ -74,6 +72,7 @@ struct AccountSwitchView: View {
                 try? FileManager.default.removeItem(at: exportURL)
             }
         }
+        .presentationBackground(Color.dbBackground)
     }
 }
 

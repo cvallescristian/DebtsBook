@@ -38,7 +38,7 @@ struct AvatarPhotoPicker: View {
 
                 Image(systemName: "camera.circle.fill")
                     .font(.system(size: 26))
-                    .foregroundStyle(.white, .blue)
+                    .foregroundStyle(.white, Color.dbAccent)
                     .background(Circle().fill(.white))
             }
         }

@@ -25,10 +25,10 @@ struct ExpandedAvatarView: View {
                     .ignoresSafeArea()
 
                 VStack(spacing: 16) {
-                    FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName, size: size)
+                    FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: size)
                         .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
                     Text(friend.name)
-                        .font(.title2.bold())
+                        .font(.title2.weight(.heavy))
                 }
                 .offset(y: dragOffset)
                 .scaleEffect(1 - dismissProgress * 0.2)
@@ -69,15 +69,26 @@ extension EnvironmentValues {
 extension View {
     /// Shows `friend`'s enlarged avatar over this view while it's non-nil.
     func expandedAvatar(_ friend: Binding<Friend?>) -> some View {
-        environment(\.expandFriendAvatar) { friend.wrappedValue = $0 }
-        .overlay {
-            if let shown = friend.wrappedValue {
-                ExpandedAvatarView(friend: shown) {
-                    friend.wrappedValue = nil
+        modifier(ExpandedAvatarModifier(friend: friend))
+    }
+}
+
+private struct ExpandedAvatarModifier: ViewModifier {
+    @Binding var friend: Friend?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.expandFriendAvatar) { friend = $0 }
+            .overlay {
+                if let shown = friend {
+                    ExpandedAvatarView(friend: shown) {
+                        friend = nil
+                    }
+                    // Reduce Motion: fade in place instead of growing from small.
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.3).combined(with: .opacity))
                 }
-                .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
-        }
-        .animation(.spring(duration: 0.35), value: friend.wrappedValue?.persistentModelID)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35), value: friend?.persistentModelID)
     }
 }

@@ -17,6 +17,7 @@ struct SignInRequiredView: View {
                     if isSignedIn { dismiss() }
                 }
         }
+        .presentationBackground(Color.dbBackground)
     }
 }
 

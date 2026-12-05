@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import SwiftData
 @testable import DebtsBook
 
 struct BudgetModelTests {
@@ -51,7 +52,7 @@ struct BudgetModelTests {
         let shared = Expense(title: "Dinner", amount: 80, friend: Friend(name: "Ana"), group: food, paidByMe: true, date: Date())
         let warnings = exceededBudgetWarnings(budgets: [budget], expenses: [shared], amount: 15, date: Date(), groupID: food.persistentModelID)
         #expect(warnings.count == 1)
-        #expect(warnings.first?.contains("Food budget") == true)
+        #expect(warnings.first?.contains("takes Food") == true)
     }
 
     @Test func groupBudgetOnlyCountsMatchingGroup() {
@@ -69,7 +70,23 @@ struct BudgetModelTests {
         let existing = Expense(title: "Groceries", amount: 40, group: food, date: Date())
         let warnings = exceededBudgetWarnings(budgets: [budget], expenses: [existing], amount: 20, date: Date(), groupID: food.persistentModelID)
         #expect(warnings.count == 1)
-        #expect(warnings.first?.contains("Food budget") == true)
+        #expect(warnings.first?.contains("takes Food") == true)
+    }
+
+    @Test func budgetStoredForEveryPeriodWarnsOnceInItsRhythm() {
+        let food = ExpenseGroup(name: "Food")
+        let budgets = BudgetPeriod.allCases.map { Budget(amount: $0.convert(100, from: .week), period: $0, group: food) }
+        let existing = Expense(title: "Groceries", amount: 95, group: food, date: Date())
+        let warnings = exceededBudgetWarnings(budgets: budgets, expenses: [existing], amount: 20, date: Date(), groupID: food.persistentModelID, rhythm: { _ in .week })
+        #expect(warnings.count == 1)
+        #expect(warnings.first?.contains("weekly") == true)
+    }
+
+    @Test func overallBudgetIsIgnoredOnceBudgetsHaveLimits() {
+        let food = ExpenseGroup(name: "Food")
+        let budgets = [Budget(amount: 10, period: .week), Budget(amount: 500, period: .week, group: food)]
+        let warnings = exceededBudgetWarnings(budgets: budgets, expenses: [], amount: 50, date: Date(), groupID: nil)
+        #expect(warnings.isEmpty)
     }
 
     @Test func previousPeriodIntervalIsImmediatelyBeforeCurrent() {
@@ -129,5 +146,462 @@ struct BudgetModelTests {
                 #expect(period.offset(of: date, from: now) == offset)
             }
         }
+    }
+}
+
+@MainActor
+struct BudgetPlanTests {
+
+    private var context: ModelContext { TestModelContainer.shared.mainContext }
+
+    /// Wednesday noon of a fixed week, so pace math doesn't depend on today's date.
+    private let now: Date = {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 12
+        components.day = 2
+        components.hour = 12
+        return Calendar.current.date(from: components)!
+    }()
+
+    private func group(_ name: String) -> ExpenseGroup {
+        let group = ExpenseGroup(name: name)
+        context.insert(group)
+        return group
+    }
+
+    @Test func convertsBetweenPeriods() {
+        #expect(BudgetPeriod.month.convert(250, from: .week) == Decimal(string: "1083.33"))
+        #expect(BudgetPeriod.year.convert(250, from: .week) == 13000)
+        #expect(BudgetPeriod.week.convert(1200, from: .month) == Decimal(string: "276.92"))
+        #expect(BudgetPeriod.week.convert(40, from: .week) == 40)
+    }
+
+    @Test func groupLimitPrefersItsOwnPeriodThenConverts() {
+        let food = group("Food")
+        let monthly = Budget(amount: 1200, period: .month, group: food)
+        #expect(groupLimit(for: food, period: .month, budgets: [monthly]) == 1200)
+        #expect(groupLimit(for: food, period: .week, budgets: [monthly]) == Decimal(string: "276.92"))
+        #expect(groupLimit(for: group("Gifts"), period: .week, budgets: [monthly]) == nil)
+    }
+
+    @Test func settingALimitWritesAllThreePeriods() throws {
+        let food = group("Food Setter")
+        setGroupLimit(1200, per: .month, for: food, budgets: [], in: context)
+        let rows = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == food.persistentModelID }
+        #expect(rows.count == 3)
+        #expect(rows.first { $0.period == .month }?.amount == 1200)
+        #expect(rows.first { $0.period == .year }?.amount == 14400)
+        #expect(BudgetRhythm.get(for: food) == .month)
+
+        setGroupLimit(nil, per: .month, for: food, budgets: rows, in: context)
+        let after = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == food.persistentModelID }
+        #expect(after.isEmpty)
+        #expect(BudgetRhythm.get(for: food) == nil)
+    }
+
+    @Test func totalIsTheSumOfGroupLimits() {
+        let food = group("Food Total")
+        let transport = group("Transport Total")
+        let gifts = group("Gifts Total")
+        let budgets = [
+            Budget(amount: 300, period: .week, group: food),
+            Budget(amount: 40, period: .week, group: transport),
+            Budget(amount: 999, period: .week),
+        ]
+        let expenses = [
+            Expense(title: "Lunch", amount: 20, group: food, date: now),
+            Expense(title: "Present", amount: 30, group: gifts, date: now),
+            Expense(title: "Coffee", amount: 5, date: now),
+        ]
+        let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: [food, transport, gifts], period: .week, offset: 0, now: now)
+        #expect(overview.totalLimit == 340)
+        #expect(overview.totalSpent == 55)
+        #expect(overview.ungroupedSpent == 5)
+        // Limited groups first, then tracking-only groups with spending.
+        #expect(overview.groups.map(\.group.name) == ["Food Total", "Transport Total", "Gifts Total"])
+        #expect(overview.groups.last?.limit == nil)
+    }
+
+    @Test func monthlyBudgetInWeekViewIsMeasuredMonthToDate() {
+        let subs = group("Subscriptions Rhythm")
+        let budgets = BudgetPeriod.allCases.map { Budget(amount: $0.convert(60, from: .month), period: $0, group: subs) }
+        let earlierThisMonth = Calendar.current.date(byAdding: .day, value: -1, to: now)!
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Netflix", amount: 22.99, group: subs, date: earlierThisMonth)],
+            budgets: budgets, groups: [subs], period: .week, offset: 0, now: now,
+            rhythm: { _ in .month }
+        )
+        let status = overview.groups.first
+        #expect(status?.usesOwnRhythm == true)
+        #expect(status?.period == .month)
+        #expect(status?.limit == 60)
+        #expect(status?.spent == Decimal(string: "22.99"))
+        #expect(status?.isOver == false)
+        // The weekly total still uses the converted share.
+        #expect(overview.totalLimit == Decimal(string: "13.85"))
+    }
+
+    @Test func groupsWithoutLimitOrSpendingStillShow() {
+        let empty = group("Empty Budget")
+        let overview = budgetOverview(expenses: [], budgets: [], groups: [empty], period: .week, offset: 0, now: now)
+        #expect(overview.groups.map(\.group.name) == ["Empty Budget"])
+    }
+
+    @Test func overallBudgetIsTheFallbackWithoutGroupLimits() {
+        let overview = budgetOverview(expenses: [], budgets: [Budget(amount: 500, period: .week)], groups: [], period: .week, offset: 0, now: now)
+        #expect(overview.totalLimit == 500)
+        #expect(!overview.hasLimits)
+    }
+
+    @Test func pastPeriodForecastIsTheFinalResult() {
+        let food = group("Food Past")
+        let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: now)!
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Feast", amount: 120, group: food, date: lastWeek)],
+            budgets: [Budget(amount: 100, period: .week, group: food)],
+            groups: [food], period: .week, offset: -1, now: now
+        )
+        let forecast = budgetForecast(overview, now: now)
+        #expect(overview.isPast)
+        #expect(forecast?.overBy == 20)
+        #expect(forecast?.allowance == nil)
+    }
+
+    @Test func overBudgetGroupNeedsAttention() {
+        let transport = group("Transport Over")
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Taxi", amount: 48, group: transport, date: now)],
+            budgets: [Budget(amount: 40, period: .week, group: transport)],
+            groups: [transport], period: .week, offset: 0, now: now
+        )
+        let insights = budgetInsights(overview, history: [], now: now)
+        #expect(insights.first?.kind == .attention)
+        #expect(insights.first?.title.contains("over") == true)
+    }
+
+    @Test func groupOverInMostRecentPeriodsGetsARealisticLimit() {
+        let transport = group("Transport Habit")
+        let budgets = [Budget(amount: 40, period: .week, group: transport)]
+        let expenses = (0...4).map { weeksAgo in
+            Expense(title: "Bus", amount: 47, group: transport, date: Calendar.current.date(byAdding: .day, value: -7 * weeksAgo, to: now)!)
+        }
+        let history = (-4 ... -1).map { budgetOverview(expenses: expenses, budgets: budgets, groups: [transport], period: .week, offset: $0, now: now) }
+        let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [transport], period: .week, offset: 0, now: now)
+        let insight = budgetInsights(current, history: history, now: now).first { $0.group?.name == "Transport Habit" }
+        #expect(insight?.suggestedLimit == 50)
+    }
+
+    @Test func spendingAheadOfPaceIsFlagged() {
+        let food = group("Food Pace")
+        // Wednesday noon is ~36% of the week; 90% used is well ahead.
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Groceries", amount: 90, group: food, date: now)],
+            budgets: [Budget(amount: 100, period: .week, group: food)],
+            groups: [food], period: .week, offset: 0, now: now
+        )
+        let insight = budgetInsights(overview, history: [], now: now).first
+        #expect(insight?.title.contains("ahead of pace") == true)
+    }
+
+    @Test func leftoverLastPeriodSuggestsSavings() {
+        let food = group("Food Savings")
+        let budgets = [Budget(amount: 100, period: .week, group: food)]
+        let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: now)!
+        let expenses = [Expense(title: "Lunch", amount: 60, group: food, date: lastWeek)]
+        let history = [budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: -1, now: now)]
+        let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        let insights = budgetInsights(current, history: history, now: now)
+        #expect(insights.contains { $0.title.contains("under budget") && $0.kind == .good })
+    }
+
+    @Test func spendingWellAboveUsualIsFlagged() {
+        let food = group("Food Usual")
+        let budgets = [Budget(amount: 1000, period: .week, group: food)]
+        var expenses = (1...3).map { weeksAgo in
+            Expense(title: "Shop", amount: 100, group: food, date: Calendar.current.date(byAdding: .day, value: -7 * weeksAgo, to: now)!)
+        }
+        expenses.append(Expense(title: "Big shop", amount: 200, group: food, date: now))
+        let history = (-3 ... -1).map { budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: $0, now: now) }
+        let current = budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        let insights = budgetInsights(current, history: history, expenses: expenses, now: now)
+        #expect(insights.contains { $0.title.contains("above your usual week") })
+    }
+
+    @Test func uncappedSpendingIsFlagged() {
+        let food = group("Food Capped")
+        let gifts = group("Gifts Uncapped")
+        let overview = budgetOverview(
+            expenses: [Expense(title: "Lunch", amount: 20, group: food, date: now), Expense(title: "Present", amount: 30, group: gifts, date: now)],
+            budgets: [Budget(amount: 100, period: .week, group: food)],
+            groups: [food, gifts], period: .week, offset: 0, now: now
+        )
+        let insights = budgetInsights(overview, history: [], now: now)
+        #expect(insights.contains { $0.title.contains("has no limit") })
+    }
+
+    @Test func emptyPastPeriodsDontCountAsUnderBudget() {
+        let food = group("Food Empty")
+        let budgets = [Budget(amount: 100, period: .week, group: food)]
+        let history = (-4 ... -1).map { budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: $0, now: now) }
+        let current = budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        #expect(budgetInsights(current, history: history, now: now).isEmpty)
+    }
+}
+
+
+@MainActor
+struct ExpenseSuggestionsTests {
+
+    private let now = Date()
+
+    private func daysAgo(_ n: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: -n, to: now)!
+    }
+
+    @Test func titleUsedTwiceBecomesASuggestion() {
+        let expenses = [
+            Expense(title: "Starbucks", amount: 6.5, date: daysAgo(2)),
+            Expense(title: " starbucks ", amount: 6.5, date: daysAgo(1)),
+            Expense(title: "Taxi", amount: 30, date: daysAgo(1)),
+        ]
+        let suggestions = ExpenseSuggestions.learn(from: expenses)
+        #expect(suggestions.map(\.title) == ["starbucks"])
+        #expect(suggestions.first?.count == 2)
+        #expect(suggestions.first?.amount == 6.5)
+    }
+
+    @Test func usesTheMostCommonAmountOrTheLatest() {
+        let common = ExpenseSuggestions.learn(from: [
+            Expense(title: "Coffee", amount: 5, date: daysAgo(3)),
+            Expense(title: "Coffee", amount: 5, date: daysAgo(2)),
+            Expense(title: "Coffee", amount: 7, date: daysAgo(1)),
+        ])
+        #expect(common.first?.amount == 5)
+
+        let allDifferent = ExpenseSuggestions.learn(from: [
+            Expense(title: "Groceries", amount: 80, date: daysAgo(2)),
+            Expense(title: "Groceries", amount: 95, date: daysAgo(1)),
+        ])
+        #expect(allDifferent.first?.amount == 95)
+    }
+
+    @Test func usesTheMostCommonBudget() {
+        let food = ExpenseGroup(name: "Food")
+        let treats = ExpenseGroup(name: "Treats")
+        let suggestion = ExpenseSuggestions.learn(from: [
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(3)),
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(2)),
+            Expense(title: "Starbucks", amount: 6, group: treats, date: daysAgo(1)),
+        ]).first
+        #expect(suggestion?.group?.name == "Food")
+    }
+
+    @Test func mostFrequentComesFirst() {
+        let expenses = (0..<3).map { Expense(title: "Bus", amount: 4, date: daysAgo($0)) }
+            + (0..<2).map { Expense(title: "Bakery", amount: 9, date: daysAgo($0)) }
+        #expect(ExpenseSuggestions.learn(from: expenses).map(\.title) == ["Bus", "Bakery"])
+    }
+
+    @Test func matchesFromTwoLettersOnWordStarts() {
+        let suggestions = ExpenseSuggestions.learn(from: [
+            Expense(title: "Starbucks Reserve", amount: 9, date: daysAgo(2)),
+            Expense(title: "Starbucks Reserve", amount: 9, date: daysAgo(1)),
+        ])
+        #expect(ExpenseSuggestions.matching("s", in: suggestions).isEmpty)
+        #expect(ExpenseSuggestions.matching("st", in: suggestions).count == 1)
+        #expect(ExpenseSuggestions.matching("res", in: suggestions).count == 1)
+        #expect(ExpenseSuggestions.matching("starbucks reserve", in: suggestions).isEmpty)
+    }
+}
+
+
+@MainActor
+struct CustomSplitTests {
+
+    @Test func youPaidAndFriendOwesACustomAmount() {
+        let expense = Expense(title: "Dinner", amount: 80, friend: Friend(name: "Dani"), paidByMe: true, splitType: .custom)
+        expense.customOwedAmount = 30
+        #expect(expense.owedAmount == 30)
+        #expect(expense.signedAmount == 30)
+        #expect(expense.myShare == 50)
+    }
+
+    @Test func friendPaidAndYouOweACustomAmount() {
+        let expense = Expense(title: "Tickets", amount: 120, friend: Friend(name: "Sam"), paidByMe: false, splitType: .custom)
+        expense.customOwedAmount = 45
+        #expect(expense.signedAmount == -45)
+        #expect(expense.myShare == 45)
+    }
+
+    @Test func customAmountIsCappedAtTheExpense() {
+        #expect(Expense.owedAmount(of: 50, splitType: .custom, customOwed: 70) == 50)
+        #expect(Expense.owedAmount(of: 50, splitType: .custom, customOwed: nil) == 0)
+    }
+
+    @Test func draftNeedsAValidCustomAmount() {
+        let draft = ExpenseDraft()
+        draft.title = "Dinner"
+        draft.amountText = "80"
+        draft.isPersonal = false
+        draft.friendID = Friend(name: "Dani").persistentModelID
+        draft.splitType = .custom
+        #expect(!draft.isValid)
+        draft.customOwedText = "90"
+        #expect(!draft.isValid)
+        draft.customOwedText = "30"
+        #expect(draft.isValid)
+        #expect(draft.sharedShare == 50)
+    }
+
+    @Test func existingSplitsAreUnchanged() {
+        #expect(Expense.myShare(of: 100, splitType: .equally, paidByMe: true) == 50)
+        #expect(Expense.myShare(of: 100, splitType: .fullAmount, paidByMe: true) == 0)
+        #expect(Expense.myShare(of: 100, splitType: .fullAmount, paidByMe: false) == 100)
+    }
+}
+
+struct FriendRequestRoutingTests {
+
+    @Test func usernamesAreNormalizedLikeTheServer() {
+        #expect(FriendRequestService.normalizedUsername("@Cris_Pay ") == "cris_pay")
+        #expect(FriendRequestService.normalizedUsername("dani") == "dani")
+        #expect(FriendRequestService.normalizedUsername("  @@bea") == "bea")
+    }
+
+    @Test func friendRequestPushOpensTheRequests() {
+        #expect(NotificationRoute(userInfo: ["type": "friendRequest"]) == .friendRequests)
+        #expect(NotificationRoute(userInfo: ["type": "reminder"]) == .friends)
+    }
+}
+
+@MainActor
+struct SharedBudgetTests {
+    private let calendar = Calendar.current
+
+    private func budget(limit: Decimal? = 600, period: BudgetPeriod = .month) -> SharedBudget {
+        SharedBudget(id: UUID(), connectionID: UUID(), name: "Groceries", limit: limit, period: period)
+    }
+
+    private func expense(_ amount: Decimal, in budget: SharedBudget?, paidByMe: Bool, daysAgo: Int = 0, now: Date) -> Expense {
+        let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
+        let expense = Expense(title: "Shop", amount: amount, friend: Friend(name: "Sam"), paidByMe: paidByMe, date: date)
+        expense.sharedBudgetID = budget?.id
+        return expense
+    }
+
+    @Test func fullAmountsCountSplitByWhoPaid() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15))!
+        let groceries = budget()
+        let expenses = [
+            expense(84.2, in: groceries, paidByMe: true, now: now),
+            expense(61.9, in: groceries, paidByMe: false, now: now),
+            expense(30, in: nil, paidByMe: true, now: now),
+            expense(50, in: budget(), paidByMe: true, now: now),
+        ]
+
+        let status = groceries.status(in: expenses, containing: now)
+
+        #expect(status.spent == Decimal(string: "146.1"))
+        #expect(status.paidByMe == Decimal(string: "84.2"))
+        #expect(status.paidByFriend == Decimal(string: "61.9"))
+        #expect(status.left == Decimal(string: "453.9"))
+        #expect(!status.isOver)
+    }
+
+    @Test func withoutALimitItOnlyTracksSpending() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15))!
+        let trip = budget(limit: nil)
+        let status = trip.status(in: [
+            expense(30, in: trip, paidByMe: true, now: now),
+            expense(90, in: trip, paidByMe: false, now: now),
+        ], containing: now)
+
+        #expect(status.spent == 120)
+        #expect(status.left == nil)
+        #expect(!status.isOver)
+        #expect(status.myFraction == 0.25)
+        #expect(status.friendFraction == 0.75)
+    }
+
+    @Test func onlyThisPeriodCounts() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3))!
+        let groceries = budget(limit: 100)
+        let expenses = [
+            expense(40, in: groceries, paidByMe: true, now: now),
+            expense(500, in: groceries, paidByMe: true, daysAgo: 10, now: now),
+        ]
+
+        let status = groceries.status(in: expenses, containing: now)
+
+        #expect(status.spent == 40)
+        #expect(groceries.expenses(in: expenses, containing: now).count == 1)
+    }
+
+    @Test func overspendingIsCappedOnTheBar() {
+        let now = Date()
+        let groceries = budget(limit: 100)
+        let status = groceries.status(in: [
+            expense(80, in: groceries, paidByMe: true, now: now),
+            expense(70, in: groceries, paidByMe: false, now: now),
+        ], containing: now)
+
+        #expect(status.isOver)
+        #expect(status.myFraction == 0.8)
+        #expect(abs(status.friendFraction - 0.2) < 0.0001)
+    }
+
+    @Test func periodsMatchTheServer() {
+        #expect(SharedBudget.serverPeriod(.week) == "week")
+        #expect(SharedBudget.period(fromServer: "year") == .year)
+        #expect(SharedBudget.period(fromServer: "unknown") == .month)
+    }
+
+    @Test func budgetActivityReadsForBothSides() {
+        let mine = Activity(type: .budgetCreated, expenseTitle: "Groceries", friendName: "Sam", amount: 600, paidByMe: true)
+        #expect(mine.title == "You shared the budget \u{201C}Groceries\u{201D} with Sam.")
+        let theirs = Activity(type: .budgetUpdated, expenseTitle: "Groceries", friendName: "Sam", amount: 650, paidByMe: true, performedByMe: false)
+        #expect(theirs.title == "Sam changed the shared budget \u{201C}Groceries\u{201D}.")
+        #expect(NotificationRoute(userInfo: ["type": "budgetCreated"]) == .activity)
+    }
+}
+
+struct OnboardingProgressTests {
+    @Test func showsOnlyOnAFreshInstall() {
+        #expect(OnboardingProgress.shouldShowOnLaunch(completed: false, signedIn: false, hasLocalData: false))
+        #expect(!OnboardingProgress.shouldShowOnLaunch(completed: true, signedIn: false, hasLocalData: false))
+        #expect(!OnboardingProgress.shouldShowOnLaunch(completed: false, signedIn: true, hasLocalData: false))
+        #expect(!OnboardingProgress.shouldShowOnLaunch(completed: false, signedIn: false, hasLocalData: true))
+    }
+
+    @Test func offlineHasTwoStepsAndSignedInThree() {
+        let offline = OnboardingProgress.count(completed: true, signedIn: false, hasBudgets: true, hasLinkedFriend: false)
+        #expect(offline.done == 2 && offline.total == 2)
+        let online = OnboardingProgress.count(completed: true, signedIn: true, hasBudgets: false, hasLinkedFriend: true)
+        #expect(online.done == 2 && online.total == 3)
+    }
+
+    @Test func newBudgetsTakeUnusedColoursFirst() {
+        let names = OnboardingProgress.colorNames(forNew: 2, used: ["blue", nil, "green"], existingCount: 3)
+        #expect(names == ["orange", "purple"])
+    }
+}
+
+struct SecuritySettingsTests {
+    @Test func locksOnlyAfterTheChosenDelay() {
+        let left = Date(timeIntervalSince1970: 1_000)
+        #expect(AppLock.shouldLock(backgroundedAt: left, now: left.addingTimeInterval(1), delaySeconds: 0))
+        #expect(!AppLock.shouldLock(backgroundedAt: left, now: left.addingTimeInterval(59), delaySeconds: 60))
+        #expect(AppLock.shouldLock(backgroundedAt: left, now: left.addingTimeInterval(60), delaySeconds: 60))
+        #expect(!AppLock.shouldLock(backgroundedAt: nil, now: left, delaySeconds: 300))
+    }
+
+    @Test func notificationSummaryCountsSwitchesThatAreOn() throws {
+        let defaults = try #require(UserDefaults(suiteName: "NotificationSummaryTests"))
+        defaults.removePersistentDomain(forName: "NotificationSummaryTests")
+        #expect(NotificationSummary.text(enabled: false, defaults: defaults) == "Off")
+        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "On")
+        defaults.set(false, forKey: NotificationService.remindersKey)
+        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "5 of 6 on")
     }
 }

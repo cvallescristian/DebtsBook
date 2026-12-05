@@ -21,7 +21,7 @@ struct GroupIcon: View {
     }
 
     var body: some View {
-        Circle()
+        RoundedRectangle.dbTile(size: size)
             .fill(color.opacity(0.18))
             .overlay {
                 if let iconName {
@@ -51,7 +51,7 @@ struct GroupStyleSections: View {
     }
 
     var body: some View {
-        Section("Colour") {
+        Section {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(GroupStyle.colorNames, id: \.self) { name in
                     Button {
@@ -76,9 +76,12 @@ struct GroupStyleSections: View {
                 }
             }
             .padding(.vertical, 4)
+        } header: {
+            SectionLabel("Colour")
         }
+        .dbCardRow()
 
-        Section("Icon") {
+        Section {
             LazyVGrid(columns: columns, spacing: 12) {
                 iconTile(nil)
                 ForEach(GroupStyle.iconNames, id: \.self) { icon in
@@ -86,7 +89,10 @@ struct GroupStyleSections: View {
                 }
             }
             .padding(.vertical, 4)
+        } header: {
+            SectionLabel("Icon")
         }
+        .dbCardRow()
     }
 
     /// `nil` is the "no icon" tile, which shows the group's initial.
