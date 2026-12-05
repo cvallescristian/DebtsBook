@@ -83,6 +83,11 @@ Deno.test("paid and settled up have their own switches", () => {
   assertEquals(wantsNotification({ ...allOn, notify_paid: false }, "paid"), false);
   assertEquals(wantsNotification({ ...allOn, notify_settled_up: false }, "settledUp"), false);
   assertEquals(wantsNotification({ ...allOn, notify_paid: false }, "created"), true);
+  assertEquals(wantsNotification({ ...allOn, notify_budgets: false }, "budgetUpdated"), false);
+  assertEquals(wantsNotification({ ...allOn, notify_reminders: false }, "reminder"), false);
+  assertEquals(wantsNotification({ ...allOn, notify_friend_requests: false }, "friendRequest"), false);
+  // A project without migration 0024 doesn't send these columns: they count as on.
+  assertEquals(wantsNotification(allOn, "friendRequest"), true);
 });
 
 Deno.test("unknown types ignore the per-type switches", () => {

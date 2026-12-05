@@ -86,7 +86,8 @@ type Device = DevicePreferences & { token: string; env: string };
 async function devicesFor(userID: string): Promise<Device[]> {
   const { data } = await supabase
     .from("device_tokens")
-    .select("token, env, notify_expense_changes, notify_paid, notify_settled_up")
+    // All columns, so this keeps working on a project without migration 0024 yet.
+    .select("*")
     .eq("user_id", userID);
   return (data ?? []) as Device[];
 }
@@ -164,7 +165,7 @@ async function handleReminder(reminder: ReminderRecord): Promise<string> {
   if (isStale(reminder.created_at, Date.now())) return "Stale";
   const recipient = await connectionRecipient(reminder.connection_id, reminder.sender_id);
   if (!recipient) return "No recipient";
-  const devices = await devicesFor(recipient);
+  const devices = (await devicesFor(recipient)).filter((device) => wantsNotification(device, "reminder"));
   if (!devices.length) return "No devices";
   const alert = reminderMessage(reminder, await friendName(recipient, reminder.sender_id));
   await send(devices, alert, { type: "reminder", connection_id: reminder.connection_id }, reminder.connection_id, reminder.id);
@@ -174,7 +175,7 @@ async function handleReminder(reminder: ReminderRecord): Promise<string> {
 async function handleFriendRequest(request: FriendRequestRecord): Promise<string> {
   if (!shouldNotifyFriendRequest(request)) return "Nothing to send";
   if (isStale(request.created_at, Date.now())) return "Stale";
-  const devices = await devicesFor(request.recipient_id);
+  const devices = (await devicesFor(request.recipient_id)).filter((device) => wantsNotification(device, "friendRequest"));
   if (!devices.length) return "No devices";
   // Senders are only ever shown by their @username, never an email.
   const { data: profile } = await supabase.from("profiles").select("username").eq("id", request.sender_id).maybeSingle();

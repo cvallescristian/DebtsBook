@@ -8,27 +8,42 @@ struct LockScreenView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        VStack(spacing: 16) {
-            IconTile(systemName: "lock.fill")
-
-            Text("DebtsBook is Locked")
-                .font(.title2.weight(.heavy))
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(Color.dbMuted)
+        ZStack {
+            Color.dbBrand.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Spacer()
+                Image(systemName: "wallet.bifold.fill")
+                    .font(.system(size: 50, weight: .semibold))
+                    .foregroundStyle(Color.dbBrand)
+                    .frame(width: 96, height: 96)
+                    .background(.white, in: RoundedRectangle.dbTile(size: 96))
+                    .accessibilityHidden(true)
+                Text("DebtsBook is locked")
+                    .font(.title.weight(.heavy))
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal)
+                Text(errorMessage ?? "Your balances stay hidden until you unlock.")
+                    .font(.body)
+                    .opacity(0.9)
+                    .multilineTextAlignment(.center)
+                Spacer()
+                Button {
+                    authenticate()
+                } label: {
+                    Label("Unlock with Face ID", systemImage: "faceid")
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(Color.dbBrand)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.white)
+                .controlSize(.large)
+                Text("Face ID not working? Your iPhone passcode works too.")
+                    .font(.footnote)
+                    .opacity(0.85)
+                    .multilineTextAlignment(.center)
             }
-
-            Button("Unlock", systemImage: "faceid") {
-                authenticate()
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .foregroundStyle(.white)
+            .padding(28)
         }
-        .padding()
         .task {
             authenticate()
         }

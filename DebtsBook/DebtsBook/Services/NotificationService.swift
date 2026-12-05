@@ -10,12 +10,18 @@ private struct DeviceTokenUpsert: Encodable {
     let notify_expense_changes: Bool
     let notify_paid: Bool
     let notify_settled_up: Bool
+    let notify_friend_requests: Bool
+    let notify_reminders: Bool
+    let notify_budgets: Bool
 }
 
 private struct DevicePreferencesUpdate: Encodable {
     let notify_expense_changes: Bool
     let notify_paid: Bool
     let notify_settled_up: Bool
+    let notify_friend_requests: Bool
+    let notify_reminders: Bool
+    let notify_budgets: Bool
 }
 
 /// Push notifications are sent server-side (supabase/functions/notify-activity) to every
@@ -27,6 +33,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     static let expenseChangesKey = "notifyExpenseChanges"
     static let paidKey = "notifyPaid"
     static let settledUpKey = "notifySettledUp"
+    static let friendRequestsKey = "notifyFriendRequests"
+    static let remindersKey = "notifyReminders"
+    static let budgetsKey = "notifyBudgets"
     private static let tokenKey = "apnsDeviceToken"
 
     private let client = SupabaseManager.shared.client
@@ -82,7 +91,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             env: apnsEnvironment,
             notify_expense_changes: preferences.notify_expense_changes,
             notify_paid: preferences.notify_paid,
-            notify_settled_up: preferences.notify_settled_up
+            notify_settled_up: preferences.notify_settled_up,
+            notify_friend_requests: preferences.notify_friend_requests,
+            notify_reminders: preferences.notify_reminders,
+            notify_budgets: preferences.notify_budgets
         )
         try? await client.from("device_tokens").upsert(upsert, onConflict: "token").execute()
     }
@@ -103,7 +115,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         DevicePreferencesUpdate(
             notify_expense_changes: isEnabled(expenseChangesKey),
             notify_paid: isEnabled(paidKey),
-            notify_settled_up: isEnabled(settledUpKey)
+            notify_settled_up: isEnabled(settledUpKey),
+            notify_friend_requests: isEnabled(friendRequestsKey),
+            notify_reminders: isEnabled(remindersKey),
+            notify_budgets: isEnabled(budgetsKey)
         )
     }
 

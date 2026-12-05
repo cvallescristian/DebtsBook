@@ -10,6 +10,8 @@ private enum SettingsRoute: Hashable {
     case currency
     case notifications
     case applePayImport
+    case sync
+    case security
 }
 
 struct SettingsView: View {
@@ -18,7 +20,15 @@ struct SettingsView: View {
     @Environment(\.tabReselectCount) private var tabReselectCount
 
     @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .system
-    @AppStorage("requireFaceID") private var requireFaceID: Bool = false
+    @AppStorage(AppLock.requireFaceIDKey) private var requireFaceID: Bool = false
+    @AppStorage(AppLock.delayKey) private var lockDelay = 0
+    @AppStorage(NotificationService.friendRequestsKey) private var notifyFriendRequests = true
+    @AppStorage(NotificationService.remindersKey) private var notifyReminders = true
+    @AppStorage(NotificationService.expenseChangesKey) private var notifyExpenseChanges = true
+    @AppStorage(NotificationService.paidKey) private var notifyPaid = true
+    @AppStorage(NotificationService.settledUpKey) private var notifySettledUp = true
+    @AppStorage(NotificationService.budgetsKey) private var notifyBudgets = true
+    private var syncStatus = SyncStatus.shared
     @AppStorage(NotificationService.enabledKey) private var notifyFriendChanges: Bool = false
     @Environment(\.modelContext) private var modelContext
     @State private var showingDeleteExpensesConfirmation = false
@@ -110,7 +120,7 @@ struct SettingsView: View {
                 LabeledContent {
                     Text("\(progress.done) of \(progress.total)")
                 } label: {
-                    Label("Setup guide", systemImage: "checklist")
+                    SettingsRowLabel(title: "Setup guide", systemImage: "checklist", colorName: "blue")
                 }
             }
             .tint(.primary)
@@ -119,6 +129,76 @@ struct SettingsView: View {
             SectionLabel("Getting Started")
         } footer: {
             Text("Go through the welcome steps again: profile, budgets and friends. Nothing you already set up is lost.")
+        }
+        .dbCardRow()
+    }
+
+    /// "2.0 (45)" from the bundle.
+    private static var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    private var notificationsText: String {
+        // Reads the stored switches so the row updates when they change.
+        _ = (notifyFriendRequests, notifyReminders, notifyExpenseChanges, notifyPaid, notifySettledUp, notifyBudgets)
+        return NotificationSummary.text(enabled: notifyFriendChanges)
+    }
+
+    private var securityText: String {
+        guard requireFaceID else { return "Off" }
+        return lockDelay == 0 ? "Face ID" : "Face ID · \(AppLock.label(forDelay: lockDelay).replacingOccurrences(of: "After ", with: ""))"
+    }
+
+    /// Sync, notifications and security. Sync and notifications need an account.
+    private var accountSection: some View {
+        Section {
+            if authService.isSignedIn {
+                NavigationLink(value: SettingsRoute.sync) {
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        let summary = SyncStatus.summary(
+                            isSignedIn: true,
+                            state: syncStatus.state,
+                            isOnline: syncStatus.isOnline,
+                            pendingChanges: syncStatus.pendingChanges,
+                            lastSyncedAt: syncStatus.lastSyncedAt,
+                            now: context.date
+                        )
+                        LabeledContent {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(summary.isWarning ? Color.orange : Color.dbPositive)
+                                    .frame(width: 8, height: 8)
+                                Text(summary.text)
+                                    .lineLimit(1)
+                            }
+                        } label: {
+                            SettingsRowLabel(title: "Sync & Backup", systemImage: "icloud.fill", colorName: "green")
+                        }
+                    }
+                }
+                .accessibilityIdentifier("syncLink")
+                NavigationLink(value: SettingsRoute.notifications) {
+                    LabeledContent {
+                        Text(notificationsText)
+                    } label: {
+                        SettingsRowLabel(title: "Notifications", systemImage: "bell.fill", colorName: "red")
+                    }
+                }
+                .accessibilityIdentifier("notificationSettingsLink")
+            }
+            NavigationLink(value: SettingsRoute.security) {
+                LabeledContent {
+                    Text(securityText)
+                } label: {
+                    SettingsRowLabel(title: "Security", systemImage: "lock.fill", colorName: "indigo")
+                }
+            }
+            .accessibilityIdentifier("securityLink")
+        } header: {
+            SectionLabel(authService.isSignedIn ? "Account & Sync" : "Security")
         }
         .dbCardRow()
     }
@@ -137,6 +217,7 @@ struct SettingsView: View {
                     }
                 }
                 .dbCardRow()
+                accountSection
                 gettingStartedSection
                 Section {
                     Picker("Appearance", selection: $appearanceMode) {
@@ -167,12 +248,12 @@ struct SettingsView: View {
                         LabeledContent {
                             Text("\(personalization.currencyCode) · \(AppCurrency.symbol(for: personalization.currencyCode))")
                         } label: {
-                            Label("Currency", systemImage: "globe")
+                            SettingsRowLabel(title: "Currency", systemImage: "globe", colorName: "teal")
                         }
                     }
                     .accessibilityIdentifier("currencyLink")
                     NavigationLink(value: SettingsRoute.applePayImport) {
-                        Label("Apple Pay Import", systemImage: "creditcard")
+                        SettingsRowLabel(title: "Apple Pay Import", systemImage: "creditcard.fill", colorName: "orange")
                     }
                 } header: {
                     SectionLabel("Money")
@@ -181,41 +262,18 @@ struct SettingsView: View {
                 }
                 .dbCardRow()
                 Section {
-                    // Pushes only come from connected friends, which need an account.
-                    if authService.isSignedIn {
-                        NavigationLink(value: SettingsRoute.notifications) {
-                            LabeledContent {
-                                Text(notifyFriendChanges ? "On" : "Off")
-                            } label: {
-                                Label("Notifications", systemImage: "bell")
-                            }
-                        }
-                        .accessibilityIdentifier("notificationSettingsLink")
-                    }
-                    Toggle(isOn: $requireFaceID) {
-                        Label("Require Face ID", systemImage: "faceid")
-                    }
-                } header: {
-                    SectionLabel(authService.isSignedIn ? "Notifications & Privacy" : "Privacy")
-                } footer: {
-                    if authService.isSignedIn {
-                        Text("Get a push when a connected friend adds, edits or settles a shared expense.")
-                    }
-                }
-                .dbCardRow()
-                Section {
                     Button {
                         exportURL = try? BackupService.exportData(context: modelContext)
                         showingExportShareSheet = exportURL != nil
                     } label: {
-                        Label("Export Data", systemImage: "square.and.arrow.up")
+                        SettingsRowLabel(title: "Export Data", systemImage: "square.and.arrow.up", colorName: "brown")
                     }
                     // Signed in, the account is the backup: importing would upload duplicates.
                     if !authService.isSignedIn {
                         Button {
                             showingImporter = true
                         } label: {
-                            Label("Import Data", systemImage: "square.and.arrow.down")
+                            SettingsRowLabel(title: "Import Data", systemImage: "square.and.arrow.down", colorName: "brown")
                         }
                     }
                 } header: {
@@ -226,6 +284,12 @@ struct SettingsView: View {
                     } else {
                         Text("Export saves a file with all your friends, expenses, budgets and activity. Import adds records from a file you exported before.")
                     }
+                }
+                .dbCardRow()
+                Section {
+                    LabeledContent("Version", value: Self.versionText)
+                } header: {
+                    SectionLabel("About")
                 }
                 .dbCardRow()
                 Section {
@@ -323,6 +387,10 @@ struct SettingsView: View {
                     NotificationSettingsView()
                 case .applePayImport:
                     ApplePayImportView()
+                case .sync:
+                    SyncBackupView()
+                case .security:
+                    SecurityView()
                 }
             }
             .onChange(of: tabReselectCount) {
@@ -395,7 +463,7 @@ struct SettingsView: View {
 }
 
 
-private struct ShareSheet: UIViewControllerRepresentable {
+struct ShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
