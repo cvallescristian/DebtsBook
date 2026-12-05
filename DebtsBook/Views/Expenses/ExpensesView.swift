@@ -36,6 +36,12 @@ struct ExpensesView: View {
     @State private var showingSharedNew = false
     private var sharedBudgets = SharedBudgetService.shared
 
+    // Written out: the private property above makes the synthesized init private, which older
+    // Xcode versions (CI) don't let #Preview use.
+    init(showingActivity: Binding<Bool>) {
+        _showingActivity = showingActivity
+    }
+
     private var overview: BudgetOverview {
         budgetOverview(expenses: expenses, budgets: budgets, groups: BudgetOrder.sorted(groups), period: range, offset: offset)
     }
