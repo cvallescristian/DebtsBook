@@ -4,6 +4,9 @@ import SwiftData
 /// The New / Edit Expense form, top to bottom in the order you think: what, how much, who, which budget.
 /// Date and note stay small. New Expense also passes learned suggestions.
 struct ExpenseForm: View {
+    /// The big amount grows with the text size, but only so far: it's already the largest thing on screen.
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 52
+    @ScaledMetric(relativeTo: .title) private var symbolSize: CGFloat = 30
 
     enum Field: Hashable {
         case title, amount, note, customOwed
@@ -191,11 +194,11 @@ struct ExpenseForm: View {
     private var amountField: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(AppCurrency.symbol(for: AppCurrency.code))
-                .font(.system(size: 30, weight: .bold))
+                .font(.system(size: min(symbolSize, 44), weight: .bold))
                 .foregroundStyle(Color.dbMuted)
             TextField("0.00", text: $draft.amountText)
                 .keyboardType(.decimalPad)
-                .font(.system(size: 52, weight: .black))
+                .font(.system(size: min(amountSize, 76), weight: .black))
                 .monospacedDigit()
                 .tracking(-1.5)
                 .fixedSize()
@@ -355,21 +358,15 @@ struct ExpenseForm: View {
 
     private var dateAndNote: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                DatePicker("Date", selection: $draft.date, displayedComponents: .date)
-                    .labelsHidden()
-                if !showsNote {
-                    Button {
-                        showsNote = true
-                        focus.wrappedValue = .note
-                    } label: {
-                        Label("Add note", systemImage: "square.and.pencil")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 36)
-                            .background(Color.dbSurface, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
+            // Side by side when they fit; at large text sizes the note button goes under the date.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    datePicker
+                    noteButton
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    datePicker
+                    noteButton
                 }
             }
             if showsNote {
@@ -379,6 +376,32 @@ struct ExpenseForm: View {
                     .padding(12)
                     .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
             }
+        }
+    }
+}
+
+private extension ExpenseForm {
+    var datePicker: some View {
+        DatePicker("Date", selection: $draft.date, displayedComponents: .date)
+            .labelsHidden()
+    }
+
+    @ViewBuilder
+    var noteButton: some View {
+        if !showsNote {
+            Button {
+                showsNote = true
+                focus.wrappedValue = .note
+            } label: {
+                Label("Add note", systemImage: "square.and.pencil")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 36)
+                    .background(Color.dbSurface, in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
     }
 }

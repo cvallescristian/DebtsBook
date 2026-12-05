@@ -90,8 +90,14 @@ struct SettingsView: View {
                         onboardingIsFresh = false
                         showingOnboarding = true
                     } label: {
-                        Label("Continue Setup", systemImage: "arrow.right")
-                            .frame(maxWidth: .infinity)
+                        // Built by hand: a Label in a list row hides its icon and clipped the text at large sizes.
+                        HStack(spacing: 8) {
+                            Image(systemName: "arrow.right")
+                            Text("Continue Setup")
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                 }
