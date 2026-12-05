@@ -1,61 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct FriendRow: View {
-
-    let friend: Friend
-    let balance: Decimal
-
-    var body: some View {
-        HStack(spacing: 12) {
-            FriendAvatar(name: friend.name, photoData: friend.photoData, iconName: friend.iconName)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(friend.name)
-                        .font(.body)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    SyncIcon(item: friend)
-                        .font(.caption)
-                }
-
-                if friend.linkedUserID != nil {
-                    HStack(spacing: 4) {
-                        Image(systemName: "link.circle.fill")
-                        Text("Connected")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.blue)
-                } else if friend.connectionID != nil {
-                    HStack(spacing: 4) {
-                        Image(systemName: "hourglass")
-                        Text("Invite Pending")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            if balance == 0 {
-                Label("Settled up", systemImage: "checkmark.circle.fill")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-            } else {
-                Text(balance, format: .currency(code: "NZD").sign(strategy: .always()))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(balance > 0 ? .green : .red)
-                    .lineLimit(1)
-                    .layoutPriority(1)
-            }
-        }
-    }
-}
-
 struct FriendAvatar: View {
     let name: String
     var photoData: Data? = nil
@@ -68,10 +13,9 @@ struct FriendAvatar: View {
         return letters.isEmpty ? "?" : String(letters).uppercased()
     }
 
-    private var color: Color {
-        let hash = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
-        let palette: [Color] = [.blue, .purple, .orange, .pink, .teal, .indigo, .green]
-        return palette[hash % palette.count]
+    /// Rounded square, scaled from the 36pt design size.
+    private var shape: RoundedRectangle {
+        .dbTile(size: size)
     }
 
     var body: some View {
@@ -81,32 +25,24 @@ struct FriendAvatar: View {
                     .resizable()
                     .scaledToFill()
             } else if let iconName {
-                Circle()
-                    .fill(color.opacity(0.15))
+                shape
+                    .fill(Color.dbBrandTint)
                     .overlay {
                         Image(systemName: iconName)
                             .font(.system(size: size * 0.42, weight: .semibold))
-                            .foregroundStyle(color)
+                            .foregroundStyle(.tint)
                     }
             } else {
-                Circle()
-                    .fill(color.opacity(0.15))
+                shape
+                    .fill(Color.dbBrandTint)
                     .overlay {
                         Text(initials)
-                            .font(.system(size: size * 0.4, weight: .semibold))
-                            .foregroundStyle(color)
+                            .font(.system(size: size * 0.4, weight: .bold))
+                            .foregroundStyle(.tint)
                     }
             }
         }
         .frame(width: size, height: size)
-        .clipShape(Circle())
-    }
-}
-
-#Preview {
-    List {
-        FriendRow(friend: Friend(name: "Testing Friend"), balance: 42.50)
-        FriendRow(friend: Friend(name: "valles.cristian1992@gmail.com"), balance: 0)
-        FriendRow(friend: Friend(name: "Jane Doe"), balance: -18)
+        .clipShape(shape)
     }
 }

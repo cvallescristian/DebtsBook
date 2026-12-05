@@ -20,6 +20,7 @@ struct ApplePayImportView: View {
             Section {
                 Text("Each Apple Pay payment you make is added to Expenses › Pending, ready to log or dismiss.")
             }
+            .dbCardRow()
             Section {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     Label {
@@ -33,22 +34,25 @@ struct ApplePayImportView: View {
                 Link(destination: Self.guideURL) {
                     Label("Open Full Guide", systemImage: "safari")
                 }
-                Button("Open Shortcuts") {
+                Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
                     if let url = URL(string: "shortcuts://") {
                         UIApplication.shared.open(url)
                     }
                 }
             } header: {
-                Text("Set Up Once")
+                SectionLabel("Set Up Once")
             } footer: {
                 Text("The full guide has step-by-step instructions for your iOS version.")
             }
+            .dbCardRow()
             Section {
                 Text("Test with a real Apple Pay payment: the ▶︎ button in Shortcuts runs without one and shows an error. Only Apple Pay payments are captured, not physical cards or bank transfers. Payments stay on this device and are never uploaded.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
             }
+            .dbCardRow()
         }
+        .dbScreenBackground()
         .navigationTitle("Apple Pay Import")
         .navigationBarTitleDisplayMode(.inline)
     }

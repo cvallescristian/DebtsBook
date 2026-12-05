@@ -5,28 +5,51 @@ private struct ConfirmationModal: View {
     let title: String
     let message: String
     let confirmLabel: String
+    let confirmIcon: String
     let successMessage: String
     let isDestructive: Bool
     let onConfirm: (() -> Void)?
     let onConfirmAsync: (() async -> Bool)?
 
     @State private var showingSuccess = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var successIconSize: CGFloat = 44
     @Environment(\.dismiss) private var dismiss
+    /// The sheet fits its content, so large text sizes grow it instead of cutting it off.
+    @State private var contentHeight: CGFloat = 230
 
     var body: some View {
+        ScrollView {
+            content
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    contentHeight = height
+                }
+        }
+        // Scrolls only when the content is taller than the screen allows.
+        .scrollBounceBehavior(.basedOnSize)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.8), value: showingSuccess)
+        .presentationDetents([.height(contentHeight)])
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(showingSuccess)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         Group {
             if showingSuccess {
                 VStack(spacing: 12) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 44))
-                        .foregroundColor(.green)
+                        .font(.system(size: successIconSize))
+                        .foregroundColor(.dbPositive)
                     Text(successMessage)
                         .font(.headline)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 60)
-                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
             } else {
                 VStack(spacing: 24) {
                     VStack(spacing: 8) {
@@ -35,25 +58,27 @@ private struct ConfirmationModal: View {
                             .multilineTextAlignment(.center)
                         Text(message)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.dbMuted)
                             .multilineTextAlignment(.center)
                     }
                     .padding(.top, 24)
                     .padding(.horizontal)
 
                     VStack(spacing: 8) {
-                        Button(confirmLabel, role: isDestructive ? .destructive : nil) {
+                        Button(role: isDestructive ? .destructive : nil) {
                             confirmTapped()
+                        } label: {
+                            Label(confirmLabel, systemImage: confirmIcon)
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(isDestructive ? .red : .accentColor)
+                        .tint(isDestructive ? .dbDestructive : .dbAccent)
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
 
-                        Button("Cancel") {
+                        Button("Cancel", systemImage: "xmark") {
                             dismiss()
                         }
-                        .buttonStyle(.bordered)
+                        .dbSecondaryButton()
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
                     }
@@ -62,10 +87,6 @@ private struct ConfirmationModal: View {
                 }
             }
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: showingSuccess)
-        .presentationDetents([.height(230)])
-        .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(showingSuccess)
     }
 
     private func confirmTapped() {
@@ -98,13 +119,14 @@ extension View {
         title: String,
         message: String,
         confirmLabel: String = "Confirm",
+        confirmIcon: String? = nil,
         successMessage: String,
         isDestructive: Bool = true,
         onConfirm: @escaping () -> Void,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, successMessage: successMessage, isDestructive: isDestructive, onConfirm: onConfirm, onConfirmAsync: nil)
+            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, confirmIcon: confirmIcon ?? (isDestructive ? "trash" : "checkmark"), successMessage: successMessage, isDestructive: isDestructive, onConfirm: onConfirm, onConfirmAsync: nil)
         }
     }
 
@@ -116,13 +138,14 @@ extension View {
         title: String,
         message: String,
         confirmLabel: String = "Confirm",
+        confirmIcon: String? = nil,
         successMessage: String,
         isDestructive: Bool = true,
         onConfirm: @escaping () async -> Bool,
         onDismiss: (() -> Void)? = nil
     ) -> some View {
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
-            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, successMessage: successMessage, isDestructive: isDestructive, onConfirm: nil, onConfirmAsync: onConfirm)
+            ConfirmationModal(title: title, message: message, confirmLabel: confirmLabel, confirmIcon: confirmIcon ?? (isDestructive ? "trash" : "checkmark"), successMessage: successMessage, isDestructive: isDestructive, onConfirm: nil, onConfirmAsync: onConfirm)
         }
     }
 }

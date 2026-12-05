@@ -148,6 +148,8 @@ struct PersonalExpenseRow: Codable, OwnerRow {
     let date: Date
     let paid_by_me: Bool
     let split_type: String
+    /// Only for custom splits; nil keeps older rows and projects without the column (0016) working on pull.
+    var owed_amount: Decimal?
     let is_settled: Bool
     var updated_at: Date?
     var deleted_at: Date?
@@ -164,6 +166,9 @@ struct PersonalExpenseRow: Codable, OwnerRow {
         try c.encode(date, forKey: .date)
         try c.encode(paid_by_me, forKey: .paid_by_me)
         try c.encode(split_type, forKey: .split_type)
+        if let owed_amount {
+            try c.encode(owed_amount, forKey: .owed_amount)
+        }
         try c.encode(is_settled, forKey: .is_settled)
     }
 }
@@ -276,7 +281,8 @@ struct OwnerSyncService {
             return PersonalExpenseRow(
                 id: expense.remoteID!, owner_id: ownerID, group_id: groupID, friend_id: friendID,
                 title: expense.title, amount: expense.amount, comment: expense.comment, date: expense.date,
-                paid_by_me: expense.paidByMe, split_type: expense.splitType.rawValue, is_settled: expense.isSettled
+                paid_by_me: expense.paidByMe, split_type: expense.splitType.rawValue,
+                owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil, is_settled: expense.isSettled
             )
         }
         try await pushRows(Activity.self, table: "personal_activities") { (activity: Activity) -> PersonalActivityRow? in
@@ -438,6 +444,7 @@ struct OwnerSyncService {
             expense.group = row.group_id.flatMap { groupsByID[$0] }
             expense.paidByMe = row.paid_by_me
             expense.splitType = SplitType(rawValue: row.split_type) ?? .equally
+            expense.customOwedAmount = expense.splitType == .custom ? row.owed_amount : nil
             expense.isSettled = row.is_settled
             return expense
         }

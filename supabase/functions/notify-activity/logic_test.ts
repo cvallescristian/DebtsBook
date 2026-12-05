@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { type ActivityRecord, isStale, message, recipientFor, STALE_AFTER_MS, timingSafeEqual, wantsNotification } from "./logic.ts";
+import { type ActivityRecord, friendRequestMessage, isStale, message, recipientFor, reminderMessage, shouldNotifyFriendRequest, STALE_AFTER_MS, timingSafeEqual, wantsNotification } from "./logic.ts";
 
 const activity = (overrides: Partial<ActivityRecord> = {}): ActivityRecord => ({
   id: "a1",
@@ -55,6 +55,12 @@ Deno.test("messages per activity type", () => {
     body: "“Dinner”",
   });
   assertEquals(message(activity({ type: "paid" }), "Ana").title, "Ana marked an expense as paid");
+  assertEquals(message(activity({ type: "budgetCreated", expense_title: "Groceries", amount: 600 }), "Ana"), {
+    title: "Ana shared a budget with you",
+    body: "“Groceries” · $600.00 limit",
+  });
+  assertEquals(message(activity({ type: "budgetUpdated", expense_title: "Trip", amount: 0 }), "Ana").body, "“Trip” · No limit");
+  assertEquals(message(activity({ type: "budgetDeleted", expense_title: "Groceries" }), "Ana").title, "Ana deleted a shared budget");
   assertEquals(message(activity({ type: "settledUp", amount: 56.5 }), "Ana"), {
     title: "Ana settled up with you",
     body: "$56.50",
@@ -77,9 +83,29 @@ Deno.test("paid and settled up have their own switches", () => {
   assertEquals(wantsNotification({ ...allOn, notify_paid: false }, "paid"), false);
   assertEquals(wantsNotification({ ...allOn, notify_settled_up: false }, "settledUp"), false);
   assertEquals(wantsNotification({ ...allOn, notify_paid: false }, "created"), true);
+  assertEquals(wantsNotification({ ...allOn, notify_budgets: false }, "budgetUpdated"), false);
+  assertEquals(wantsNotification({ ...allOn, notify_reminders: false }, "reminder"), false);
+  assertEquals(wantsNotification({ ...allOn, notify_friend_requests: false }, "friendRequest"), false);
+  // A project without migration 0024 doesn't send these columns: they count as on.
+  assertEquals(wantsNotification(allOn, "friendRequest"), true);
 });
 
 Deno.test("unknown types ignore the per-type switches", () => {
   const allOff = { notify_expense_changes: false, notify_paid: false, notify_settled_up: false };
   assertEquals(wantsNotification(allOff, "somethingNew"), true);
+});
+
+Deno.test("reminder message names the amount and what for", () => {
+  const reminder = { id: "r1", connection_id: "c1", sender_id: "alice", amount: 94, summary: "Ramen night, Groceries", created_at: "2026-12-04T10:00:00Z" };
+  assertEquals(reminderMessage(reminder, "Cristian"), { title: "Reminder from Cristian", body: "You owe $94.00 for Ramen night, Groceries." });
+  assertEquals(reminderMessage({ ...reminder, summary: " " }, "Cristian").body, "You owe $94.00.");
+});
+
+Deno.test("friend requests only notify a known recipient while pending", () => {
+  const request = { id: "f1", sender_id: "alice", recipient_id: "bob", status: "pending", created_at: "2026-12-04T10:00:00Z" };
+  assertEquals(shouldNotifyFriendRequest(request), true);
+  assertEquals(shouldNotifyFriendRequest({ ...request, recipient_id: null }), false);
+  assertEquals(shouldNotifyFriendRequest({ ...request, status: "cancelled" }), false);
+  assertEquals(shouldNotifyFriendRequest({ ...request, recipient_id: "alice" }), false);
+  assertEquals(friendRequestMessage("alice@example.com").body, "alice@example.com wants to connect and share expenses on DebtsBook.");
 });

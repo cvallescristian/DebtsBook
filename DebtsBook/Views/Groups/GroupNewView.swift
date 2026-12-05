@@ -17,9 +17,11 @@ struct GroupNewView: View {
         NavigationStack {
             Form {
                 GroupStylePreview(name: name, colorName: colorName, iconName: iconName)
+                    .dbCardRow()
 
                 TextField("Name", text: $name)
                     .focused($isInputFocused)
+                    .dbCardRow()
 
                 GroupStyleSections(name: name, colorName: $colorName, iconName: iconBinding)
             }
@@ -34,7 +36,8 @@ struct GroupNewView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(Text("New Group"))
+            .dbScreenBackground()
+            .navigationTitle(Text("New Budget"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -47,7 +50,7 @@ struct GroupNewView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(.blue)
+                    .tint(Color.dbAccent)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

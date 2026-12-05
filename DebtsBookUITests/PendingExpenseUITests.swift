@@ -14,7 +14,16 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     private func openExpenses() {
-        app.tabBars.buttons["Expenses"].tap()
+        app.buttons["tab.expenses"].tap()
+    }
+
+    /// Pending payments live behind the "to review" banner on the Expenses tab.
+    private func openReview() {
+        openExpenses()
+        let banner = app.buttons["reviewBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        banner.tap()
+        XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
     }
 
     private var pendingRow: XCUIElement {
@@ -22,7 +31,7 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     func testExpensesTabShowsPendingPayment() {
-        openExpenses()
+        openReview()
         XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Countdown"].exists)
         let header = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Pending · 1")).firstMatch
@@ -30,39 +39,43 @@ final class PendingExpenseUITests: XCTestCase {
     }
 
     func testTappingPendingPrefillsNewExpense() {
-        openExpenses()
+        openReview()
         pendingRow.tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.textFields["Title (e.g. Groceries)"].value as? String, "Countdown")
-        let amount = app.textFields["Amount"].value as? String ?? ""
-        XCTAssertTrue(amount.contains("42.50"), "Amount was \(amount)")
-        XCTAssertTrue(app.buttons["Just Me"].isSelected)
+        XCTAssertEqual(app.textFields["expenseTitle"].value as? String, "Countdown")
+        let amount = app.textFields["expenseAmount"].value as? String ?? ""
+        XCTAssertTrue(amount.contains("42.5"), "Amount was \(amount)")
+        // UI tests run signed out, where expenses are only "Just me".
+        XCTAssertFalse(app.buttons["With a friend"].exists)
     }
 
-    func testNewExpenseFromExpensesTabStartsAsJustMe() {
+    func testNewExpenseSignedOutIsJustMe() {
         openExpenses()
-        app.buttons["Add Expense"].tap()
+        app.buttons["tab.addExpense"].tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Just Me"].isSelected)
+        XCTAssertFalse(app.buttons["With a friend"].exists)
     }
 
     func testLoggingPendingCreatesExpenseAndClearsPending() {
-        openExpenses()
+        openReview()
         pendingRow.tap()
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
 
-        app.buttons["Just Me"].tap()
-        app.buttons["Create Expense"].tap()
+        app.buttons["addExpenseButton"].tap()
 
-        XCTAssertTrue(app.navigationBars["Expenses"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))
         XCTAssertFalse(pendingRow.exists)
-        XCTAssertTrue(app.staticTexts["Countdown"].exists)
+        app.buttons["Done"].tap()
+        let allExpenses = app.buttons["allExpensesLink"]
+        XCTAssertTrue(allExpenses.waitForExistence(timeout: 15))
+        allExpenses.tap()
+        XCTAssertTrue(app.staticTexts["Countdown"].waitForExistence(timeout: 15))
     }
 
     func testDismissingPendingRemovesItWithoutAnExpense() {
-        openExpenses()
+        openReview()
         XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
 
         pendingRow.swipeLeft()
@@ -70,15 +83,17 @@ final class PendingExpenseUITests: XCTestCase {
 
         XCTAssertFalse(pendingRow.waitForExistence(timeout: 2))
         XCTAssertFalse(app.staticTexts["Countdown"].exists)
-        XCTAssertTrue(app.staticTexts["No Expenses"].exists)
+        XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))
     }
 
     func testProfileOpensApplePayImportGuide() {
-        app.tabBars.buttons["Profile"].tap()
+        app.buttons["tab.settings"].tap()
+        // The row can start under the floating tab bar; scroll it clear before tapping.
+        app.swipeUp()
         app.buttons["Apple Pay Import"].tap()
 
         XCTAssertTrue(app.navigationBars["Apple Pay Import"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Open Shortcuts"].exists)
-        XCTAssertTrue(app.buttons["Open Full Guide"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["Open Full Guide"].exists)
     }
 }

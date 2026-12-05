@@ -46,6 +46,29 @@ enum AccountOwnership {
         }
     }
 
+    /// Signing out keeps your own expenses, budgets and settings but removes friends, their
+    /// expenses and activity from this iPhone. They stay on the server (no tombstones) and come
+    /// back on the next sign-in, whose pulls start from scratch.
+    static func removeFriendData(in context: ModelContext, defaults: UserDefaults = .standard) {
+        SyncChangeTracker.applyingSyncChanges(in: context) {
+            let expenses = (try? context.fetch(FetchDescriptor<Expense>())) ?? []
+            let activities = (try? context.fetch(FetchDescriptor<Activity>())) ?? []
+            let friends = (try? context.fetch(FetchDescriptor<Friend>())) ?? []
+            for expense in expenses where expense.friend != nil {
+                context.delete(expense)
+            }
+            for activity in activities where activity.friend != nil {
+                context.delete(activity)
+            }
+            for friend in friends {
+                context.delete(friend)
+            }
+        }
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("syncCursor.") {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     private static func count<T: PersistentModel>(of type: T.Type, in context: ModelContext) -> Int {
         (try? context.fetchCount(FetchDescriptor<T>())) ?? 0
     }

@@ -12,7 +12,7 @@ struct ExpenseGroupSection: View {
 
     var body: some View {
         Section {
-            Picker("Group", selection: $groupID) {
+            Picker("Budget", selection: $groupID) {
                 Text("None").tag(nil as PersistentIdentifier?)
                 ForEach(groups) { group in
                     Text(group.name)
@@ -20,21 +20,22 @@ struct ExpenseGroupSection: View {
                 }
             }
         } header: {
-            Text("Group")
+            SectionLabel("Budget")
         } footer: {
             footer
         }
+        .dbCardRow()
     }
 
     @ViewBuilder
     private var footer: some View {
         if let sharedShare {
             if groupID == nil {
-                Text("Pick a group to count your share in Reports.")
+                Text("Pick a budget to count your share in Expenses.")
             } else if sharedShare == 0 {
-                Text("None of this is your spending, so it won't count in Reports.")
+                Text("None of this is your spending, so it won't count in Expenses.")
             } else {
-                Text("Your share of \(sharedShare.formatted(.currency(code: "NZD"))) counts in Reports.")
+                Text("Your share of \(sharedShare.formatted(.currency(code: AppCurrency.code))) counts in Expenses.")
             }
         }
     }

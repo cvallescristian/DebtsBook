@@ -15,16 +15,14 @@ struct RedeemInviteView: View {
             VStack(spacing: 16) {
                 Spacer()
 
-                Image(systemName: "person.badge.key.fill")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.secondary)
+                IconTile(systemName: "person.badge.key.fill")
 
                 Text("Enter Invite Code")
-                    .font(.title2.bold())
+                    .font(.title2.weight(.heavy))
 
                 Text("Paste the code your friend shared with you to connect your accounts and sync expenses.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal)
 
@@ -39,7 +37,7 @@ struct RedeemInviteView: View {
                 if let errorMessage {
                     Text(errorMessage)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.dbNegative)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                 }
@@ -61,6 +59,7 @@ struct RedeemInviteView: View {
                 Spacer()
             }
             .padding()
+            .keyboardDoneButton()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -71,6 +70,7 @@ struct RedeemInviteView: View {
                 FriendEditView(friend: friend)
             }
         }
+        .presentationBackground(Color.dbBackground)
     }
 
     private func redeem() {

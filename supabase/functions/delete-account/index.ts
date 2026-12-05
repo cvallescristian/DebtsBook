@@ -99,6 +99,10 @@ Deno.serve(async (req) => {
   const code = appleAuthorizationCode(body);
   const appleRevoked = code ? await revokeApple(code) : false;
 
+  // Storage objects don't cascade with the user: remove the profile photo first (best effort).
+  const { error: photoError } = await admin.storage.from("avatars").remove([`${userID}/avatar.jpg`]);
+  if (photoError) console.error(`Removing the profile photo failed: ${photoError.message}`);
+
   const { error: deleteError } = await admin.auth.admin.deleteUser(userID);
   if (deleteError) {
     console.error(`Deleting user failed: ${deleteError.message}`);

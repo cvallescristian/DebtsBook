@@ -35,18 +35,22 @@ struct FriendEditView: View {
                         Spacer()
                     }
                 }
+                .dbCardRow()
                 .listRowBackground(Color.clear)
 
                 TextField("Name", text: $name)
                     .focused($isInputFocused)
 
                 Section {
-                    Button("Delete Friend", role: .destructive) {
+                    Button(role: .destructive) {
                         deleteAttempted = false
                         deleteSucceeded = false
                         showingDeleteConfirmation = true
+                    } label: {
+                        DestructiveLabel("Delete Friend", systemImage: "trash")
                     }
                 }
+                .dbCardRow()
             }
             .scrollDismissesKeyboard(.interactively)
             .confirmationModal(
@@ -73,6 +77,7 @@ struct FriendEditView: View {
             } message: {
                 Text(ConnectService.shared.lastError ?? FriendSyncService.shared.lastError ?? "Please check your connection and try again.")
             }
+            .dbScreenBackground()
             .navigationTitle(Text("Edit Friend"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -86,7 +91,7 @@ struct FriendEditView: View {
                         save()
                     }
                     .disabled(name.isEmpty)
-                    .tint(.blue)
+                    .tint(Color.dbAccent)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
