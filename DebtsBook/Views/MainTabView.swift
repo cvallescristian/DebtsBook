@@ -73,7 +73,9 @@ struct MainTabView: View {
         .task(id: router.pendingRoute) {
             guard let route = router.pendingRoute else { return }
             router.pendingRoute = nil
-            await open(route)
+            // Clearing the route restarts this task and cancels it, which would cancel open()'s
+            // network calls too, so it runs on its own.
+            Task { await open(route) }
         }
     }
 
