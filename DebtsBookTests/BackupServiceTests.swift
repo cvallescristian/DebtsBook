@@ -17,11 +17,12 @@ struct BackupServiceTests {
         "Activity": ["type", "expenseTitle", "friendName", "amount", "paidByMe", "performedByMe", "date", "expense", "friend"],
     ]
 
-    /// Fields deliberately left out: sync state is rebuilt on re-link, and pending Apple Pay
-    /// payments are short-lived, device-only drafts.
+    /// Fields deliberately left out: sync state is rebuilt on re-link, pending Apple Pay
+    /// payments are short-lived, device-only drafts, and a shared budget tag points at a server
+    /// budget that only exists while connected (it comes back with the next pull).
     private static let notBackedUp: [String: Set<String>] = [
         "Friend": ["remoteID", "linkedUserID", "connectionID", "lastSyncedAt", "isDirty"],
-        "Expense": ["remoteID", "isDirty", "groupNeedsSync", "groupDecided"],
+        "Expense": ["remoteID", "isDirty", "groupNeedsSync", "groupDecided", "sharedBudgetID"],
         "Activity": ["remoteID", "isDirty"],
         "ExpenseGroup": ["remoteID", "isDirty"],
         "Budget": ["remoteID", "isDirty"],
