@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 DebtsBook is an iOS app (SwiftUI + SwiftData) for tracking shared expenses with friends and personal spending with group budgets. All data lives on-device in SwiftData first — no account is required to use the app. An optional Supabase backend layered on top lets a user sign in to back up and sync all of their data (friends, groups, budgets, expenses, activity) to their account, and link up with one other person per friend to keep a shared expense history in sync between both of their devices.
 
+Signed out, the app is personal only: the Friends tab shows a sign-in card and new expenses are "Just me". Friends, shared expenses and shared budgets need an account. Signing out backs up first, then removes friend data from the device (`AccountOwnership.removeFriendData`, no tombstones); signing back in brings it back. A fresh install opens the welcome setup (`OnboardingView`: profile, budgets, friends); Settings › Setup guide reruns it, and Reset App starts it again.
+
 ## Commands
 
 Build and test via `xcodebuild` (no CocoaPods/SPM CLI workflow beyond what Xcode resolves automatically):
@@ -29,12 +31,17 @@ In practice it's usually faster to open `DebtsBook.xcodeproj` in Xcode and use �
 
 Views change data only through `DataStore` (`DebtsBook/DebtsBook/Services/DataStore.swift`): `DataStore.insert`, `DataStore.delete`, and `DataStore.commit` after editing properties. It schedules a sync, which saves (logging the change as dirty/tombstone via `SyncChangeTracker`) and uploads. CI runs `scripts/check-data-store.sh`, which fails on `modelContext.insert/delete` in views.
 
+### CI
+
+GitHub CI (`.github/workflows/ios.yml`) builds and tests on PRs into `main`, with the Xcode on `macos-latest`, which can be older than the local one. A view with a plain `private var` stored property (no property wrapper) gets a private synthesized initializer; newer Xcode lets `#Preview` use it, CI's doesn't. Give such views an explicit initializer.
+
 ### UI test rules
 
 UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on slow CI runners:
 - Never use fixed timers, in tests or in test-only hooks in the app. Wait for something visible (`waitForExistence(timeout: 15)`).
 - The test drives triggers (a tap, backgrounding and reopening the app); the app must not change state on its own clock in test mode.
 - Put logic in unit tests; keep UI tests to checking that screens are wired up.
+- The welcome setup never opens under tests; a UI test opts in with the `-showOnboarding` launch argument.
 - CI retries a failing test once (`-retry-tests-on-failure`) and uploads `TestResults.xcresult` on failure. Open it for screenshots before guessing.
 
 ### Buttons
@@ -51,7 +58,11 @@ Every screen with a text field must let people hide the keyboard: a Done button 
 ### Design system (Swiss Blue)
 
 Tokens and components live in `DebtsBook/Views/DesignSystem/` (`Theme.swift`, `Components.swift`).
-- Colors come from the `DB*` asset colors (light and dark, brand blues sampled from the app icon): `.dbBackground`, `.dbSurface`, `.dbInk`, `.dbMuted`, `.dbSeparator`, `.dbBrand`, `.dbBrandDeep`, `.dbBrandTint`, `.dbPositive` (you're owed), `.dbNegative` (you owe, red text), `.dbDestructive` (filled red buttons). Never hard-code `.blue`, `.green`, `.red` or system background colors; use `.tint` / `Color.accentColor` for brand blue. Group colors (`GroupStyle`) are the exception.
+- Neutral and money colors come from the `DB*` asset colors (light and dark): `.dbBackground`, `.dbSurface`, `.dbInk`, `.dbMuted`, `.dbSeparator`, `.dbPositive` (you're owed), `.dbNegative` (you owe, red text), `.dbDestructive` (filled red buttons).
+- Brand colors follow the accent the user picks (`Personalization`, device-only `UserDefaults`, in `DesignSystem/Personalization.swift`): `.dbAccent`, `.dbBrand`, `.dbBrandDeep`, `.dbBrandTint`. Never use `Color.accentColor` or hard-code `.blue`, `.green`, `.red` or system background colors. Group colors (`GroupStyle`) are the exception, and also color the `SettingsIcon` tiles.
+- Amounts use the user's currency (`AppCurrency.code`); amounts are never converted.
+- Every button has an icon (`Button(title, systemImage:)`; inside Lists add `.labelStyle(.titleAndIcon)`, which `.dbSecondaryButton()` already does). Destructive rows use `DestructiveLabel` so they stay red whatever the accent.
+- Settings rows use `SettingsRowLabel` (colored tile, title, optional caption).
 - Sizes come from `DBMetrics` (22pt cards, 12pt avatar tiles, field and small radii). Icons and avatars are rounded squares (`RoundedRectangle.dbTile(size:)`), not circles.
 - Lists and forms: `.dbScreenBackground()` on the List/Form, `.dbCardRow()` on each Section (or row), `SectionLabel("…")` as the section header. Non-list sheets add `.presentationBackground(Color.dbBackground)`.
 - Money: `AmountText` for amounts in rows, `.dbNumberStyle()` on any other currency `Text`, `SummaryCard` for the big brand card at the top of a screen, `Chip` for status on it, `IconTile` for the big symbol on sign-in/lock/invite screens.
@@ -91,7 +102,9 @@ Everything under `DebtsBook/DebtsBook/Services/` (note: nested one level deeper 
 - `SyncChangeTracker` — observes saves and marks changed `SyncedModel` rows `isDirty`, and records deletes of synced rows as `SyncTombstone`s. `Expense.syncTable` moves between `personal_expenses` (no linked friend) and the connection-shared `expenses`.
 - `OwnerSyncService` — syncs everything not shared through a connection (friends, groups, budgets, personal/unlinked expenses and activity) to the owner-only tables from migrations 0010/0011: pushes dirty rows and tombstones (`deleted_at`), pulls with a per-table since-cursor. Talks to the server through the `SyncBackend` protocol (faked in tests).
 - `SyncStatus` — observable state for the Settings `SyncStatusRow` and `SyncIcon`: syncing/failed, last synced, pending change count, online (via `NWPathMonitor`).
-- `NotificationService` — push permission and this device's row in `device_tokens`; pushes are sent server-side by the `notify-activity` Edge Function.
+- `NotificationService`: push permission and this device's row in `device_tokens`, including its per-type switches (`notify_expense_changes`, `notify_paid`, `notify_settled_up`, and since 0024 `notify_friend_requests`, `notify_reminders`, `notify_budgets`). Pushes are sent and filtered server-side by the `notify-activity` Edge Function.
+- `ProfileService`: your display name and photo (migration 0022, `set_display_name` / `set_avatar`), and connected friends' photos. Photos live in the private `avatars` storage bucket at `<user id>/avatar.jpg`.
+- `SharedBudgetService`: shared budgets with one connected friend (migration 0023). Server-first: they live in `shared_budgets` (RLS: the two members only) with a per-account device cache in `UserDefaults`, not in SwiftData. `Expense.sharedBudgetID` tags a shared expense (synced as `shared_budget_id`; the full amount counts). A server trigger logs `budgetCreated` / `budgetUpdated` / `budgetDeleted` activities. Refreshed by `syncAll`, cleared on sign out.
 - `ConnectService` — creates a shared `connections` row plus a redeemable invite code per friend; `redeemInvite` calls a Postgres RPC. A connection has at most two members (`user_a`/`user_b`).
 - `FriendRequestService` — friend requests by @username only (migrations 0017 to 0020); emails are never used to find anyone or shown to anyone. Usernames are set through `set_username` (profiles stay read-only for clients). `send_friend_request_to_username` needs your own username and enforces: not already connected, 20 sends a day, no re-asking someone who declined you within 30 days, blocked after 5 declines in 30 days. `search_usernames` autocompletes (prefix from 3 characters, 5 results, opt-out via `discoverable`, 60 searches an hour, connected people marked). Accepting reaches the same end state as `redeem_invite`. Also sends `reminders` (push to a connected friend, once a day, enforced by RLS). `notify-activity` handles INSERT webhooks on `activities`, `reminders` and `friend_requests`.
 - `FriendSyncService` — pushes/pulls `Friend` rows keyed by `remoteID`, and resolves `linkedUserID` once an invite is redeemed.
@@ -114,4 +127,4 @@ RLS policies backing all of this live in `supabase/migrations/`, applied in nume
 
 ### View structure
 
-Views are grouped by feature under `DebtsBook/Views/` (`Friends/`, `Groups/`, `Expenses/`, `Activity/`, `Settings/`), each typically with `...View` (list), `...DetailView`, `...NewView`, `...EditView`. `RootView` gates the UI on session restore → optional Face ID lock (`requireFaceID` in `@AppStorage`) → `MainTabView`, and, once sign-in flips true and `AccountOwnership` is confirmed, triggers `SyncCoordinator.syncAll`. Auth/account screens (`AuthView`, `AccountSwitchView`, `DeleteAccountView`, `SignInRequiredView`, invite flows) live directly under `DebtsBook/DebtsBook/Views/` rather than the feature-grouped `DebtsBook/Views/` tree — check both locations when looking for a view.
+Views are grouped by feature under `DebtsBook/Views/` (`Friends/`, `Groups/`, `Expenses/`, `Activity/`, `Settings/`), each typically with `...View` (list), `...DetailView`, `...NewView`, `...EditView`. `RootView` gates the UI on session restore → optional Face ID lock (`AppLock` in `Settings/SecurityView.swift`: `requireFaceID`, a lock delay, and `PrivacyShield`, a brand cover in its own window while the app isn't active) → `MainTabView`, and, once sign-in flips true and `AccountOwnership` is confirmed, triggers `SyncCoordinator.syncAll`. Auth/account screens (`AuthView`, `AccountSwitchView`, `DeleteAccountView`, `SignInRequiredView`, invite flows) live directly under `DebtsBook/DebtsBook/Views/` rather than the feature-grouped `DebtsBook/Views/` tree — check both locations when looking for a view.
