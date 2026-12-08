@@ -121,6 +121,15 @@ struct FriendDetailView: View {
     }
 
     var body: some View {
+        // After a delete the page can render once more while it closes; reading a deleted friend crashes.
+        if friend.isDeleted || friend.modelContext == nil {
+            Color.dbBackground
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         List {
             Section {
                 header

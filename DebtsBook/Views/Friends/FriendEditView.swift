@@ -4,6 +4,7 @@ import SwiftData
 struct FriendEditView: View {
     
     let friend: Friend
+    private let friendName: String
     var onDelete: () -> Void = {}
 
     @State private var name: String
@@ -20,6 +21,7 @@ struct FriendEditView: View {
     init(friend: Friend, onDelete: @escaping () -> Void = {}) {
         self.friend = friend
         self.onDelete = onDelete
+        self.friendName = friend.name
         _name = State(initialValue: friend.name)
         _photoData = State(initialValue: friend.photoData)
         _iconName = State(initialValue: friend.iconName)
@@ -55,10 +57,10 @@ struct FriendEditView: View {
             .scrollDismissesKeyboard(.interactively)
             .confirmationModal(
                 isPresented: $showingDeleteConfirmation,
-                title: "Delete \(friend.name)?",
+                title: "Delete \(friendName)?",
                 message: "This action cannot be undone.",
                 confirmLabel: "Delete",
-                successMessage: "\(friend.name) deleted",
+                successMessage: "\(friendName) deleted",
                 onConfirm: {
                     await delete()
                 },
@@ -67,6 +69,8 @@ struct FriendEditView: View {
                     if deleteSucceeded {
                         dismiss()
                         onDelete()
+                        // Removed locally only once the pop-up and both screens are closing, so nothing reads the deleted friend.
+                        DataStore.delete(friend, from: modelContext)
                     } else {
                         showingDeleteError = true
                     }
@@ -121,7 +125,6 @@ struct FriendEditView: View {
         guard await FriendSyncService.shared.delete(friend: friend) else {
             return false
         }
-        DataStore.delete(friend, from: modelContext)
         deleteSucceeded = true
         return true
     }
