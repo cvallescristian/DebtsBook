@@ -361,17 +361,27 @@ struct BudgetSummaryCard: View {
         return GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.25))
-                Capsule().fill(.white).frame(width: proxy.size.width * used)
+                Capsule().fill(cardBarColor(used: used)).frame(width: proxy.size.width * used)
                 if overview.isCurrent {
                     // Where spending would be if it were spread evenly over the period.
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(Color.yellow)
+                        .fill(Color.dbBrandDeep)
                         .frame(width: 3, height: 16)
                         .offset(x: proxy.size.width * overview.elapsed - 1.5)
                 }
             }
         }
         .frame(height: 8)
+    }
+
+    private func cardBarColor(used: Double) -> Color {
+        if used >= 0.95 {
+            return .dbNegative
+        }
+        if used >= 0.8 {
+            return .yellow
+        }
+        return .white
     }
 }
 
@@ -484,11 +494,11 @@ struct BudgetStatusRow: View {
     }
 
     private var barColor: Color {
-        if status.isOver {
+        if status.isOver || status.fractionUsed >= 0.95 {
             return .dbNegative
         }
         if status.fractionUsed >= 0.8 {
-            return .orange
+            return .yellow
         }
         return .dbAccent
     }
