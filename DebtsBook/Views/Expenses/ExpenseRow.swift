@@ -26,7 +26,7 @@ struct ExpenseRow: View {
                         .font(.caption)
                 }
                 Spacer()
-                if expense.isPersonal {
+                if expense.isPersonal || expense.isInSharedBudget {
                     AmountText(amount: expense.amount)
                 } else {
                     AmountText(amount: expense.signedAmount, tone: expense.paidByMe ? .positive : .negative, showsSign: true)
@@ -40,7 +40,10 @@ struct ExpenseRow: View {
                 }
                 SyncIcon(item: expense)
                 Spacer()
-                if !expense.isPersonal {
+                if expense.isInSharedBudget {
+                    Text("Shared budget")
+                        .foregroundStyle(Color.dbMuted)
+                } else if !expense.isPersonal {
                     Text(expense.isSettled ? "Paid" : "Unpaid")
                         .foregroundColor(expense.isSettled ? .dbPositive : .orange)
                 }
@@ -54,7 +57,7 @@ struct ExpenseRow: View {
 extension View {
     @ViewBuilder
     func settleSwipeAction(for expense: Expense, in modelContext: ModelContext) -> some View {
-        if expense.isPersonal {
+        if expense.isPersonal || expense.isInSharedBudget {
             self
         } else {
             settleSwipeActionContent(for: expense, in: modelContext)

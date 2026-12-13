@@ -95,6 +95,7 @@ struct SharedBudgetDetailView: View {
     @Query private var friends: [Friend]
     @State private var showingEdit = false
     @State private var showingAdd = false
+    @State private var viewingExpense: Expense?
     @Environment(\.dismiss) private var dismiss
     private var service = SharedBudgetService.shared
 
@@ -202,13 +203,19 @@ struct SharedBudgetDetailView: View {
                         .foregroundStyle(Color.dbMuted)
                 } else {
                     ForEach(tagged) { expense in
-                        ExpenseRow(expense: expense)
+                        Button {
+                            viewingExpense = expense
+                        } label: {
+                            ExpenseRow(expense: expense)
+                                .contentShape(Rectangle())
+                        }
+                        .tint(.primary)
                     }
                 }
             } header: {
                 SectionLabel("This \(budget.period.rawValue.lowercased())")
             } footer: {
-                Text("These are shared expenses, so each one also counts in your balance with \(friend.name).")
+                Text("Shared budget expenses don't change what you and \(friend.name) owe each other.")
             }
             .dbCardRow()
         }
@@ -228,6 +235,9 @@ struct SharedBudgetDetailView: View {
         }
         .sheet(isPresented: $showingAdd) {
             ExpenseNewView(friend: friend, sharedBudget: budget)
+        }
+        .sheet(item: $viewingExpense) { expense in
+            ExpenseDetailView(expense: expense)
         }
     }
 }
