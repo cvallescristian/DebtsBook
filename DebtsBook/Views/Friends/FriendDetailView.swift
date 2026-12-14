@@ -49,8 +49,9 @@ struct FriendDetailView: View {
             .sorted { $0.date > $1.date }
     }
 
+    // Shared budget expenses aren't owed, so they live on the budget's page, not here.
     private var openExpenses: [Expense] {
-        friendsExpenses.filter { !$0.isSettled }
+        friendsExpenses.filter { !$0.isSettled && !$0.isInSharedBudget }
     }
 
     private var settledExpenses: [Expense] {

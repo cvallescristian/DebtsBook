@@ -473,7 +473,11 @@ private struct SharedExpenseRow: View {
                     .foregroundStyle(Color.dbMuted)
             }
             Spacer()
-            AmountText(amount: expense.signedAmount, tone: tone, showsSign: true)
+            if expense.isInSharedBudget {
+                AmountText(amount: expense.amount)
+            } else {
+                AmountText(amount: expense.signedAmount, tone: tone, showsSign: true)
+            }
         }
         .opacity(expense.isSettled ? 0.55 : 1)
     }

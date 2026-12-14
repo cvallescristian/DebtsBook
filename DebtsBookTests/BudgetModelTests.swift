@@ -490,6 +490,20 @@ struct SharedBudgetTests {
         return expense
     }
 
+    @Test func sharedBudgetExpensesAreNotOwed() {
+        let now = Date()
+        let groceries = budget()
+        let inBudget = expense(80, in: groceries, paidByMe: true, now: now)
+        let regular = expense(40, in: nil, paidByMe: true, now: now)
+
+        #expect(inBudget.isInSharedBudget)
+        #expect(inBudget.owedAmount == 0)
+        #expect(inBudget.loggedAmount == 80)
+        #expect(!regular.isInSharedBudget)
+        #expect(regular.owedAmount == 20)
+        #expect([inBudget, regular].netBalance == 20)
+    }
+
     @Test func fullAmountsCountSplitByWhoPaid() {
         let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 15))!
         let groceries = budget()

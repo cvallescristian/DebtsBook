@@ -74,7 +74,18 @@ struct ExpenseDetailView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             }
-            if let friend = expense.friend {
+            if let friend = expense.friend, expense.isInSharedBudget {
+                Section {
+                    LabeledContent("With", value: friend.name)
+                    LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
+                    LabeledContent("Shared budget", value: SharedBudgetService.shared.budget(id: expense.sharedBudgetID)?.name ?? "Shared budget")
+                } header: {
+                    SectionLabel("Shared")
+                } footer: {
+                    Text("Shared budget expenses don't change what you and \(friend.name) owe each other.")
+                }
+                .dbCardRow()
+            } else if let friend = expense.friend {
                 Section {
                     LabeledContent("With", value: friend.name)
                     LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
@@ -120,7 +131,7 @@ struct ExpenseDetailView: View {
                 SectionLabel("Details")
             }
             .dbCardRow()
-            if !expense.isPersonal {
+            if !expense.isPersonal && !expense.isInSharedBudget {
                 Section {
                     Button {
                         toggleSettled(for: expense, in: modelContext)
@@ -176,7 +187,7 @@ struct ExpenseDetailView: View {
                 SyncIcon(item: expense)
             }
             .font(.subheadline)
-            if !expense.isPersonal {
+            if !expense.isPersonal && !expense.isInSharedBudget {
                 statusBadge
             }
         }
