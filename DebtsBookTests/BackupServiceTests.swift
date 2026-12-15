@@ -22,8 +22,8 @@ struct BackupServiceTests {
     /// budget that only exists while connected (it comes back with the next pull).
     private static let notBackedUp: [String: Set<String>] = [
         "Friend": ["remoteID", "linkedUserID", "connectionID", "lastSyncedAt", "isDirty"],
-        "Expense": ["remoteID", "isDirty", "groupNeedsSync", "groupDecided", "sharedBudgetID"],
-        "Activity": ["remoteID", "isDirty"],
+        "Expense": ["remoteID", "isDirty", "groupNeedsSync", "groupDecided", "sharedBudgetID", "needsSharedPush"],
+        "Activity": ["remoteID", "isDirty", "needsSharedPush"],
         "ExpenseGroup": ["remoteID", "isDirty"],
         "Budget": ["remoteID", "isDirty"],
         "SyncTombstone": ["table", "remoteID", "date"],

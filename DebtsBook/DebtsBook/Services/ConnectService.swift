@@ -125,10 +125,12 @@ final class ConnectService {
             let expenses = (try? context.fetch(FetchDescriptor<Expense>())) ?? []
             for expense in expenses where expense.friend?.persistentModelID == friend.persistentModelID {
                 expense.remoteID = nil
+                expense.needsSharedPush = false
             }
             let activities = (try? context.fetch(FetchDescriptor<Activity>())) ?? []
             for activity in activities where activity.friend?.persistentModelID == friend.persistentModelID {
                 activity.remoteID = nil
+                activity.needsSharedPush = false
             }
             lastError = nil
             return true

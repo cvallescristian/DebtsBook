@@ -15,6 +15,8 @@ import OSLog
 protocol SyncBackend {
     func upsert<Row: Encodable>(_ rows: [Row], into table: String) async throws
     func markDeleted(_ ids: [UUID], in table: String) async throws
+    /// Removes rows from a connection-shared table (expenses, activities), which still use hard deletes.
+    func hardDelete(_ ids: [UUID], in table: String) async throws
     /// Rows changed after `since` (all rows when nil), tombstones included.
     func fetchChanged<Row: Decodable>(_ table: String, since: Date?) async throws -> [Row]
 }
@@ -35,6 +37,14 @@ struct SupabaseSyncBackend: SyncBackend {
         guard !ids.isEmpty else { return }
         try await client.from(table)
             .update(DeletedAt(deleted_at: Date()))
+            .in("id", values: ids.map(\.uuidString))
+            .execute()
+    }
+
+    func hardDelete(_ ids: [UUID], in table: String) async throws {
+        guard !ids.isEmpty else { return }
+        try await client.from(table)
+            .delete()
             .in("id", values: ids.map(\.uuidString))
             .execute()
     }
@@ -418,7 +428,11 @@ struct OwnerSyncService {
         for (table, group) in byTable where Self.pushOrder.contains(table) {
             try await backend.markDeleted(group.map(\.remoteID), in: table)
         }
-        // Shared-table tombstones are dropped: those deletes already went out as hard deletes.
+        // Shared deletes go out straight away too, but that fails offline: send them again until
+        // the server confirms (deleting a row that's already gone is fine).
+        for (table, group) in byTable where SyncChangeTracker.sharedTables.contains(table) {
+            try await backend.hardDelete(group.map(\.remoteID), in: table)
+        }
         SyncChangeTracker.applyingSyncChanges(in: context) {
             for tombstone in tombstones {
                 context.delete(tombstone)

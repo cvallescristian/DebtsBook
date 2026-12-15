@@ -63,6 +63,16 @@ private final class FakeSyncBackend: SyncBackend {
         }
     }
 
+    /// Ids hard-deleted from the connection-shared tables, per table.
+    var hardDeleted: [String: [UUID]] = [:]
+
+    func hardDelete(_ ids: [UUID], in table: String) async throws {
+        if isOffline {
+            throw URLError(.notConnectedToInternet)
+        }
+        hardDeleted[table, default: []].append(contentsOf: ids)
+    }
+
     func fetchChanged<Row: Decodable>(_ table: String, since: Date?) async throws -> [Row] {
         let rows = (tables[table] ?? [:]).values.filter { object in
             guard let since else { return true }
@@ -429,5 +439,42 @@ struct OwnerSyncServiceTests {
         try await service.pull()
 
         #expect(try context.fetch(FetchDescriptor<Expense>()).isEmpty)
+    }
+
+    /// A shared expense deleted offline: the delete is sent again on every sync until the server
+    /// confirms it, instead of being dropped (which brought the expense back on the next pull).
+    @Test func sharedDeleteIsRetriedUntilTheServerConfirms() async throws {
+        let context = try makeContext()
+        let remoteID = UUID()
+        context.insert(SyncTombstone(table: "expenses", remoteID: remoteID))
+        try context.save()
+
+        backend.isOffline = true
+        let mine = FetchDescriptor<SyncTombstone>(predicate: #Predicate { $0.remoteID == remoteID })
+        await #expect(throws: URLError.self) { try await makeService(context).push() }
+        #expect(try context.fetchCount(mine) == 1)
+
+        backend.isOffline = false
+        try await makeService(context).push()
+        #expect(backend.hardDeleted["expenses"]?.contains(remoteID) == true)
+        #expect(try context.fetchCount(mine) == 0)
+    }
+
+    /// An unconfirmed shared upload shows as waiting and counts as a pending change.
+    @Test func unconfirmedSharedUploadIsPending() throws {
+        let context = try makeContext()
+        let ana = Friend(name: "Ana")
+        ana.linkedUserID = UUID()
+        let dinner = Expense(title: "Dinner", amount: 40, friend: ana, date: date)
+        dinner.remoteID = UUID()
+        context.insert(ana)
+        context.insert(dinner)
+        try context.save()
+        #expect(dinner.isSynced)
+        let before = SyncStatus.countPending(in: context)
+
+        dinner.needsSharedPush = true
+        #expect(!dinner.isSynced)
+        #expect(SyncStatus.countPending(in: context) == before + 1)
     }
 }
