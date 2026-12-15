@@ -1,8 +1,8 @@
 import Foundation
 
-/// Today's exchange rates from Frankfurter (free, no key, European Central Bank rates updated once a
-/// working day). Only the two currency codes are sent. The last rate per pair is kept on the device,
-/// so it still works offline.
+/// Exchange rates from Frankfurter (free, no key, European Central Bank rates updated once a working
+/// day): today's, or a past day's for a backdated expense. Only the two currency codes (and the day)
+/// are sent. Rates are kept on the device, so they still work offline.
 @MainActor
 final class ExchangeRateService {
     static let shared = ExchangeRateService()
@@ -27,29 +27,51 @@ final class ExchangeRateService {
         self.session = session
     }
 
-    /// The last rate saved on this device, however old.
-    func cachedQuote(from: String, to: String) -> Quote? {
-        guard let data = defaults.data(forKey: Self.cachePrefix + from + to) else { return nil }
+    /// "2026-12-14" in the device's calendar.
+    nonisolated static func dayString(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// A past day's rate never changes, so it's kept under its own key. Today and later use the
+    /// latest rate.
+    private func cacheKey(from: String, to: String, on date: Date) -> String {
+        let key = Self.cachePrefix + from + to
+        return isPast(date) ? key + "." + Self.dayString(date) : key
+    }
+
+    private func isPast(_ date: Date) -> Bool {
+        date < Calendar.current.startOfDay(for: Date())
+    }
+
+    /// The rate saved on this device for that day (the latest one for today), however old.
+    func cachedQuote(from: String, to: String, on date: Date = Date()) -> Quote? {
+        guard let data = defaults.data(forKey: cacheKey(from: from, to: to, on: date)) else { return nil }
         return try? JSONDecoder().decode(Quote.self, from: data)
     }
 
-    /// Today's rate, or the last saved one when offline. nil when there's no live rate for the pair
-    /// and none was saved.
-    func quote(from: String, to: String) async -> Quote? {
-        let cached = cachedQuote(from: from, to: to)
+    /// The rate for the expense's day, or the saved one when offline. nil when there's no live rate
+    /// for the pair and none was saved.
+    func quote(from: String, to: String, on date: Date = Date()) async -> Quote? {
+        let cached = cachedQuote(from: from, to: to, on: date)
         guard CurrencyConversion.hasLiveRate(from: from, to: to) else { return cached }
-        if let cached, Date().timeIntervalSince(cached.fetchedAt) < Self.maxAge {
+        let past = isPast(date)
+        if let cached, past || Date().timeIntervalSince(cached.fetchedAt) < Self.maxAge {
             return cached
         }
-        var components = URLComponents(string: "https://api.frankfurter.dev/v1/latest")!
+        let path = past ? Self.dayString(date) : "latest"
+        var components = URLComponents(string: "https://api.frankfurter.dev/v1/\(path)")!
         components.queryItems = [URLQueryItem(name: "base", value: from), URLQueryItem(name: "symbols", value: to)]
         guard let url = components.url else { return cached }
+        var request = URLRequest(url: url)
+        // Fail fast offline instead of the default minute-long wait.
+        request.timeoutInterval = 10
         do {
-            let (data, response) = try await session.data(from: url)
+            let (data, response) = try await session.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200,
                   let parsed = Self.parse(data, to: to) else { return cached }
             let quote = Quote(rate: parsed.rate, day: parsed.day, fetchedAt: Date())
-            defaults.set(try? JSONEncoder().encode(quote), forKey: Self.cachePrefix + from + to)
+            defaults.set(try? JSONEncoder().encode(quote), forKey: cacheKey(from: from, to: to, on: date))
             return quote
         } catch {
             return cached

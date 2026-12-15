@@ -47,6 +47,11 @@ struct ExpenseForm: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 18)
             amountField
+            if let suggested = suggestedCurrency {
+                useBudgetCurrencyButton(suggested)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+            }
             if let code = draft.currencyCode {
                 conversion(code)
                     .padding(.top, 8)
@@ -75,7 +80,7 @@ struct ExpenseForm: View {
                         .padding(.top, 18)
                         .padding(.bottom, 8)
                     VStack(spacing: 0) {
-                        SplitOptionsPicker(amount: draft.amount ?? 0, friendName: selectedFriend.name, paidByMe: $draft.paidByMe, splitType: $draft.splitType, customOwedText: $draft.customOwedText, customFocus: focus)
+                        SplitOptionsPicker(amount: draft.amount ?? 0, friendName: selectedFriend.name, paidByMe: $draft.paidByMe, splitType: $draft.splitType, customOwedText: $draft.customOwedText, customFocus: focus, namesHomeCurrency: draft.isForeign)
                     }
                     .padding(.horizontal, DBMetrics.cardPadding)
                     .padding(.vertical, 6)
@@ -126,13 +131,12 @@ struct ExpenseForm: View {
         }
         .onAppear {
             showsNote = draft.trimmedComment != nil
+            followBudgetCurrency()
         }
-        // A budget paid in another currency switches the amount to it, until you pick one yourself.
         .onChange(of: budgetCurrency) {
-            guard !draft.currencyChosen else { return }
-            draft.useCurrency(budgetCurrency?.code, fee: budgetCurrency?.feePercent)
+            followBudgetCurrency()
         }
-        .task(id: draft.currencyCode) {
+        .task(id: rateKey) {
             await fetchRate()
         }
     }
@@ -145,15 +149,48 @@ struct ExpenseForm: View {
         return groups.first { $0.persistentModelID == draft.groupID }?.spendCurrency
     }
 
+    /// A budget paid in another currency switches the amount to it, but only before you type a
+    /// number (switching after would change what the number means) and until you pick one yourself.
+    private func followBudgetCurrency() {
+        guard !draft.currencyChosen, draft.typedAmount == nil else { return }
+        draft.useCurrency(budgetCurrency?.code, fee: budgetCurrency?.feePercent)
+    }
+
+    /// The budget's currency, offered as a button when the amount is typed in another one.
+    private var suggestedCurrency: BudgetCurrency? {
+        guard let budgetCurrency, draft.currencyCode != budgetCurrency.code, !draft.currencyChosen else { return nil }
+        return budgetCurrency
+    }
+
+    private func useBudgetCurrencyButton(_ currency: BudgetCurrency) -> some View {
+        Button {
+            pickCurrency(currency.code)
+        } label: {
+            Label("This budget is in \(currency.code). Use \(currency.code)", systemImage: "arrow.left.arrow.right")
+                .font(.footnote.weight(.semibold))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .accessibilityIdentifier("useBudgetCurrency")
+    }
+
+    /// The rate depends on the currency and the expense's day.
+    private var rateKey: String {
+        "\(draft.currencyCode ?? "")|\(ExchangeRateService.dayString(draft.date))"
+    }
+
     private func fetchRate() async {
         guard let code = draft.currencyCode, !draft.rateEdited else { return }
         let service = ExchangeRateService.shared
-        if let cached = service.cachedQuote(from: code, to: AppCurrency.code) {
+        let home = AppCurrency.code
+        if let cached = service.cachedQuote(from: code, to: home, on: draft.date) {
             draft.applyQuote(cached, for: code)
         }
         isFetchingRate = true
         defer { isFetchingRate = false }
-        if let quote = await service.quote(from: code, to: AppCurrency.code) {
+        if let quote = await service.quote(from: code, to: home, on: draft.date) {
             draft.applyQuote(quote, for: code)
         }
     }
@@ -345,7 +382,8 @@ struct ExpenseForm: View {
             return "Rate from \(date.formatted(.dateTime.day().month())). Saved in \(AppCurrency.code), with what you paid in \(code)."
         }
         if !CurrencyConversion.hasLiveRate(from: code, to: AppCurrency.code) && !draft.rateEdited {
-            return "There's no live rate for \(code). Type the rate from your bank or receipt."
+            let missing = CurrencyConversion.liveCodes.contains(code) ? AppCurrency.code : code
+            return "There's no live rate for \(missing). Type the rate from your bank or receipt."
         }
         return "Saved in \(AppCurrency.code), with what you paid in \(code)."
     }

@@ -15,6 +15,8 @@ struct SplitOptionsPicker: View {
     @Binding var splitType: SplitType
     @Binding var customOwedText: String
     var customFocus: FocusState<ExpenseForm.Field?>.Binding
+    /// The expense was typed in another currency: say the custom amount is in the home one.
+    var namesHomeCurrency = false
 
     private let options: [SplitOption] = [
         SplitOption(paidByMe: true, splitType: .equally),
@@ -99,16 +101,21 @@ struct SplitOptionsPicker: View {
             .background(Color.dbBackground, in: Capsule())
 
             HStack {
-                Text(paidByMe ? "\(friendName) owes you" : "You owe \(friendName)")
+                Text(customLabel)
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 TextField("0.00", text: $customOwedText)
                     .dbAmountField()
                     .frame(maxWidth: 150)
                     .focused(customFocus, equals: .customOwed)
-                    .accessibilityLabel(paidByMe ? "\(friendName) owes you" : "You owe \(friendName)")
+                    .accessibilityLabel(customLabel)
             }
         }
+    }
+
+    private var customLabel: String {
+        let label = paidByMe ? "\(friendName) owes you" : "You owe \(friendName)"
+        return namesHomeCurrency ? "\(label), in \(AppCurrency.code)" : label
     }
 
     private func payerButton(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {

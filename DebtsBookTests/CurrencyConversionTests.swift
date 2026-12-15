@@ -13,6 +13,23 @@ struct CurrencyConversionTests {
         #expect(CurrencyConversion.homeAmount(100, rate: Decimal(string: "1.2086")!, feePercent: 0) == Decimal(string: "120.86")!)
     }
 
+    @Test func zeroDecimalHomeCurrencyRoundsToWholeUnits() {
+        #expect(CurrencyConversion.digits(for: "JPY") == 0)
+        #expect(CurrencyConversion.homeAmount(200, rate: Decimal(string: "96.43")!, feePercent: Decimal(string: "2.5")!, digits: 0) == 19768)
+    }
+
+    @Test func tinyRatesKeepTheirPrecision() {
+        let rate = CurrencyConversion.roundedRate(Decimal(string: "0.0000553219")!)
+        #expect(rate == Decimal(string: "0.0000553219")!)
+        #expect(CurrencyConversion.rateText(rate) == "0.0000553219")
+        #expect(CurrencyConversion.homeAmount(1_000_000, rate: rate, feePercent: 0, digits: 2) == Decimal(string: "55.32")!)
+    }
+
+    @Test func pastDaysUseTheirOwnDayString() {
+        let date = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 7))!
+        #expect(ExchangeRateService.dayString(date) == "2026-03-07")
+    }
+
     @Test func draftAmountIsConvertedToHome() {
         let draft = ExpenseDraft()
         draft.amountText = "200"
