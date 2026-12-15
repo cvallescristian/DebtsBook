@@ -35,10 +35,8 @@ struct ExpenseNewView: View {
         _draft = State(initialValue: draft)
     }
 
-    private var suggestions: [ExpenseSuggestion] {
-        guard learnsFromHistory else { return [] }
-        return ExpenseSuggestions.learn(from: expenses)
-    }
+    /// Learned once when the screen opens; learning reads every expense, too slow for each redraw.
+    @State private var suggestions: [ExpenseSuggestion] = []
 
     private var budgetWarnings: [String] {
         guard let spendingAmount = draft.spendingAmount else { return [] }
@@ -54,6 +52,11 @@ struct ExpenseNewView: View {
                     .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
+            .onAppear {
+                if learnsFromHistory && suggestions.isEmpty {
+                    suggestions = ExpenseSuggestions.learn(from: expenses)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 Button {
                     save()

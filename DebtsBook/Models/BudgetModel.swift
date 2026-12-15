@@ -141,7 +141,7 @@ func exceededBudgetWarnings(
         return budgets.compactMap { budget in
             let interval = budget.period.dateInterval(containing: date)
             let existingTotal = expenses
-                .filter { $0.persistentModelID != excludedExpenseID && $0.countsAsSpending && interval.contains($0.date) }
+                .filter { interval.contains($0.date) && $0.persistentModelID != excludedExpenseID && $0.countsAsSpending }
                 .reduce(Decimal(0)) { $0 + $1.myShare }
             let newTotal = existingTotal + amount
             guard newTotal > budget.amount else { return nil }
@@ -164,7 +164,8 @@ func exceededBudgetWarnings(
 
     let interval = period.dateInterval(containing: date)
     let existingTotal = expenses
-        .filter { $0.persistentModelID != excludedExpenseID && $0.countsAsSpending && $0.group?.persistentModelID == groupID && interval.contains($0.date) }
+        // Date first: it rules out most expenses with one cheap read.
+        .filter { interval.contains($0.date) && $0.group?.persistentModelID == groupID && $0.persistentModelID != excludedExpenseID && $0.countsAsSpending }
         .reduce(Decimal(0)) { $0 + $1.myShare }
     let newTotal = existingTotal + amount
     guard newTotal > limit else { return [] }

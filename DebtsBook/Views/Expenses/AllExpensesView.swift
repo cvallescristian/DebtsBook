@@ -52,7 +52,7 @@ struct AllExpensesView: View {
         }
     }
 
-    private var sections: [(title: String, total: Decimal, expenses: [Expense])] {
+    private func sections(of filtered: [Expense]) -> [(title: String, total: Decimal, expenses: [Expense])] {
         let calendar = Calendar.current
         let component: Calendar.Component
         switch grouping {
@@ -124,6 +124,8 @@ struct AllExpensesView: View {
     }
 
     var body: some View {
+        // Filtered once per redraw (search reruns it on every letter).
+        let filtered = filtered
         List {
             Section {
                 filterChips
@@ -173,7 +175,7 @@ struct AllExpensesView: View {
                 .dbCardRow()
             }
 
-            ForEach(sections, id: \.title) { section in
+            ForEach(sections(of: filtered), id: \.title) { section in
                 Section {
                     ForEach(section.expenses) { expense in
                         Button {

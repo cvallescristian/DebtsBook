@@ -23,10 +23,15 @@ struct FriendView: View {
     @Query private var friends: [Friend]
     @Query private var expenses: [Expense]
 
-    private func balance(for friend: Friend) -> Decimal {
-        expenses
-            .filter { $0.friend?.persistentModelID == friend.persistentModelID }
-            .netBalance
+    /// Every friend's open balance from one read of the expenses.
+    private var balances: [PersistentIdentifier: Decimal] {
+        var result: [PersistentIdentifier: Decimal] = [:]
+        for expense in expenses where !expense.isSettled {
+            if let friend = expense.friend {
+                result[friend.persistentModelID, default: 0] += expense.signedAmount
+            }
+        }
+        return result
     }
 
     private var overallBalance: Decimal {
@@ -128,10 +133,10 @@ struct FriendView: View {
     }
 
     /// Friends with something open first (largest first), then settled ones by name.
-    private var orderedFriends: [Friend] {
+    private func orderedFriends(_ balances: [PersistentIdentifier: Decimal]) -> [Friend] {
         friends.sorted { lhs, rhs in
-            let left = abs(balance(for: lhs))
-            let right = abs(balance(for: rhs))
+            let left = abs(balances[lhs.persistentModelID] ?? 0)
+            let right = abs(balances[rhs.persistentModelID] ?? 0)
             if (left > 0) != (right > 0) {
                 return left > 0
             }
@@ -142,12 +147,12 @@ struct FriendView: View {
         }
     }
 
-    private var owedToYou: Decimal {
-        friends.map(balance(for:)).filter { $0 > 0 }.reduce(0, +)
+    private func owedToYou(_ balances: [PersistentIdentifier: Decimal]) -> Decimal {
+        friends.compactMap { balances[$0.persistentModelID] }.filter { $0 > 0 }.reduce(0, +)
     }
 
-    private var youOwe: Decimal {
-        -friends.map(balance(for:)).filter { $0 < 0 }.reduce(0, +)
+    private func youOwe(_ balances: [PersistentIdentifier: Decimal]) -> Decimal {
+        -friends.compactMap { balances[$0.persistentModelID] }.filter { $0 < 0 }.reduce(0, +)
     }
 
     private var sharedExpenses: [Expense] {
@@ -189,7 +194,8 @@ struct FriendView: View {
     }
 
     private var friendsList: some View {
-        List {
+        let balances = balances
+        return List {
             if !requests.incoming.isEmpty {
                 Section {
                     Button {
@@ -216,8 +222,8 @@ struct FriendView: View {
                 emptyState
             } else {
                 Section {
-                    OverallBalanceCard(total: overallBalance, owedToYou: owedToYou, youOwe: youOwe)
-                    peopleStrip
+                    OverallBalanceCard(total: overallBalance, owedToYou: owedToYou(balances), youOwe: youOwe(balances))
+                    peopleStrip(balances)
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
                 .listRowBackground(Color.clear)
@@ -287,12 +293,12 @@ struct FriendView: View {
         }
     }
 
-    private var peopleStrip: some View {
+    private func peopleStrip(_ balances: [PersistentIdentifier: Decimal]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 12) {
-                ForEach(orderedFriends) { friend in
+                ForEach(orderedFriends(balances)) { friend in
                     NavigationLink(value: FriendsRoute.friend(friend)) {
-                        FriendTile(friend: friend, balance: balance(for: friend))
+                        FriendTile(friend: friend, balance: balances[friend.persistentModelID] ?? 0)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("friendTile")
