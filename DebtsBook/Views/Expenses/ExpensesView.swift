@@ -60,7 +60,10 @@ struct ExpensesView: View {
     }
 
     var body: some View {
+        // Worked out once per redraw and passed down: each one reads every expense.
         let overview = overview
+        let fixedStatuses = fixedStatuses
+        let budgetSections = budgetSections(overview, fixedStatuses: fixedStatuses)
         NavigationStack(path: $path) {
             List {
                 Section {
@@ -111,7 +114,7 @@ struct ExpensesView: View {
                 ForEach(budgetSections, id: \.self) { section in
                     switch section {
                     case .regular: regularSection(overview, showsEdit: section == budgetSections.first)
-                    case .fixed: fixedSection(showsEdit: section == budgetSections.first)
+                    case .fixed: fixedSection(fixedStatuses, showsEdit: section == budgetSections.first)
                     case .shared: sharedSection(showsEdit: section == budgetSections.first)
                     }
                 }
@@ -197,8 +200,7 @@ struct ExpensesView: View {
     }
 
     /// The budget sections that have something to show, in the order the user chose.
-    private var budgetSections: [BudgetSection] {
-        let overview = overview
+    private func budgetSections(_ overview: BudgetOverview, fixedStatuses: [FixedBudgetStatus]) -> [BudgetSection] {
         var sections: [BudgetSection] = []
         let hasRegular = !overview.groups.isEmpty || overview.ungroupedSpent > 0
         if fixedBudgetsOnTop && !fixedStatuses.isEmpty {
@@ -253,7 +255,7 @@ struct ExpensesView: View {
     }
 
     /// One-off totals (a trip, a project), kept apart from the period total at the top.
-    private func fixedSection(showsEdit: Bool) -> some View {
+    private func fixedSection(_ fixedStatuses: [FixedBudgetStatus], showsEdit: Bool) -> some View {
         Section {
             ForEach(fixedStatuses) { status in
                 NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {

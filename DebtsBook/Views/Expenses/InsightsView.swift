@@ -16,14 +16,16 @@ struct InsightsView: View {
     private static let historyCount = 4
     private static let chartCount = 6
 
-    private func overview(at offset: Int) -> BudgetOverview {
-        budgetOverview(expenses: expenses, budgets: budgets, groups: BudgetOrder.sorted(groups), period: range, offset: offset)
-    }
-
     var body: some View {
-        let current = overview(at: offset)
-        let history = ((offset - Self.historyCount)..<offset).map(overview(at:))
-        let insights = budgetInsights(current, history: history, expenses: expenses)
+        // Every period on this screen comes from one read of the expenses.
+        let spending = SpendingIndex(expenses)
+        let sortedGroups = BudgetOrder.sorted(groups)
+        let periods = ((offset - max(Self.chartCount, Self.historyCount + 1) + 1)...offset).map {
+            budgetOverview(spending: spending, budgets: budgets, groups: sortedGroups, period: range, offset: $0)
+        }
+        let current = periods[periods.count - 1]
+        let history = Array(periods.suffix(Self.historyCount + 1).dropLast())
+        let insights = budgetInsights(current, history: history, spending: spending)
         let attention = insights.filter { $0.kind == .attention }
         let good = insights.filter { $0.kind == .good }
 
@@ -76,7 +78,7 @@ struct InsightsView: View {
             }
 
             Section {
-                trendChart(current: current)
+                trendChart(current: current, periods: periods)
                     .frame(height: 160)
                     .padding(.vertical, 8)
             } header: {
@@ -91,8 +93,8 @@ struct InsightsView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func trendChart(current: BudgetOverview) -> some View {
-        let periods = ((offset - Self.chartCount + 1)...offset).map(overview(at:))
+    private func trendChart(current: BudgetOverview, periods: [BudgetOverview]) -> some View {
+        let periods = Array(periods.suffix(Self.chartCount))
         let limit = current.totalLimit.map { Double(truncating: $0 as NSDecimalNumber) }
         return Chart {
             ForEach(periods, id: \.offset) { period in

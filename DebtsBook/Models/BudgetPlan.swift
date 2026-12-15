@@ -211,11 +211,6 @@ func fixedBudgetStatus(for group: ExpenseGroup, expenses: [Expense]) -> FixedBud
     return FixedBudgetStatus(group: group, limit: limit, start: group.fixedStart ?? group.createdAt, spent: spent)
 }
 
-/// Spending that belongs to a fixed budget stays out of the weekly/monthly/yearly view and Insights.
-private func excludingFixedBudgets(_ expenses: [Expense]) -> [Expense] {
-    expenses.filter { !($0.group?.isFixedBudget ?? false) }
-}
-
 /// The period a group's limit was last typed in, so "$1,200 a month" keeps reading that way. Device-only.
 enum BudgetRhythm {
     private static func key(for group: ExpenseGroup) -> String {
@@ -283,6 +278,47 @@ private func elapsedFraction(of interval: DateInterval, now: Date) -> Double {
     return now.timeIntervalSince(interval.start) / interval.duration
 }
 
+/// Each spending expense's figures, read once. SwiftData property reads are slow, so totalling
+/// every budget over several periods reads them from here instead of the models.
+/// Spending in fixed budgets is left out, as in the weekly/monthly/yearly view and Insights.
+struct SpendingIndex {
+    struct Entry {
+        let expense: Expense
+        let date: Date
+        let share: Decimal
+        let groupID: PersistentIdentifier?
+    }
+
+    let entries: [Entry]
+    let byGroup: [PersistentIdentifier: [Entry]]
+
+    init(_ expenses: [Expense]) {
+        var entries: [Entry] = []
+        entries.reserveCapacity(expenses.count)
+        for expense in expenses {
+            let group = expense.group
+            if group?.isFixedBudget == true || !expense.countsAsSpending {
+                continue
+            }
+            entries.append(Entry(expense: expense, date: expense.date, share: expense.myShare, groupID: group?.persistentModelID))
+        }
+        self.entries = entries
+        var byGroup: [PersistentIdentifier: [Entry]] = [:]
+        for entry in entries {
+            if let groupID = entry.groupID {
+                byGroup[groupID, default: []].append(entry)
+            }
+        }
+        self.byGroup = byGroup
+    }
+}
+
+private extension Array where Element == SpendingIndex.Entry {
+    func total(in interval: DateInterval) -> Decimal {
+        reduce(Decimal(0)) { interval.contains($1.date) ? $0 + $1.share : $0 }
+    }
+}
+
 func budgetOverview(
     expenses: [Expense],
     budgets: [Budget],
@@ -292,10 +328,22 @@ func budgetOverview(
     now: Date = Date(),
     rhythm: (ExpenseGroup) -> BudgetPeriod? = { BudgetRhythm.get(for: $0) }
 ) -> BudgetOverview {
+    budgetOverview(spending: SpendingIndex(expenses), budgets: budgets, groups: groups, period: period, offset: offset, now: now, rhythm: rhythm)
+}
+
+/// Same as above from an index built once, for screens that need several periods.
+func budgetOverview(
+    spending index: SpendingIndex,
+    budgets: [Budget],
+    groups: [ExpenseGroup],
+    period: BudgetPeriod,
+    offset: Int,
+    now: Date = Date(),
+    rhythm: (ExpenseGroup) -> BudgetPeriod? = { BudgetRhythm.get(for: $0) }
+) -> BudgetOverview {
     let groups = groups.filter { !$0.isFixedBudget }
-    let expenses = excludingFixedBudgets(expenses)
     let interval = period.dateInterval(offset: offset, from: now)
-    let spending = expenses.filter { $0.countsAsSpending && interval.contains($0.date) }
+    let spending = index.entries.filter { interval.contains($0.date) }
 
     let statuses = groups.map { group in
         // A budget set per month or year is judged over that whole month or year, not a slice of it.
@@ -306,9 +354,7 @@ func budgetOverview(
         // Anchor on today (or the viewed period's last moment) so a week starting in last month counts this month.
         let anchor = min(max(now, interval.start), interval.end.addingTimeInterval(-1))
         let measuredInterval = measured == period ? interval : measured.dateInterval(containing: anchor)
-        let spent = expenses
-            .filter { $0.countsAsSpending && $0.group?.persistentModelID == group.persistentModelID && measuredInterval.contains($0.date) }
-            .reduce(Decimal(0)) { $0 + $1.myShare }
+        let spent = (index.byGroup[group.persistentModelID] ?? []).total(in: measuredInterval)
         return GroupBudgetStatus(
             group: group,
             limit: groupLimit(for: group, period: measured, budgets: budgets),
@@ -332,8 +378,8 @@ func budgetOverview(
         offset: offset,
         interval: interval,
         groups: limited + tracking,
-        ungroupedSpent: spending.filter { $0.group == nil }.reduce(Decimal(0)) { $0 + $1.myShare },
-        totalSpent: spending.reduce(Decimal(0)) { $0 + $1.myShare },
+        ungroupedSpent: spending.filter { $0.groupID == nil }.reduce(Decimal(0)) { $0 + $1.share },
+        totalSpent: spending.reduce(Decimal(0)) { $0 + $1.share },
         totalLimit: totalLimit,
         elapsed: elapsed
     )
@@ -401,7 +447,10 @@ struct BudgetInsight: Identifiable {
 /// look at the last few periods for limits that are always too low, and point out money left over.
 /// `history` holds the overviews for the periods before this one, oldest first.
 func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], expenses: [Expense] = [], now: Date = Date()) -> [BudgetInsight] {
-    let expenses = excludingFixedBudgets(expenses)
+    budgetInsights(overview, history: history, spending: SpendingIndex(expenses), now: now)
+}
+
+func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], spending: SpendingIndex, now: Date = Date()) -> [BudgetInsight] {
     var insights: [BudgetInsight] = []
     let periodName = overview.period.rawValue.lowercased()
     let remaining = remainingUnits(in: overview, now: now)
@@ -446,7 +495,7 @@ func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], expen
 
     // Periods with no spending at all (often before the budget existed) say nothing about habits.
     let tracked = history.filter { $0.totalSpent > 0 }
-    insights += spendingPatternInsights(overview, tracked: tracked, expenses: expenses, now: now)
+    insights += spendingPatternInsights(overview, tracked: tracked, spending: spending, now: now)
 
     if let previous = history.last, previous.totalSpent > 0, let previousLeft = previous.totalLeft, previousLeft > 0 {
         insights.append(BudgetInsight(kind: .good, group: nil, title: "Last \(periodName) you were \(money(previousLeft)) under budget.", detail: "Consider moving it to savings so it doesn't get spent.", suggestedLimit: nil))
@@ -460,7 +509,7 @@ func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], expen
 
 /// Patterns beyond single budgets: pace against your usual, spending with no limit, one big purchase,
 /// and weekend-heavy spending.
-private func spendingPatternInsights(_ overview: BudgetOverview, tracked: [BudgetOverview], expenses: [Expense], now: Date) -> [BudgetInsight] {
+private func spendingPatternInsights(_ overview: BudgetOverview, tracked: [BudgetOverview], spending: SpendingIndex, now: Date) -> [BudgetInsight] {
     var insights: [BudgetInsight] = []
     let periodName = overview.period.rawValue.lowercased()
     let scope = overview.isCurrent ? "this \(periodName)" : periodName
@@ -487,22 +536,22 @@ private func spendingPatternInsights(_ overview: BudgetOverview, tracked: [Budge
         insights.append(BudgetInsight(kind: .attention, group: nil, title: "\(money(uncapped)) \(scope) has no limit.", detail: "That's \(share)% of your spending. Giving those budgets a limit keeps the total in check.", suggestedLimit: nil))
     }
 
-    let inPeriod = expenses.filter { $0.countsAsSpending && overview.interval.contains($0.date) }
+    let inPeriod = spending.entries.filter { overview.interval.contains($0.date) }
 
     // One purchase taking a big share.
-    if overview.totalSpent > 0, let biggest = inPeriod.max(by: { $0.myShare < $1.myShare }), inPeriod.count >= 3 {
-        let share = Double(truncating: (biggest.myShare / overview.totalSpent) as NSDecimalNumber)
+    if overview.totalSpent > 0, let biggest = inPeriod.max(by: { $0.share < $1.share }), inPeriod.count >= 3 {
+        let share = Double(truncating: (biggest.share / overview.totalSpent) as NSDecimalNumber)
         if share >= 0.3 {
-            insights.append(BudgetInsight(kind: .attention, group: biggest.group, title: "\(biggest.title) was \(Int((share * 100).rounded()))% of your spending \(scope).", detail: "One \(money(biggest.myShare)) purchase. Worth checking it was planned.", suggestedLimit: nil))
+            insights.append(BudgetInsight(kind: .attention, group: biggest.expense.group, title: "\(biggest.expense.title) was \(Int((share * 100).rounded()))% of your spending \(scope).", detail: "One \(money(biggest.share)) purchase. Worth checking it was planned.", suggestedLimit: nil))
         }
     }
 
     // Weekend-heavy spending over the last eight weeks.
     let calendar = Calendar.current
     if let since = calendar.date(byAdding: .weekOfYear, value: -8, to: now) {
-        let recent = expenses.filter { $0.countsAsSpending && $0.date >= since && $0.date <= now }
-        let total = recent.map(\.myShare).reduce(Decimal(0), +)
-        let weekend = recent.filter { calendar.isDateInWeekend($0.date) }.map(\.myShare).reduce(Decimal(0), +)
+        let recent = spending.entries.filter { $0.date >= since && $0.date <= now }
+        let total = recent.map(\.share).reduce(Decimal(0), +)
+        let weekend = recent.filter { calendar.isDateInWeekend($0.date) }.map(\.share).reduce(Decimal(0), +)
         if recent.count >= 8, total > 0 {
             let share = Double(truncating: (weekend / total) as NSDecimalNumber)
             if share >= 0.55 {

@@ -440,6 +440,46 @@ struct BudgetPlanTests {
         let current = budgetOverview(expenses: [], budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
         #expect(budgetInsights(current, history: history, now: now).isEmpty)
     }
+
+    /// The one-pass totals must match adding up every expense directly, for every budget and period.
+    @Test func overviewMatchesAddingUpEachExpense() {
+        let food = group("Food Index")
+        let transport = group("Transport Index")
+        let trip = group("Trip Index")
+        trip.fixedLimit = 500
+        let ana = Friend(name: "Ana Index")
+        context.insert(ana)
+        let groups = [food, transport, trip]
+        let budgets = [Budget(amount: 120, period: .week, group: food), Budget(amount: 500, period: .month, group: food)]
+        var expenses: [Expense] = []
+        for day in 0..<70 {
+            let date = Calendar.current.date(byAdding: .hour, value: -day * 20, to: now)!
+            expenses.append(Expense(title: "Lunch", amount: Decimal(10 + day % 7), group: groups[day % 3], date: date))
+            if day % 4 == 0 {
+                expenses.append(Expense(title: "Coffee", amount: 4, date: date))
+            }
+            if day % 5 == 0 {
+                let shared = Expense(title: "Dinner", amount: 60, friend: ana, paidByMe: day % 2 == 0, splitType: .equally, date: date)
+                shared.group = day % 10 == 0 ? food : nil
+                expenses.append(shared)
+            }
+        }
+
+        for period in [BudgetPeriod.week, .month] {
+            for offset in -3...0 {
+                let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: groups, period: period, offset: offset, now: now, rhythm: { _ in nil })
+                let interval = period.dateInterval(offset: offset, from: now)
+                let counted = expenses.filter { $0.countsAsSpending && !($0.group?.isFixedBudget ?? false) && interval.contains($0.date) }
+                #expect(overview.totalSpent == counted.reduce(Decimal(0)) { $0 + $1.myShare })
+                #expect(overview.ungroupedSpent == counted.filter { $0.group == nil }.reduce(Decimal(0)) { $0 + $1.myShare })
+                #expect(overview.groups.map(\.group.name).sorted() == ["Food Index", "Transport Index"])
+                for status in overview.groups {
+                    let spent = counted.filter { $0.group === status.group }.reduce(Decimal(0)) { $0 + $1.myShare }
+                    #expect(status.spent == spent, "\(status.group.name) \(period) \(offset)")
+                }
+            }
+        }
+    }
 }
 
 
