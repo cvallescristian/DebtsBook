@@ -70,6 +70,9 @@ final class ActivitySyncService {
             let byRemoteID = Dictionary(uniqueKeysWithValues: friendsSyncedActivities.compactMap { activity in
                 activity.remoteID.map { ($0, activity) }
             })
+            let pendingDeletes = Set(((try? context.fetch(FetchDescriptor<SyncTombstone>())) ?? [])
+                .filter { $0.table == "activities" }
+                .map(\.remoteID))
             let expensesByRemoteID = Dictionary(
                 try context.fetch(FetchDescriptor<Expense>()).compactMap { expense in
                     expense.remoteID.map { ($0, expense) }
@@ -84,6 +87,7 @@ final class ActivitySyncService {
                 let expense = remote.expense_id.flatMap { expensesByRemoteID[$0] }
 
                 if let local = byRemoteID[remote.id] {
+                    if local.needsSharedPush { continue }
                     if let expense {
                         local.expense = expense
                     }
@@ -94,6 +98,7 @@ final class ActivitySyncService {
                     local.performedByMe = performedByMe
                     local.date = remote.date
                 } else {
+                    if pendingDeletes.contains(remote.id) { continue }
                     let activity = Activity(
                         type: type,
                         expenseTitle: remote.expense_title,
@@ -116,7 +121,7 @@ final class ActivitySyncService {
             let remoteIDs = Set(remoteActivities.map { $0.id })
             for activity in friendsSyncedActivities {
                 let activityRemoteID = activity.remoteID!
-                if !remoteIDs.contains(activityRemoteID) && !isPendingPush(activityRemoteID) {
+                if !remoteIDs.contains(activityRemoteID) && !isPendingPush(activityRemoteID) && !activity.needsSharedPush {
                     context.delete(activity)
                 }
             }
@@ -137,14 +142,18 @@ final class ActivitySyncService {
         activity.remoteID = remoteID
         markPendingPush(remoteID)
         defer { clearPendingPush(remoteID) }
+        activity.needsSharedPush = true
         // The actor is always whoever's device is pushing this — an Activity is only ever
         // pushed right after the local device itself performed the action. paidByMe is a
         // separate, direction-of-debt concept (mirrors expenses.paid_by_user_id) and needs
         // its own resolution — conflating the two previously made every synced entry read as
         // if the OTHER side had performed the action whenever paidByMe happened to be false.
-        let paidByUserID = activity.paidByMe
+        guard let paidByUserID = activity.paidByMe
             ? currentUserID
-            : await ExpenseSyncService.shared.resolveOtherMember(of: connectionID, excluding: currentUserID)
+            : await ExpenseSyncService.shared.resolveOtherMember(of: connectionID, excluding: currentUserID) else {
+            lastError = "Couldn't reach the server."
+            return
+        }
         let upsert = ActivityUpsert(
             id: remoteID,
             connection_id: connectionID,
@@ -158,9 +167,21 @@ final class ActivitySyncService {
         )
         do {
             try await client.from("activities").upsert(upsert).execute()
+            if activity.modelContext != nil && !activity.isDeleted {
+                activity.needsSharedPush = false
+            }
             lastError = nil
         } catch {
             lastError = error.localizedDescription
+        }
+    }
+
+    /// Retries this friend's uploads that never got confirmed.
+    func pushPending(in context: ModelContext, for friend: Friend) async {
+        let pending = ((try? context.fetch(FetchDescriptor<Activity>(predicate: #Predicate { $0.needsSharedPush }))) ?? [])
+            .filter { $0.friend?.persistentModelID == friend.persistentModelID }
+        for activity in pending {
+            await push(activity: activity)
         }
     }
 

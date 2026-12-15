@@ -50,6 +50,9 @@ enum SyncCoordinator {
 
         let friends = (try? context.fetch(FetchDescriptor<Friend>())) ?? []
         for friend in friends where friend.linkedUserID != nil {
+            // Uploads that failed earlier (offline) go first, so the pull sees them on the server.
+            await ExpenseSyncService.shared.pushPending(in: context, for: friend)
+            await ActivitySyncService.shared.pushPending(in: context, for: friend)
             await ExpenseSyncService.shared.pullExpenses(into: context, for: friend)
             await ActivitySyncService.shared.pullActivities(into: context, for: friend)
         }

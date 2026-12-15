@@ -121,6 +121,7 @@ The sync flow has a specific ordering that matters when touching this code:
 4. Disconnecting a friend clears `connectionID`/`linkedUserID` and nulls out `remoteID` on that friend's expenses/activities (their Supabase rows cascade-delete via `connections`), while keeping the local copy each side has already synced.
 5. `ExpenseSyncService` tracks in-flight `remoteID`s (`pendingPushIDs`) so a pull racing an unfinished push can't delete the local row out from under it.
 6. Owner tables soft-delete (`deleted_at` tombstones), but the connection-shared `expenses`/`activities` still use hard deletes plus reconcile on pull, until builds that don't understand `deleted_at` are gone.
+7. A shared expense or activity sets `needsSharedPush` before each upload and clears it only when the server confirms. `syncAll` retries those first (`pushPending`), and pulls neither delete nor overwrite them. Shared deletes keep their `SyncTombstone` until a hard delete succeeds (`SyncBackend.hardDelete`), and pulls don't re-insert a row with a pending tombstone. This is what keeps offline changes from being lost or coming back.
 
 Edge Functions live in `supabase/functions/`: `notify-activity` (APNs pushes, triggered by the database webhook) and `delete-account` (deletes the calling user, letting foreign keys cascade all of their data, and revokes Sign in with Apple tokens first, best effort). Their secrets are set with `supabase secrets set`, never committed.
 

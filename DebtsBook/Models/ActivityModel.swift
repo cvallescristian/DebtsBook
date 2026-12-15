@@ -30,6 +30,9 @@ class Activity {
     var remoteID: UUID?
     /// Changed locally since the last push (set by SyncChangeTracker).
     var isDirty: Bool = false
+    /// A shared row (linked friend) whose last upload hasn't been confirmed by the server, for example
+    /// made offline. Retried on every sync; until then a pull neither deletes nor overwrites it.
+    var needsSharedPush: Bool = false
 
     @Relationship(deleteRule: .nullify)
     var expense: Expense?

@@ -51,6 +51,8 @@ final class SyncStatus {
             (try? context.fetchCount(FetchDescriptor<Budget>(predicate: #Predicate { $0.isDirty }))) ?? 0,
             (try? context.fetchCount(FetchDescriptor<Expense>(predicate: #Predicate { $0.isDirty }))) ?? 0,
             (try? context.fetchCount(FetchDescriptor<Activity>(predicate: #Predicate { $0.isDirty }))) ?? 0,
+            (try? context.fetchCount(FetchDescriptor<Expense>(predicate: #Predicate { $0.needsSharedPush }))) ?? 0,
+            (try? context.fetchCount(FetchDescriptor<Activity>(predicate: #Predicate { $0.needsSharedPush }))) ?? 0,
         ].reduce(0, +)
         let tombstones = (try? context.fetchCount(FetchDescriptor<SyncTombstone>())) ?? 0
         return dirty + tombstones

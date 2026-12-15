@@ -116,6 +116,9 @@ final class ExpenseSyncService {
             let friendsSyncedExpenses = existing.filter {
                 $0.friend?.persistentModelID == friend.persistentModelID && $0.remoteID != nil
             }
+            let pendingDeletes = Set(((try? context.fetch(FetchDescriptor<SyncTombstone>())) ?? [])
+                .filter { $0.table == "expenses" }
+                .map(\.remoteID))
             let byRemoteID = Dictionary(uniqueKeysWithValues: friendsSyncedExpenses.compactMap { expense in
                 expense.remoteID.map { ($0, expense) }
             })
@@ -125,6 +128,8 @@ final class ExpenseSyncService {
                 let splitType = SplitType(rawValue: remote.split_type) ?? .equally
 
                 if let local = byRemoteID[remote.id] {
+                    // A local change that hasn't reached the server yet wins; it's uploaded next.
+                    if local.needsSharedPush { continue }
                     local.title = remote.title
                     local.amount = remote.amount
                     local.isSettled = remote.is_settled
@@ -139,6 +144,8 @@ final class ExpenseSyncService {
                     local.exchangeRate = remote.exchange_rate
                     local.feePercent = remote.fee_percent
                 } else {
+                    // Deleted here, but the delete hasn't reached the server yet.
+                    if pendingDeletes.contains(remote.id) { continue }
                     let expense = Expense(
                         title: remote.title,
                         amount: remote.amount,
@@ -166,7 +173,7 @@ final class ExpenseSyncService {
             let remoteIDs = Set(remoteExpenses.map { $0.id })
             for expense in friendsSyncedExpenses {
                 let expenseRemoteID = expense.remoteID!
-                if !remoteIDs.contains(expenseRemoteID) && !isPendingPush(expenseRemoteID) {
+                if !remoteIDs.contains(expenseRemoteID) && !isPendingPush(expenseRemoteID) && !expense.needsSharedPush {
                     context.delete(expense)
                 }
             }
@@ -210,7 +217,12 @@ final class ExpenseSyncService {
         expense.remoteID = remoteID
         markPendingPush(remoteID)
         defer { clearPendingPush(remoteID) }
-        let paidByUserID = expense.paidByMe ? currentUserID : await resolveOtherMember(of: connectionID, excluding: currentUserID)
+        // Cleared only once the server confirms, so a failed upload is retried by the next sync.
+        expense.needsSharedPush = true
+        guard let paidByUserID = expense.paidByMe ? currentUserID : await resolveOtherMember(of: connectionID, excluding: currentUserID) else {
+            lastError = "Couldn't reach the server."
+            return
+        }
         let upsert = ExpenseUpsert(
             id: remoteID,
             connection_id: connectionID,
@@ -230,9 +242,22 @@ final class ExpenseSyncService {
         )
         do {
             try await client.from("expenses").upsert(upsert).execute()
+            // The expense can be deleted while the upload is in flight.
+            if expense.modelContext != nil && !expense.isDeleted {
+                expense.needsSharedPush = false
+            }
             lastError = nil
         } catch {
             lastError = error.localizedDescription
+        }
+    }
+
+    /// Retries this friend's uploads that never got confirmed.
+    func pushPending(in context: ModelContext, for friend: Friend) async {
+        let pending = ((try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.needsSharedPush }))) ?? [])
+            .filter { $0.friend?.persistentModelID == friend.persistentModelID }
+        for expense in pending {
+            await push(expense: expense)
         }
     }
 

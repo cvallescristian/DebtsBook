@@ -8,6 +8,12 @@ protocol SyncedModel: PersistentModel {
     /// The table this row belongs in right now. Expenses and activities move between the
     /// owner-only and connection-shared tables when their friend links or unlinks.
     var syncTable: String { get }
+    /// Shared rows only: the last upload wasn't confirmed (see `Expense.needsSharedPush`).
+    var needsSharedPush: Bool { get }
+}
+
+extension SyncedModel {
+    var needsSharedPush: Bool { false }
 }
 
 extension Friend: SyncedModel {
@@ -27,12 +33,12 @@ extension Expense: SyncedModel {
 }
 
 extension SyncedModel {
-    /// On the server as it is locally. Shared rows count once uploaded (their services push
-    /// every change immediately); owner rows also need no unpushed edits.
+    /// On the server as it is locally. Shared rows count once their last upload was confirmed
+    /// (their services push every change immediately); owner rows need no unpushed edits.
     var isSynced: Bool {
         guard remoteID != nil else { return false }
         if SyncChangeTracker.sharedTables.contains(syncTable) {
-            return true
+            return !needsSharedPush
         }
         return !isDirty
     }
