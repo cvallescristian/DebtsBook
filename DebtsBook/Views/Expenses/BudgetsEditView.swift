@@ -1,87 +1,129 @@
 import SwiftUI
 import SwiftData
 
-/// Edit budgets: one line per group (name and its limit), remove, reorder, add. Tapping a group opens
-/// its limit with linked week / month / year fields.
+/// Edit Budgets: every budget in one place, in the same sections as the Expenses tab (budgets,
+/// fixed, shared with friends). Tap one to open the Budget screen, swipe or − to delete, drag to
+/// reorder. One Add budget for every kind.
 struct BudgetsEditView: View {
 
     @Environment(\.modelContext) private var modelContext
+    @AppStorage("fixedBudgetsOnTop") private var fixedBudgetsOnTop = false
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var budgets: [Budget]
     @Query private var expenses: [Expense]
-    @State private var ordered: [ExpenseGroup] = []
-    @State private var editingLimit: ExpenseGroup?
-    @State private var showingGroupNew = false
+    @Query(sort: \Friend.name) private var friends: [Friend]
+    @State private var regular: [ExpenseGroup] = []
+    @State private var fixed: [ExpenseGroup] = []
+    @State private var editingGroup: ExpenseGroup?
+    @State private var editingShared: SharedBudget?
+    @State private var showingNew = false
     @State private var deletingGroup: ExpenseGroup?
+    @State private var deletingShared: SharedBudget?
+    private var sharedService = SharedBudgetService.shared
+
+    init() {}
 
     private var weeklyTotal: Decimal {
-        groups.compactMap { groupLimit(for: $0, period: .week, budgets: budgets) }.reduce(0, +)
+        regular.compactMap { groupLimit(for: $0, period: .week, budgets: budgets) }.reduce(0, +)
+    }
+
+    private func friend(for budget: SharedBudget) -> Friend? {
+        friends.first { $0.connectionID == budget.connectionID && $0.linkedUserID != nil }
+    }
+
+    private var sharedBudgets: [SharedBudget] {
+        guard AuthService.shared.isSignedIn else { return [] }
+        return sharedService.budgets.filter { friend(for: $0) != nil }
     }
 
     var body: some View {
         List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Total budget")
-                        .font(.subheadline)
-                    Text("\(weeklyTotal.formatted(.currency(code: AppCurrency.code))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month")
-                        .font(.headline.weight(.heavy))
-                        .dbNumberStyle()
-                    Text("The sum of your budgets.")
-                        .font(.caption)
-                        .foregroundStyle(Color.dbMuted)
+            if !regular.isEmpty {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Your weekly total")
+                            .font(.subheadline)
+                        Text("\(weeklyTotal.formatted(.currency(code: AppCurrency.code))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month")
+                            .font(.headline.weight(.heavy))
+                            .dbNumberStyle()
+                        Text("Budgets only. Fixed and shared budgets don't count.")
+                            .font(.caption)
+                            .foregroundStyle(Color.dbMuted)
+                    }
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.dbAccent.opacity(0.12))
                 }
-                .padding(.vertical, 4)
-                .listRowBackground(Color.dbAccent.opacity(0.12))
+            }
+
+            if fixedBudgetsOnTop {
+                fixedSection
+                regularSection
+            } else {
+                regularSection
+                fixedSection
+            }
+
+            if !sharedBudgets.isEmpty {
+                Section {
+                    ForEach(sharedBudgets) { budget in
+                        Button {
+                            editingShared = budget
+                        } label: {
+                            BudgetEditRow(name: budget.name, detail: friend(for: budget).map { "with \($0.name)" }, amount: budget.limit, unit: unit(for: budget)) {
+                                SharedBudgetIcon(budget: budget, size: 36)
+                            }
+                        }
+                        .tint(.primary)
+                    }
+                    .onDelete { offsets in
+                        deletingShared = offsets.first.map { sharedBudgets[$0] }
+                    }
+                    .moveDisabled(true)
+                } header: {
+                    SectionLabel("Shared with friends")
+                }
+                .dbCardRow()
             }
 
             Section {
-                ForEach(ordered) { group in
-                    Button {
-                        editingLimit = group
-                    } label: {
-                        BudgetEditRow(group: group, budgets: budgets)
-                    }
-                    .tint(.primary)
-                    .deleteDisabled(false)
-                }
-                .onMove { from, to in
-                    ordered.move(fromOffsets: from, toOffset: to)
-                    BudgetOrder.save(ordered)
-                }
-                .onDelete { offsets in
-                    deletingGroup = offsets.first.map { ordered[$0] }
-                }
                 Button {
-                    showingGroupNew = true
+                    showingNew = true
                 } label: {
                     Label("Add budget", systemImage: "plus")
                         .font(.body.weight(.semibold))
                 }
-                .moveDisabled(true)
-                .deleteDisabled(true)
-            } header: {
-                SectionLabel("Budgets")
+                .accessibilityIdentifier("addBudget")
             } footer: {
-                Text("Tap a budget to change its limit. Set it per week, month or year; DebtsBook works out the rest.")
+                Text("Tap a budget to change it. A budget can repeat each week, month or year, be one total like a trip, or be shared with a friend.")
             }
             .dbCardRow()
+
+            if !fixed.isEmpty && !regular.isEmpty {
+                Section {
+                    Toggle("Show fixed budgets first", isOn: $fixedBudgetsOnTop)
+                }
+                .dbCardRow()
+            }
         }
         .dbScreenBackground()
         .environment(\.editMode, .constant(.active))
-        .navigationTitle("Budgets")
+        .navigationTitle("Edit Budgets")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            ordered = BudgetOrder.sorted(groups)
-        }
+        .onAppear(perform: refresh)
         .onChange(of: groups.map(\.persistentModelID)) {
-            ordered = BudgetOrder.sorted(groups)
+            refresh()
         }
-        .sheet(item: $editingLimit) { group in
-            GroupLimitSheet(group: group)
+        .onChange(of: groups.map(\.isFixedBudget)) {
+            refresh()
         }
-        .sheet(isPresented: $showingGroupNew) {
-            GroupNewView()
+        .sheet(item: $editingGroup) { group in
+            BudgetEditorSheet(target: .personal(group))
+        }
+        .sheet(item: $editingShared) { budget in
+            BudgetEditorSheet(target: .shared(budget))
+        }
+        .sheet(isPresented: $showingNew) {
+            BudgetEditorSheet(target: .new(friend: nil))
         }
         .confirmationModal(
             isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }),
@@ -95,33 +137,124 @@ struct BudgetsEditView: View {
                 }
             }
         )
+        .confirmationModal(
+            isPresented: Binding(get: { deletingShared != nil }, set: { if !$0 { deletingShared = nil } }),
+            title: "Delete \(deletingShared?.name ?? "this shared budget")?",
+            message: "It's removed for both of you. Its expenses stay as normal shared expenses.",
+            confirmLabel: "Delete",
+            successMessage: "Budget deleted",
+            onConfirm: { await deleteShared() }
+        )
+    }
+
+    @ViewBuilder
+    private var regularSection: some View {
+        if !regular.isEmpty {
+            Section {
+                ForEach(regular) { group in
+                    groupRow(group)
+                }
+                .onMove { from, to in
+                    regular.move(fromOffsets: from, toOffset: to)
+                    BudgetOrder.save(regular + fixed)
+                }
+                .onDelete { offsets in
+                    deletingGroup = offsets.first.map { regular[$0] }
+                }
+            } header: {
+                SectionLabel("Budgets")
+            }
+            .dbCardRow()
+        }
+    }
+
+    @ViewBuilder
+    private var fixedSection: some View {
+        if !fixed.isEmpty {
+            Section {
+                ForEach(fixed) { group in
+                    groupRow(group)
+                }
+                .onMove { from, to in
+                    fixed.move(fromOffsets: from, toOffset: to)
+                    BudgetOrder.save(regular + fixed)
+                }
+                .onDelete { offsets in
+                    deletingGroup = offsets.first.map { fixed[$0] }
+                }
+            } header: {
+                SectionLabel("Fixed")
+            }
+            .dbCardRow()
+        }
+    }
+
+    private func groupRow(_ group: ExpenseGroup) -> some View {
+        let rhythm = BudgetRhythm.get(for: group) ?? .week
+        let limit = group.fixedLimit ?? groupLimit(for: group, period: rhythm, budgets: budgets)
+        let unit = group.isFixedBudget ? "total" : "/\(rhythm.shortName)"
+        let detail = group.fixedStart.map { "since \($0.formatted(.dateTime.day().month(.abbreviated)))" }
+        return Button {
+            editingGroup = group
+        } label: {
+            BudgetEditRow(name: group.name, detail: detail, amount: limit, unit: unit) {
+                GroupIcon(group: group, size: 36)
+            }
+        }
+        .tint(.primary)
+    }
+
+    private func unit(for budget: SharedBudget) -> String {
+        budget.isFixed ? "total" : "/\(budget.period.shortName)"
+    }
+
+    private func refresh() {
+        let sorted = BudgetOrder.sorted(groups)
+        regular = sorted.filter { !$0.isFixedBudget }
+        fixed = sorted.filter(\.isFixedBudget)
+    }
+
+    private func deleteShared() async -> Bool {
+        guard let budget = deletingShared, await sharedService.delete(budget) else { return false }
+        for expense in expenses where expense.sharedBudgetID == budget.id {
+            expense.sharedBudgetID = nil
+        }
+        DataStore.commit(modelContext)
+        return true
     }
 }
 
-private struct BudgetEditRow: View {
-    let group: ExpenseGroup
-    let budgets: [Budget]
+/// One line in Edit Budgets: icon, name (and who or since when), and the limit in a small box.
+private struct BudgetEditRow<Icon: View>: View {
+    let name: String
+    let detail: String?
+    let amount: Decimal?
+    let unit: String
+    @ViewBuilder let icon: () -> Icon
 
     var body: some View {
-        let rhythm = BudgetRhythm.get(for: group) ?? .week
-        let limit = groupLimit(for: group, period: rhythm, budgets: budgets)
         HStack(spacing: DBMetrics.rowSpacing) {
-            GroupIcon(group: group, size: 36)
-            Text(group.name)
-                .font(.body.weight(.medium))
-                .lineLimit(2)
-                .layoutPriority(1)
+            icon()
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name)
+                    .font(.body.weight(.medium))
+                    .lineLimit(2)
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(Color.dbMuted)
+                }
+            }
+            .layoutPriority(1)
             Spacer(minLength: 8)
-            HStack(spacing: 6) {
-                if let limit {
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(limit, format: .currency(code: AppCurrency.code).precision(.fractionLength(0...2)))
-                            .font(.dbAmount)
-                            .dbNumberStyle()
-                        Text("/\(rhythm.shortName)")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.dbMuted)
-                    }
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                if let amount {
+                    Text(amount, format: .currency(code: AppCurrency.code).precision(.fractionLength(0...2)))
+                        .font(.dbAmount)
+                        .dbNumberStyle()
+                    Text(unit)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.dbMuted)
                 } else {
                     Text("No limit")
                         .font(.subheadline.weight(.medium))
@@ -137,182 +270,7 @@ private struct BudgetEditRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Edit limit")
-    }
-}
-
-/// One group's limit as three linked fields: type a weekly, monthly or yearly amount and the others follow.
-struct GroupLimitSheet: View {
-    let group: ExpenseGroup
-
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
-    @Query private var budgets: [Budget]
-    @State private var text: [BudgetPeriod: String] = [:]
-    @State private var typedIn: BudgetPeriod = .week
-    @State private var noLimit = false
-    @State private var loaded = false
-    @State private var editingStyle = false
-    @State private var name = ""
-    @State private var colorName: String?
-    @State private var iconName: String?
-    @FocusState private var focused: BudgetPeriod?
-
-    private func parse(_ string: String) -> Decimal? {
-        let cleaned = string.filter { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: ".")
-        return Decimal(string: cleaned)
-    }
-
-    private func format(_ amount: Decimal) -> String {
-        amount.formatted(.number.precision(.fractionLength(2)).grouping(.never))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    ForEach(BudgetPeriod.allCases, id: \.self) { period in
-                        HStack {
-                            Text("Per \(period.rawValue.lowercased())")
-                                .font(.body.weight(.medium))
-                            Spacer()
-                            TextField("$0.00", text: binding(for: period))
-                                .dbAmountField()
-                                .frame(maxWidth: 170)
-                                .focused($focused, equals: period)
-                                .accessibilityLabel("Limit per \(period.rawValue.lowercased())")
-                        }
-                        .disabled(noLimit)
-                        .opacity(noLimit ? 0.4 : 1)
-                    }
-                } header: {
-                    HStack(spacing: 12) {
-                        Button {
-                            editingStyle = true
-                        } label: {
-                            GroupIcon(name: name.isEmpty ? group.name : name, iconName: iconName, color: GroupStyle.color(named: colorName) ?? .dbAccent, size: 44)
-                                .overlay(alignment: .bottomTrailing) {
-                                    Image(systemName: "pencil.circle.fill")
-                                        .font(.body)
-                                        .foregroundStyle(.white, Color.dbAccent)
-                                        .offset(x: 6, y: 6)
-                                }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Change icon and colour")
-                        TextField("Budget name", text: $name)
-                            .font(.title3.weight(.heavy))
-                            .foregroundStyle(Color.dbInk)
-                            .submitLabel(.done)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .background(Color.dbBackground, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous).strokeBorder(Color.dbSeparator))
-                    }
-                    .textCase(nil)
-                    .padding(.bottom, 8)
-                } footer: {
-                    Text("Type in any one. The others update.")
-                }
-                .dbCardRow()
-
-                Section {
-                    Toggle("No limit, just track spending", isOn: $noLimit)
-                }
-                .dbCardRow()
-
-            }
-            .dbScreenBackground()
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Limit")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        save()
-                    }
-                    .fontWeight(.semibold)
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") {
-                        focused = nil
-                    }
-                    .fontWeight(.semibold)
-                }
-            }
-            .onAppear(perform: load)
-            .sheet(isPresented: $editingStyle) {
-                NavigationStack {
-                    Form {
-                        GroupStyleSections(name: name, colorName: $colorName, iconName: $iconName)
-                    }
-                    .dbScreenBackground()
-                    .navigationTitle("Icon and colour")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") {
-                                editingStyle = false
-                            }
-                            .fontWeight(.semibold)
-                        }
-                    }
-                }
-            }
-        }
-        .presentationDetents([.fraction(0.75), .large])
-    }
-
-    private func binding(for period: BudgetPeriod) -> Binding<String> {
-        Binding {
-            text[period] ?? ""
-        } set: { newValue in
-            text[period] = newValue
-            guard focused == period else { return }
-            typedIn = period
-            guard let amount = parse(newValue) else { return }
-            for other in BudgetPeriod.allCases where other != period {
-                text[other] = format(other.convert(amount, from: period))
-            }
-        }
-    }
-
-    private func load() {
-        guard !loaded else { return }
-        loaded = true
-        name = group.name
-        colorName = group.colorName
-        iconName = group.iconName
-        typedIn = BudgetRhythm.get(for: group) ?? .week
-        let hasLimit = groupLimit(for: group, period: .week, budgets: budgets) != nil
-        noLimit = !hasLimit
-        for period in BudgetPeriod.allCases {
-            if let amount = groupLimit(for: group, period: period, budgets: budgets) {
-                text[period] = format(amount)
-            }
-        }
-    }
-
-    private func save() {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if !trimmed.isEmpty && trimmed != group.name {
-            renameBudget(group, to: trimmed)
-        }
-        group.colorName = colorName
-        group.iconName = iconName
-        DataStore.commit(modelContext)
-        if noLimit {
-            setGroupLimit(nil, per: typedIn, for: group, budgets: budgets, in: modelContext)
-        } else if let amount = text[typedIn].flatMap(parse), amount > 0 {
-            setGroupLimit(amount, per: typedIn, for: group, budgets: budgets, in: modelContext)
-        }
-        dismiss()
+        .accessibilityHint("Edit budget")
     }
 }
 

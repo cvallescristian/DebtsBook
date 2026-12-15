@@ -24,7 +24,7 @@ struct ExpenseEditView: View {
 
     private var budgetWarnings: [String] {
         guard let spendingAmount = draft.spendingAmount else { return [] }
-        return exceededBudgetWarnings(budgets: budgets, expenses: expenses, amount: spendingAmount, date: draft.date, groupID: draft.groupID, excluding: expense.persistentModelID)
+        return exceededBudgetWarnings(budgets: budgets, expenses: expenses, amount: spendingAmount, date: draft.date, groupID: draft.groupID, excluding: expense.persistentModelID, groups: groups)
     }
 
     var body: some View {

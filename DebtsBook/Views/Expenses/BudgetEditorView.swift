@@ -1,0 +1,393 @@
+import SwiftUI
+import SwiftData
+
+/// None · Week · Month · Year · Total, the one limit choice on every budget screen.
+struct BudgetLimitPicker: View {
+    @Binding var kind: BudgetLimitKind
+
+    var body: some View {
+        Picker("Limit", selection: $kind) {
+            ForEach(BudgetLimitKind.allCases, id: \.self) { kind in
+                Text(kind.title).tag(kind)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("limitKind")
+    }
+}
+
+/// What the Budget screen creates or changes.
+enum BudgetEditorTarget {
+    /// A new budget. `friend` pre-picks who it's shared with (from their page).
+    case new(friend: Friend?)
+    case personal(ExpenseGroup)
+    case shared(SharedBudget)
+}
+
+/// The one screen for creating and editing any budget: personal, fixed or shared with a friend.
+/// Name and style, who it's with, and the limit (none, per week / month / year, or a total).
+struct BudgetEditorSheet: View {
+    let target: BudgetEditorTarget
+    /// Offer "With a friend" on a new budget. Off where only a personal budget makes sense (Add Expense).
+    var allowsSharing = true
+    /// Pick the first connected friend on a new budget (the welcome setup's "Share a budget").
+    var prefersShared = false
+    var onFinish: (_ deleted: Bool) -> Void = { _ in }
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \Friend.name) private var friends: [Friend]
+    @Query private var groups: [ExpenseGroup]
+    @Query private var budgets: [Budget]
+    @Query private var expenses: [Expense]
+    @State private var name = ""
+    @State private var colorName: String?
+    @State private var iconName: String? = GroupStyle.fallbackIconName
+    /// Once the user picks an icon themselves, stop replacing it as they type the name.
+    @State private var iconChosenManually = false
+    @State private var kind: BudgetLimitKind = .month
+    @State private var amountText = ""
+    @State private var start = Date()
+    @State private var friendID: PersistentIdentifier?
+    @State private var loaded = false
+    @State private var isSaving = false
+    @State private var showingDeleteConfirmation = false
+    @State private var didDelete = false
+    @FocusState private var focused: Bool
+    private var service = SharedBudgetService.shared
+
+    init(target: BudgetEditorTarget, allowsSharing: Bool = true, prefersShared: Bool = false, onFinish: @escaping (_ deleted: Bool) -> Void = { _ in }) {
+        self.target = target
+        self.allowsSharing = allowsSharing
+        self.prefersShared = prefersShared
+        self.onFinish = onFinish
+    }
+
+    private var isNew: Bool {
+        if case .new = target {
+            return true
+        }
+        return false
+    }
+
+    private var connectedFriends: [Friend] {
+        friends.filter { $0.linkedUserID != nil && $0.connectionID != nil }
+    }
+
+    /// Who a shared budget is with: the existing budget's friend, or the one picked.
+    private var sharedFriend: Friend? {
+        switch target {
+        case .shared(let budget):
+            return connectedFriends.first { $0.connectionID == budget.connectionID }
+        case .new:
+            return connectedFriends.first { $0.persistentModelID == friendID }
+        case .personal:
+            return nil
+        }
+    }
+
+    private var isShared: Bool {
+        if case .shared = target {
+            return true
+        }
+        return sharedFriend != nil
+    }
+
+    private var amount: Decimal? {
+        guard let value = ExpenseDraft.parse(amountText), value > 0 else { return nil }
+        return value
+    }
+
+    private var isValid: Bool {
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        return kind == .none || amount != nil
+    }
+
+    private var title: String {
+        switch target {
+        case .new:
+            return isShared ? "New Shared Budget" : "New Budget"
+        case .personal:
+            return "Edit Budget"
+        case .shared:
+            return "Edit Shared Budget"
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                GroupStylePreview(name: name, colorName: colorName, iconName: iconName)
+                    .dbCardRow()
+
+                TextField("Name, e.g. Groceries", text: $name)
+                    .textInputAutocapitalization(.words)
+                    .accessibilityIdentifier("budgetName")
+                    .dbCardRow()
+
+                withSection
+
+                Section {
+                    BudgetLimitPicker(kind: $kind)
+                    if kind != .none {
+                        LabeledContent(kind.amountLabel) {
+                            TextField("$0.00", text: $amountText)
+                                .dbAmountField()
+                                .frame(maxWidth: 170)
+                                .focused($focused)
+                                .accessibilityIdentifier("budgetAmount")
+                        }
+                    }
+                    if kind == .total && !isShared {
+                        DatePicker("Counts from", selection: $start, displayedComponents: .date)
+                    }
+                } header: {
+                    SectionLabel("Limit")
+                } footer: {
+                    Text(limitHint)
+                }
+                .dbCardRow()
+
+                GroupStyleSections(name: name, colorName: $colorName, iconName: iconBinding)
+
+                if !isNew {
+                    Section {
+                        Button(role: .destructive) {
+                            showingDeleteConfirmation = true
+                        } label: {
+                            DestructiveLabel(isShared ? "Delete Shared Budget" : "Delete Budget", systemImage: "trash")
+                        }
+                    } footer: {
+                        Text(isShared ? "Deletes it for both of you. The expenses stay." : "Its expenses stay, but won't be in a budget anymore.")
+                    }
+                    .dbCardRow()
+                }
+            }
+            .dbScreenBackground()
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isSaving {
+                        ProgressView()
+                    } else {
+                        Button("Save") {
+                            Task { await save() }
+                        }
+                        .fontWeight(.semibold)
+                        .disabled(!isValid)
+                    }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        focused = false
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+            .confirmationModal(
+                isPresented: $showingDeleteConfirmation,
+                title: "Delete \(name.isEmpty ? "this budget" : name)?",
+                message: isShared ? "It's removed for both of you. Its expenses stay as normal shared expenses." : "Its expenses stay, but won't be in a budget anymore.",
+                confirmLabel: "Delete",
+                successMessage: "Budget deleted",
+                onConfirm: { await delete() },
+                onDismiss: {
+                    if didDelete {
+                        onFinish(true)
+                        dismiss()
+                    }
+                }
+            )
+        }
+        .presentationBackground(Color.dbBackground)
+        .onAppear(perform: load)
+        .onChange(of: name) {
+            if !iconChosenManually {
+                iconName = GroupStyle.defaultIconName(for: name)
+            }
+        }
+    }
+
+    // MARK: With
+
+    @ViewBuilder
+    private var withSection: some View {
+        switch target {
+        case .shared:
+            if let friend = sharedFriend {
+                Section {
+                    friendLabel(friend)
+                } footer: {
+                    sharedFooter
+                }
+                .dbCardRow()
+            }
+        case .new:
+            if allowsSharing && AuthService.shared.isSignedIn && !connectedFriends.isEmpty {
+                Section {
+                    Picker("With", selection: $friendID) {
+                        Text("Just me").tag(PersistentIdentifier?.none)
+                        ForEach(connectedFriends) { friend in
+                            Text(friend.name).tag(Optional(friend.persistentModelID))
+                        }
+                    }
+                    .accessibilityIdentifier("budgetWith")
+                } footer: {
+                    if isShared {
+                        sharedFooter
+                    } else {
+                        Text("Pick a connected friend to plan it together.")
+                    }
+                }
+                .dbCardRow()
+            }
+        case .personal:
+            EmptyView()
+        }
+    }
+
+    private func friendLabel(_ friend: Friend) -> some View {
+        LabeledContent("With") {
+            HStack(spacing: 8) {
+                FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 28)
+                Text(friend.name)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var sharedFooter: some View {
+        if let error = service.lastError {
+            Text(error).foregroundStyle(Color.dbNegative)
+        } else {
+            Text("\(sharedFriend?.name ?? "Your friend") sees it straight away and can add to it or change it. Its expenses don't change what you owe each other.")
+        }
+    }
+
+    // MARK: Limit
+
+    private var limitHint: String {
+        switch kind {
+        case .none:
+            return isShared ? "No limit. It just tracks what you spend together." : "No limit. It just tracks what you spend."
+        case .total:
+            if isShared {
+                return "One total that doesn't repeat, like a trip. Every expense either of you puts in it counts."
+            }
+            return "One total that doesn't repeat, like a trip. Just me expenses in it count from this date. It isn't part of your weekly total."
+        case .week, .month, .year:
+            return budgetConversionLine(amount, kind: kind) ?? "Resets every \(kind.title.lowercased())."
+        }
+    }
+
+    // MARK: Load and save
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        service.lastError = nil
+        switch target {
+        case .new(let friend):
+            colorName = GroupStyle.nextColorName(existing: groups)
+            if let friend {
+                friendID = friend.persistentModelID
+            } else if prefersShared {
+                friendID = connectedFriends.first?.persistentModelID
+            }
+        case .personal(let group):
+            name = group.name
+            colorName = group.colorName
+            iconName = group.iconName
+            iconChosenManually = group.iconName != nil
+            kind = BudgetLimitKind.of(group, budgets: budgets)
+            start = group.fixedStart ?? Date()
+            let current: Decimal?
+            if let fixed = group.fixedLimit {
+                current = fixed
+            } else if let period = kind.period {
+                current = groupLimit(for: group, period: period, budgets: budgets)
+            } else {
+                current = nil
+            }
+            amountText = current.map(ExpenseDraft.text(for:)) ?? ""
+        case .shared(let budget):
+            name = budget.name
+            colorName = budget.displayColorName
+            iconName = budget.displayIconName
+            iconChosenManually = budget.iconName != nil
+            kind = BudgetLimitKind.of(budget)
+            amountText = budget.limit.map(ExpenseDraft.text(for:)) ?? ""
+        }
+    }
+
+    private var iconBinding: Binding<String?> {
+        Binding(
+            get: { iconName },
+            set: {
+                iconName = $0
+                iconChosenManually = true
+            }
+        )
+    }
+
+    private func save() async {
+        guard isValid else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let limit = kind == .none ? nil : amount
+        switch target {
+        case .shared(let budget):
+            isSaving = true
+            defer { isSaving = false }
+            let period = kind.period ?? budget.period
+            guard await service.update(budget, name: trimmed, limit: limit, period: period, isFixed: kind == .total, iconName: iconName, colorName: colorName) else { return }
+        case .new:
+            if let friend = sharedFriend {
+                isSaving = true
+                defer { isSaving = false }
+                guard await service.create(name: trimmed, limit: limit, period: kind.period ?? .month, isFixed: kind == .total, iconName: iconName, colorName: colorName, with: friend) != nil else { return }
+            } else {
+                let group = ExpenseGroup(name: trimmed)
+                group.colorName = colorName
+                group.iconName = iconName
+                DataStore.insert(group, into: modelContext)
+                applyLimit(kind, amount: limit, start: start, to: group, budgets: [], in: modelContext)
+            }
+        case .personal(let group):
+            if trimmed != group.name {
+                renameBudget(group, to: trimmed)
+            }
+            group.colorName = colorName
+            group.iconName = iconName
+            DataStore.commit(modelContext)
+            applyLimit(kind, amount: limit, start: start, to: group, budgets: budgets, in: modelContext)
+        }
+        onFinish(false)
+        dismiss()
+    }
+
+    private func delete() async -> Bool {
+        switch target {
+        case .new:
+            return false
+        case .personal(let group):
+            deleteGroup(group, budgets: budgets, expenses: expenses, in: modelContext)
+        case .shared(let budget):
+            guard await service.delete(budget) else { return false }
+            // The server clears the tag on its expenses; mirror it now instead of waiting for a pull.
+            for expense in expenses where expense.sharedBudgetID == budget.id {
+                expense.sharedBudgetID = nil
+            }
+            DataStore.commit(modelContext)
+        }
+        didDelete = true
+        return true
+    }
+}

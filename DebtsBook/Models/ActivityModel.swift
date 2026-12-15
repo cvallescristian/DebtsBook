@@ -100,8 +100,8 @@ class Activity {
         let formattedAmount = amount.formatted(.currency(code: AppCurrency.code))
         switch type {
         case .created, .updated:
-            guard friendName != nil else { return "You spent \(formattedAmount)." }
-            return paidByMe ? "You get back \(formattedAmount)." : "You owe \(formattedAmount)."
+            guard let friendName else { return "You spent \(formattedAmount)." }
+            return paidByMe ? "\(friendName) owes you +\(formattedAmount)" : "You owe \(friendName) −\(formattedAmount)"
         case .paid:
             return paidByMe ? "\(friendName ?? "Friend") paid you \(formattedAmount)." : "You paid \(formattedAmount)."
         case .settledUp:
@@ -122,7 +122,7 @@ class Activity {
             return .dbPositive
         case .created, .updated:
             guard friendName != nil else { return .secondary }
-            return paidByMe ? .dbPositive : .orange
+            return paidByMe ? .dbPositive : .dbNegative
         }
     }
 }

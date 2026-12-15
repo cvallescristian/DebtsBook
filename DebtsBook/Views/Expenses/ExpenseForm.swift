@@ -115,7 +115,7 @@ struct ExpenseForm: View {
             }
         }
         .sheet(isPresented: $showingGroupNew) {
-            GroupNewView()
+            BudgetEditorSheet(target: .new(friend: nil), allowsSharing: false)
         }
         .onAppear {
             showsNote = draft.trimmedComment != nil

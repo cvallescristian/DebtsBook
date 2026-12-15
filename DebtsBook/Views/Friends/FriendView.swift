@@ -383,27 +383,28 @@ private struct OverallBalanceCard: View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Overall")
-                    .font(.caption)
-                    .opacity(0.85)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.dbMuted)
                 Text(total, format: .currency(code: AppCurrency.code).sign(strategy: .always(showZero: false)))
                     .font(.title.weight(.black))
                     .dbNumberStyle()
+                    .foregroundStyle(BalanceCard<EmptyView>.color(for: total))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text("Owed to you \(owedToYou.formatted(.currency(code: AppCurrency.code)))")
+                    .foregroundStyle(owedToYou > 0 ? Color.dbPositive : Color.dbMuted)
                 Text("You owe \(youOwe.formatted(.currency(code: AppCurrency.code)))")
+                    .foregroundStyle(youOwe > 0 ? Color.dbNegative : Color.dbMuted)
             }
             .font(.caption.weight(.semibold))
             .monospacedDigit()
-            .opacity(0.95)
         }
-        .foregroundStyle(.white)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(Color.dbBrand, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
         .padding(.bottom, 8)
     }
@@ -473,11 +474,7 @@ private struct SharedExpenseRow: View {
                     .foregroundStyle(Color.dbMuted)
             }
             Spacer()
-            if expense.isInSharedBudget {
-                AmountText(amount: expense.amount)
-            } else {
-                AmountText(amount: expense.signedAmount, tone: tone, showsSign: true)
-            }
+            AmountText(amount: expense.signedAmount, tone: tone, showsSign: true)
         }
         .opacity(expense.isSettled ? 0.55 : 1)
     }

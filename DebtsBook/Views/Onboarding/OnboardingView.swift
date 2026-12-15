@@ -102,7 +102,7 @@ struct OnboardingView: View {
             RedeemInviteView()
         }
         .sheet(isPresented: $showingSharedBudget) {
-            SharedBudgetEditSheet()
+            BudgetEditorSheet(target: .new(friend: nil), prefersShared: true)
         }
         .photosPicker(isPresented: $showingPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
@@ -600,6 +600,9 @@ struct OnboardingView: View {
     }
 
     private func limitText(for group: ExpenseGroup) -> String {
+        if let fixed = group.fixedLimit {
+            return "\(fixed.formatted(.currency(code: AppCurrency.code))) total"
+        }
         guard let limit = groupLimit(for: group, period: period, budgets: budgets) else { return "No limit" }
         return "\(limit.formatted(.currency(code: AppCurrency.code))) / \(period.rawValue.lowercased())"
     }

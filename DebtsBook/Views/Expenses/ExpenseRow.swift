@@ -6,6 +6,8 @@ struct ExpenseRow: View {
     let expense: Expense
     /// Off when the list is already grouped by day.
     var showsDate = true
+    /// Off on the shared budget's own page, where the name would repeat on every row.
+    var showsBudget = true
 
     var body: some View {
         // A delete (sign out, Reset App) can redraw this row before its list drops it.
@@ -26,24 +28,27 @@ struct ExpenseRow: View {
                         .font(.caption)
                 }
                 Spacer()
-                if expense.isPersonal || expense.isInSharedBudget {
+                if expense.isPersonal {
                     AmountText(amount: expense.amount)
                 } else {
                     AmountText(amount: expense.signedAmount, tone: expense.paidByMe ? .positive : .negative, showsSign: true)
                 }
             }
             HStack {
-                Text(expense.isPersonal ? "Personal" : expense.paidByLabel)
+                Text(personalOrPayerLabel)
                 if showsDate {
                     Text(expense.date, format: .dateTime.day().month().year())
                         .foregroundStyle(Color.dbMuted)
                 }
+                if showsBudget, expense.isInSharedBudget, let budget = SharedBudgetService.shared.budget(id: expense.sharedBudgetID) {
+                    Label(budget.name, systemImage: "person.2.fill")
+                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(Color.dbMuted)
+                        .lineLimit(1)
+                }
                 SyncIcon(item: expense)
                 Spacer()
-                if expense.isInSharedBudget {
-                    Text("Shared budget")
-                        .foregroundStyle(Color.dbMuted)
-                } else if !expense.isPersonal {
+                if !expense.isPersonal {
                     Text(expense.isSettled ? "Paid" : "Unpaid")
                         .foregroundColor(expense.isSettled ? .dbPositive : .orange)
                 }
@@ -51,13 +56,19 @@ struct ExpenseRow: View {
             .font(.caption)
         }
     }
+
+    /// "Trip" for a Just me expense in a budget, "Personal" without one, who paid for a shared one.
+    private var personalOrPayerLabel: String {
+        guard expense.isPersonal else { return expense.paidByLabel }
+        return expense.group?.name ?? "Personal"
+    }
 }
 
 
 extension View {
     @ViewBuilder
     func settleSwipeAction(for expense: Expense, in modelContext: ModelContext) -> some View {
-        if expense.isPersonal || expense.isInSharedBudget {
+        if expense.isPersonal {
             self
         } else {
             settleSwipeActionContent(for: expense, in: modelContext)
@@ -76,6 +87,26 @@ extension View {
             }
             .tint(expense.isSettled ? .orange : .dbPositive)
         }
+    }
+}
+
+/// Marks the open ones of `expenses` as paid and logs one settled-up entry, like Settle up on a
+/// friend's page. Used there (all of a friend's expenses) and on a shared budget (just its own).
+func settleUpExpenses(_ expenses: [Expense], with friend: Friend, in context: ModelContext) {
+    let open = expenses.filter { !$0.isSettled }
+    guard !open.isEmpty else { return }
+    let settledAmount = open.netBalance
+    let isConnected = friend.linkedUserID != nil
+    for expense in open {
+        expense.isSettled = true
+        if isConnected {
+            Task { await ExpenseSyncService.shared.push(expense: expense) }
+        }
+    }
+    let activity = Activity(type: .settledUp, expenseTitle: "", friendName: friend.name, amount: abs(settledAmount), paidByMe: settledAmount > 0, friend: friend)
+    DataStore.insert(activity, into: context)
+    if isConnected {
+        Task { await ActivitySyncService.shared.push(activity: activity) }
     }
 }
 

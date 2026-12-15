@@ -26,14 +26,15 @@ struct ExpensesView: View {
     @State private var offset = 0
     @State private var showingPeriodPicker = false
     @State private var showingReview = false
-    @State private var showingGroupNew = false
+    @State private var showingNewBudget = false
     @State private var showingSetup = false
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query private var budgets: [Budget]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var pendingExpenses: [PendingExpense]
     @Query private var friends: [Friend]
-    @State private var showingSharedNew = false
+    /// Device-only: show fixed budgets above the regular ones.
+    @AppStorage("fixedBudgetsOnTop") private var fixedBudgetsOnTop = false
     private var sharedBudgets = SharedBudgetService.shared
 
     // Written out: the private property above makes the synthesized init private, which older
@@ -44,6 +45,10 @@ struct ExpensesView: View {
 
     private var overview: BudgetOverview {
         budgetOverview(expenses: expenses, budgets: budgets, groups: BudgetOrder.sorted(groups), period: range, offset: offset)
+    }
+
+    private var fixedStatuses: [FixedBudgetStatus] {
+        BudgetOrder.sorted(groups).compactMap { fixedBudgetStatus(for: $0, expenses: expenses) }
     }
 
     private var reviewCount: Int {
@@ -94,7 +99,7 @@ struct ExpensesView: View {
                                 Label("All expenses", systemImage: "list.bullet.rectangle")
                                     .font(.body.weight(.semibold))
                                 Spacer()
-                                Text("\(expenses.filter { overview.interval.contains($0.date) }.count)")
+                                Text(allExpensesCount(overview))
                                     .foregroundStyle(Color.dbMuted)
                             }
                         }
@@ -103,43 +108,27 @@ struct ExpensesView: View {
                     }
                 }
 
+                ForEach(budgetSections, id: \.self) { section in
+                    switch section {
+                    case .regular: regularSection(overview, showsEdit: section == budgetSections.first)
+                    case .fixed: fixedSection(showsEdit: section == budgetSections.first)
+                    case .shared: sharedSection(showsEdit: section == budgetSections.first)
+                    }
+                }
+
                 Section {
-                    ForEach(overview.groups) { status in
-                        NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {
-                            BudgetStatusRow(status: status, isPast: overview.isPast)
-                        }
-                        .dbCardRow()
-                    }
-                    if overview.ungroupedSpent > 0 {
-                        NavigationLink(value: ExpensesRoute.allExpenses(.noGroup)) {
-                            UngroupedRow(spent: overview.ungroupedSpent)
-                        }
-                        .dbCardRow()
-                    }
                     Button {
-                        showingGroupNew = true
+                        showingNewBudget = true
                     } label: {
                         Label("Add budget", systemImage: "plus")
                             .font(.body.weight(.semibold))
                     }
+                    .accessibilityIdentifier("addBudget")
                     .dbCardRow()
-                } header: {
-                    HStack {
-                        SectionLabel("Budgets")
-                        Spacer()
-                        if !groups.isEmpty {
-                            Button("Edit", systemImage: "pencil") {
-                                path.append(.editBudgets)
-                            }
-                            .labelStyle(.titleAndIcon)
-                            .font(.body.weight(.semibold))
-                            .textCase(nil)
-                        }
+                } footer: {
+                    if budgetSections.contains(.fixed) || budgetSections.contains(.shared) {
+                        Text("Fixed and shared budgets aren't part of the total at the top.")
                     }
-                }
-
-                if AuthService.shared.isSignedIn && friends.contains(where: { $0.linkedUserID != nil }) {
-                    sharedSection
                 }
             }
             .dbScreenBackground()
@@ -184,14 +173,11 @@ struct ExpensesView: View {
                     offset = chosenRange.offset(of: date)
                 }
             }
-            .sheet(isPresented: $showingSharedNew) {
-                SharedBudgetEditSheet()
-            }
             .sheet(isPresented: $showingReview) {
                 ReviewSheet()
             }
-            .sheet(isPresented: $showingGroupNew) {
-                GroupNewView()
+            .sheet(isPresented: $showingNewBudget) {
+                BudgetEditorSheet(target: .new(friend: nil))
             }
             .sheet(isPresented: $showingSetup) {
                 BudgetSetupView()
@@ -199,30 +185,105 @@ struct ExpensesView: View {
         }
     }
 
-    /// Budgets shared with connected friends. Separate from the total above: your share of those
-    /// expenses already counts in your own budgets.
-    private var sharedSection: some View {
-        Section {
-            ForEach(sharedBudgets.budgets) { budget in
-                if let friend = friends.first(where: { $0.connectionID == budget.connectionID && $0.linkedUserID != nil }) {
-                    NavigationLink(value: ExpensesRoute.sharedBudget(budget.id)) {
-                        SharedBudgetRow(budget: budget, friend: friend, status: budget.status(in: expenses))
-                    }
-                    .dbCardRow()
-                }
-            }
-            Button {
-                showingSharedNew = true
-            } label: {
-                Label("Share a budget with a friend", systemImage: "person.2.fill")
-                    .font(.body.weight(.semibold))
-            }
-            .dbCardRow()
-        } header: {
-            SectionLabel("Shared with friends")
-        } footer: {
-            Text("Plan spending together, like groceries or a trip. Shared budgets don't change your total above.")
+    private enum BudgetSection: Hashable {
+        case regular, fixed, shared
+    }
+
+    private var sharedBudgetRows: [(budget: SharedBudget, friend: Friend)] {
+        guard AuthService.shared.isSignedIn else { return [] }
+        return sharedBudgets.budgets.compactMap { budget in
+            friends.first { $0.connectionID == budget.connectionID && $0.linkedUserID != nil }.map { (budget, $0) }
         }
+    }
+
+    /// The budget sections that have something to show, in the order the user chose.
+    private var budgetSections: [BudgetSection] {
+        let overview = overview
+        var sections: [BudgetSection] = []
+        let hasRegular = !overview.groups.isEmpty || overview.ungroupedSpent > 0
+        if fixedBudgetsOnTop && !fixedStatuses.isEmpty {
+            sections.append(.fixed)
+        }
+        if hasRegular {
+            sections.append(.regular)
+        }
+        if !fixedBudgetsOnTop && !fixedStatuses.isEmpty {
+            sections.append(.fixed)
+        }
+        if !sharedBudgetRows.isEmpty {
+            sections.append(.shared)
+        }
+        return sections
+    }
+
+    /// The section header: its title, and Edit on the first one only (one Edit for every budget).
+    private func budgetHeader(_ title: String, showsEdit: Bool) -> some View {
+        HStack {
+            SectionLabel(title)
+            Spacer()
+            if showsEdit {
+                Button("Edit", systemImage: "pencil") {
+                    path.append(.editBudgets)
+                }
+                .labelStyle(.titleAndIcon)
+                .font(.body.weight(.semibold))
+                .textCase(nil)
+                .accessibilityIdentifier("editBudgets")
+            }
+        }
+    }
+
+    private func regularSection(_ overview: BudgetOverview, showsEdit: Bool) -> some View {
+        Section {
+            ForEach(overview.groups) { status in
+                NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {
+                    BudgetStatusRow(status: status, isPast: overview.isPast)
+                }
+                .dbCardRow()
+            }
+            if overview.ungroupedSpent > 0 {
+                NavigationLink(value: ExpensesRoute.allExpenses(.noGroup)) {
+                    UngroupedRow(spent: overview.ungroupedSpent)
+                }
+                .dbCardRow()
+            }
+        } header: {
+            budgetHeader("Budgets", showsEdit: showsEdit)
+        }
+    }
+
+    /// One-off totals (a trip, a project), kept apart from the period total at the top.
+    private func fixedSection(showsEdit: Bool) -> some View {
+        Section {
+            ForEach(fixedStatuses) { status in
+                NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {
+                    FixedBudgetRow(status: status)
+                }
+                .dbCardRow()
+            }
+        } header: {
+            budgetHeader("Fixed", showsEdit: showsEdit)
+        }
+    }
+
+    /// Budgets shared with connected friends. Separate from the total at the top.
+    private func sharedSection(showsEdit: Bool) -> some View {
+        Section {
+            ForEach(sharedBudgetRows, id: \.budget.id) { row in
+                NavigationLink(value: ExpensesRoute.sharedBudget(row.budget.id)) {
+                    SharedBudgetRow(budget: row.budget, friend: row.friend, status: row.budget.status(in: expenses))
+                }
+                .dbCardRow()
+            }
+        } header: {
+            budgetHeader("Shared with friends", showsEdit: showsEdit)
+        }
+    }
+
+    /// "2 this week": the number only counts the period on screen, while the list shows everything.
+    private func allExpensesCount(_ overview: BudgetOverview) -> String {
+        let count = expenses.filter { overview.interval.contains($0.date) }.count
+        return "\(count) \(periodTitle(range: overview.period, offset: overview.offset).lowercased())"
     }
 
     private func canGoBack(_ overview: BudgetOverview) -> Bool {
@@ -491,6 +552,51 @@ struct BudgetStatusRow: View {
             return "\(amount) under"
         }
         return "\(amount) left"
+    }
+
+    private var barColor: Color {
+        if status.isOver || status.fractionUsed >= 0.95 {
+            return .dbNegative
+        }
+        if status.fractionUsed >= 0.8 {
+            return .yellow
+        }
+        return .dbAccent
+    }
+}
+
+/// A fixed budget: what's left of its total, spent since its start date.
+struct FixedBudgetRow: View {
+    let status: FixedBudgetStatus
+
+    var body: some View {
+        HStack(spacing: DBMetrics.rowSpacing) {
+            GroupIcon(group: status.group, size: 36)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(status.group.name)
+                        .font(.body.weight(.medium))
+                        .lineLimit(2)
+                    Spacer(minLength: 8)
+                    Text(leftText)
+                        .font(.dbAmount)
+                        .dbNumberStyle()
+                        .foregroundStyle(status.isOver ? Color.dbNegative : Color.dbInk)
+                        .fixedSize()
+                }
+                ProgressView(value: min(status.fractionUsed, 1))
+                    .tint(barColor)
+                Text("\(status.spent.formatted(.currency(code: AppCurrency.code))) spent of \(status.limit.formatted(.currency(code: AppCurrency.code))) · since \(status.start.formatted(.dateTime.day().month(.abbreviated)))")
+                    .font(.caption)
+                    .foregroundStyle(Color.dbMuted)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var leftText: String {
+        let amount = abs(status.left).formatted(.currency(code: AppCurrency.code))
+        return status.isOver ? "\(amount) over" : "\(amount) left"
     }
 
     private var barColor: Color {

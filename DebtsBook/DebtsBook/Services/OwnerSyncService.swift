@@ -105,6 +105,9 @@ struct GroupRow: Codable, OwnerRow {
     let name: String
     var icon_name: String?
     var color_name: String?
+    /// Fixed budgets (migration 0025). Decoded as nil from a project without the columns.
+    var fixed_limit: Decimal?
+    var fixed_start: Date?
     var updated_at: Date?
     var deleted_at: Date?
 
@@ -115,6 +118,8 @@ struct GroupRow: Codable, OwnerRow {
         try c.encode(name, forKey: .name)
         try c.encodeNullable(icon_name, forKey: .icon_name)
         try c.encodeNullable(color_name, forKey: .color_name)
+        try c.encodeNullable(fixed_limit, forKey: .fixed_limit)
+        try c.encodeNullable(fixed_start, forKey: .fixed_start)
     }
 }
 
@@ -270,7 +275,7 @@ struct OwnerSyncService {
             SyncFriendRow(id: friend.remoteID!, owner_id: ownerID, name: friend.name, icon_name: friend.iconName)
         }
         try await pushRows(ExpenseGroup.self, table: "expense_groups") { group in
-            GroupRow(id: group.remoteID!, owner_id: ownerID, name: group.name, icon_name: group.iconName, color_name: group.colorName)
+            GroupRow(id: group.remoteID!, owner_id: ownerID, name: group.name, icon_name: group.iconName, color_name: group.colorName, fixed_limit: group.fixedLimit, fixed_start: group.fixedStart)
         }
         try await pushRows(Budget.self, table: "budgets") { (budget: Budget) -> BudgetRow? in
             guard let groupID = Self.reference(budget.group) else { return nil }
@@ -416,6 +421,8 @@ struct OwnerSyncService {
             group.name = row.name
             group.iconName = row.icon_name
             group.colorName = row.color_name
+            group.fixedLimit = row.fixed_limit
+            group.fixedStart = row.fixed_start
             return group
         }
 

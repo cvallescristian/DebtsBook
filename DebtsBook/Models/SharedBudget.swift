@@ -13,6 +13,11 @@ struct SharedBudget: Codable, Identifiable, Hashable {
     /// Same choices as personal budgets (`GroupStyle`); nil falls back to defaults.
     var iconName: String?
     var colorName: String?
+    /// A fixed budget (migration 0025): every tagged expense counts, whatever its date, and `period`
+    /// is ignored. Optional so device caches saved before it still decode.
+    var fixed: Bool?
+
+    var isFixed: Bool { fixed ?? false }
 
     var displayIconName: String {
         iconName ?? GroupStyle.defaultIconName(for: name)
@@ -63,9 +68,17 @@ struct SharedBudgetStatus: Equatable {
 }
 
 extension SharedBudget {
-    /// The expenses tagged to this budget inside the period that contains `date`, newest first.
+    /// The span that counts: all time for a fixed budget, otherwise the period containing `date`.
+    func interval(containing date: Date = Date()) -> DateInterval {
+        if isFixed {
+            return DateInterval(start: .distantPast, end: .distantFuture)
+        }
+        return period.dateInterval(containing: date)
+    }
+
+    /// The expenses tagged to this budget inside `interval(containing:)`, newest first.
     func expenses(in all: [Expense], containing date: Date = Date()) -> [Expense] {
-        let interval = period.dateInterval(containing: date)
+        let interval = self.interval(containing: date)
         return all
             .filter { $0.sharedBudgetID == id && interval.contains($0.date) }
             .sorted { $0.date > $1.date }
@@ -76,7 +89,7 @@ extension SharedBudget {
         let mine = tagged.filter(\.paidByMe).reduce(Decimal(0)) { $0 + $1.amount }
         let theirs = tagged.filter { !$0.paidByMe }.reduce(Decimal(0)) { $0 + $1.amount }
         return SharedBudgetStatus(
-            interval: period.dateInterval(containing: date),
+            interval: interval(containing: date),
             spent: mine + theirs,
             paidByMe: mine,
             paidByFriend: theirs,

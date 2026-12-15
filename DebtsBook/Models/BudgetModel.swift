@@ -83,6 +83,7 @@ func personalSpendingHistory(
     endOffset: Int = 0,
     now: Date = Date()
 ) -> [PeriodSpending] {
+    let expenses = expenses.filter { !($0.group?.isFixedBudget ?? false) }
     let offsets = (endOffset - count + 1)...endOffset
     return offsets.map { offset in
         let interval = period.dateInterval(offset: offset, from: now)
@@ -123,8 +124,17 @@ func exceededBudgetWarnings(
     date: Date,
     groupID: PersistentIdentifier? = nil,
     excluding excludedExpenseID: PersistentIdentifier? = nil,
+    groups: [ExpenseGroup] = [],
     rhythm: (ExpenseGroup) -> BudgetPeriod? = { BudgetRhythm.get(for: $0) }
 ) -> [String] {
+    if let fixed = groups.first(where: { $0.persistentModelID == groupID && $0.isFixedBudget }),
+       let status = fixedBudgetStatus(for: fixed, expenses: expenses.filter { $0.persistentModelID != excludedExpenseID }) {
+        guard date >= status.start else { return [] }
+        let newTotal = status.spent + amount
+        guard newTotal > status.limit else { return [] }
+        let over = (newTotal - status.limit).formatted(.currency(code: AppCurrency.code))
+        return ["This takes \(fixed.name) \(over) over its fixed budget of \(status.limit.formatted(.currency(code: AppCurrency.code)))."]
+    }
     let groupBudgets = budgets.filter { $0.group != nil }
 
     if groupBudgets.isEmpty {

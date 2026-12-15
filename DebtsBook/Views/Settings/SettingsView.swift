@@ -268,6 +268,8 @@ struct SettingsView: View {
                     } label: {
                         SettingsRowLabel(title: "Export Data", systemImage: "square.and.arrow.up", colorName: "brown")
                     }
+                    // Like every other row: black title, not button blue.
+                    .tint(.primary)
                     // Signed in, the account is the backup: importing would upload duplicates.
                     if !authService.isSignedIn {
                         Button {
@@ -275,6 +277,8 @@ struct SettingsView: View {
                         } label: {
                             SettingsRowLabel(title: "Import Data", systemImage: "square.and.arrow.down", colorName: "brown")
                         }
+                        // Like every other row: black title, not button blue.
+                        .tint(.primary)
                     }
                 } header: {
                     SectionLabel("Your Data")

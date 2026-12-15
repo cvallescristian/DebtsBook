@@ -17,8 +17,9 @@ struct AllExpensesView: View {
     @State private var grouping: Grouping = .day
     @State private var searchText = ""
     @State private var viewingExpense: Expense?
-    @State private var editingLimit: ExpenseGroup?
+    @State private var editingBudget: ExpenseGroup?
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var budgets: [Budget]
@@ -83,9 +84,17 @@ struct AllExpensesView: View {
             if calendar.isDateInYesterday(start) {
                 return "Yesterday"
             }
-            return start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+            // Other years get the year, so 15 Dec 2025 isn't mistaken for this 15 Dec.
+            if calendar.isDate(start, equalTo: Date(), toGranularity: .year) {
+                return start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+            }
+            return start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
         case .week:
-            return BudgetPeriod.week.label(for: BudgetPeriod.week.dateInterval(containing: start))
+            let label = BudgetPeriod.week.label(for: BudgetPeriod.week.dateInterval(containing: start))
+            if calendar.isDate(start, equalTo: Date(), toGranularity: .year) {
+                return label
+            }
+            return "\(label) \(start.formatted(.dateTime.year()))"
         case .month:
             return start.formatted(.dateTime.month(.wide).year())
         }
@@ -134,14 +143,18 @@ struct AllExpensesView: View {
             }
             .listRowSeparator(.hidden)
 
-            if case .group(let group) = filter, let status = currentStatus(for: group), status.limit != nil {
+            if case .group(let group) = filter, !group.isDeleted {
                 Section {
-                    BudgetStatusRow(status: status)
-                    Button("Edit limit", systemImage: "pencil") {
-                        editingLimit = group
+                    if let status = fixedBudgetStatus(for: group, expenses: expenses) {
+                        FixedBudgetRow(status: status)
+                    } else if let status = currentStatus(for: group), status.limit != nil {
+                        BudgetStatusRow(status: status)
+                    }
+                    Button("Edit budget", systemImage: "pencil") {
+                        editingBudget = group
                     }
                 } header: {
-                    SectionLabel(periodTitle(range: period, offset: 0))
+                    SectionLabel(group.isFixedBudget ? "Fixed budget" : periodTitle(range: period, offset: 0))
                 }
                 .dbCardRow()
             }
@@ -197,8 +210,14 @@ struct AllExpensesView: View {
         .sheet(item: $viewingExpense) { expense in
             ExpenseDetailView(expense: expense)
         }
-        .sheet(item: $editingLimit) { group in
-            GroupLimitSheet(group: group)
+        .sheet(item: $editingBudget) { group in
+            BudgetEditorSheet(target: .personal(group)) { deleted in
+                // Its page has nothing left to show once the budget is gone.
+                if deleted {
+                    filter = .all
+                    dismiss()
+                }
+            }
         }
     }
 

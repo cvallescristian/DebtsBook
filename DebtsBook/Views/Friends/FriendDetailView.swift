@@ -49,9 +49,8 @@ struct FriendDetailView: View {
             .sorted { $0.date > $1.date }
     }
 
-    // Shared budget expenses aren't owed, so they live on the budget's page, not here.
     private var openExpenses: [Expense] {
-        friendsExpenses.filter { !$0.isSettled && !$0.isInSharedBudget }
+        friendsExpenses.filter { !$0.isSettled }
     }
 
     private var settledExpenses: [Expense] {
@@ -134,7 +133,7 @@ struct FriendDetailView: View {
         List {
             Section {
                 header
-                SummaryCard(label: balanceLabel, amount: abs(balance), chip: balanceChip)
+                BalanceCard(label: balanceLabel, amount: balance, chip: balanceChip)
                 actions
             }
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
@@ -226,7 +225,7 @@ struct FriendDetailView: View {
         }
         // On the page, not the section: a sheet inside a List row closes when the list redraws.
         .sheet(isPresented: $showingSharedNew) {
-            SharedBudgetEditSheet(friend: friend)
+            BudgetEditorSheet(target: .new(friend: friend))
         }
         .sheet(isPresented: $showingFriendEdit) {
             FriendEditView(friend: friend, onDelete: { dismiss() })
@@ -505,7 +504,7 @@ struct FriendDetailView: View {
                 NavigationLink {
                     SharedBudgetDetailView(budgetID: budget.id)
                 } label: {
-                    SharedBudgetRow(budget: budget, friend: friend, status: budget.status(in: expenses), showsFriendName: false)
+                    SharedBudgetRow(budget: budget, friend: friend, status: budget.status(in: expenses), showsFriendName: false, balance: friendsExpenses.filter { $0.sharedBudgetID == budget.id && !$0.isSettled }.netBalance)
                 }
             }
             Button {
@@ -621,19 +620,7 @@ struct FriendDetailView: View {
     }
 
     private func settleUp() {
-        let settledAmount = balance
-        let isConnected = friend.linkedUserID != nil
-        for expense in friendsExpenses where !expense.isSettled {
-            expense.isSettled = true
-            if isConnected {
-                Task { await ExpenseSyncService.shared.push(expense: expense) }
-            }
-        }
-        let activity = Activity(type: .settledUp, expenseTitle: "", friendName: friend.name, amount: abs(settledAmount), paidByMe: settledAmount > 0, friend: friend)
-        DataStore.insert(activity, into: modelContext)
-        if isConnected {
-            Task { await ActivitySyncService.shared.push(activity: activity) }
-        }
+        settleUpExpenses(friendsExpenses, with: friend, in: modelContext)
     }
 }
 
