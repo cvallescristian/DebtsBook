@@ -13,6 +13,10 @@ class ExpenseGroup {
     /// with a weekly, monthly or yearly limit (those live in `Budget` rows) or none.
     var fixedLimit: Decimal?
     var fixedStart: Date?
+    /// Expenses in this budget are usually paid in this currency (migration 0026), with this fee %.
+    /// nil: the home currency.
+    var currencyCode: String?
+    var feePercent: Decimal?
     var remoteID: UUID?
     /// Changed locally since the last push (set by SyncChangeTracker).
     var isDirty: Bool = false

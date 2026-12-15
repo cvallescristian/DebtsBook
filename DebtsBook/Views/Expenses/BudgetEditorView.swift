@@ -53,6 +53,9 @@ struct BudgetEditorSheet: View {
     @State private var isSaving = false
     @State private var showingDeleteConfirmation = false
     @State private var didDelete = false
+    @State private var paysInOtherCurrency = false
+    @State private var currencyCode = BudgetEditorSheet.suggestedCurrency
+    @State private var feeText = ""
     @FocusState private var focused: Bool
     private var service = SharedBudgetService.shared
 
@@ -100,7 +103,27 @@ struct BudgetEditorSheet: View {
 
     private var isValid: Bool {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        guard !paysInOtherCurrency || feePercent != nil else { return false }
         return kind == .none || amount != nil
+    }
+
+    /// A first pick that isn't the home currency.
+    private static var suggestedCurrency: String {
+        AppCurrency.code == "AUD" ? "USD" : "AUD"
+    }
+
+    /// 0 when empty; nil when it isn't a percentage under 100.
+    private var feePercent: Decimal? {
+        guard !feeText.trimmingCharacters(in: .whitespaces).isEmpty else { return 0 }
+        guard let value = ExpenseDraft.parse(feeText), value >= 0, value < 100 else { return nil }
+        return value
+    }
+
+    /// What's saved: nil for the home currency.
+    private var savedCurrency: (code: String?, fee: Decimal?) {
+        guard paysInOtherCurrency, currencyCode != AppCurrency.code else { return (nil, nil) }
+        let fee = feePercent ?? 0
+        return (currencyCode, fee > 0 ? fee : nil)
     }
 
     private var title: String {
@@ -147,6 +170,8 @@ struct BudgetEditorSheet: View {
                     Text(limitHint)
                 }
                 .dbCardRow()
+
+                currencySection
 
                 GroupStyleSections(name: name, colorName: $colorName, iconName: iconBinding)
 
@@ -272,6 +297,49 @@ struct BudgetEditorSheet: View {
         }
     }
 
+    // MARK: Currency
+
+    private var currencySection: some View {
+        Section {
+            Toggle("Paid in another currency", isOn: $paysInOtherCurrency)
+                .accessibilityIdentifier("budgetOtherCurrency")
+            if paysInOtherCurrency {
+                Picker("Currency", selection: $currencyCode) {
+                    ForEach(CurrencyConversion.allCodes.filter { $0 != AppCurrency.code }, id: \.self) { code in
+                        Text("\(code) · \(AppCurrency.name(for: code))").tag(code)
+                    }
+                }
+                .accessibilityIdentifier("budgetCurrency")
+                LabeledContent("Card or cash fee %") {
+                    TextField("0", text: $feeText)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .monospacedDigit()
+                        .focused($focused)
+                        .frame(maxWidth: 120)
+                        .accessibilityIdentifier("budgetFee")
+                }
+            }
+        } header: {
+            SectionLabel("Currency")
+        } footer: {
+            Text(currencyHint)
+                .foregroundStyle(feePercent == nil ? Color.dbNegative : Color.dbMuted)
+        }
+        .dbCardRow()
+    }
+
+    private var currencyHint: String {
+        let home = AppCurrency.code
+        guard paysInOtherCurrency else {
+            return "For a trip: expenses start in that currency and are saved in \(home)."
+        }
+        if feePercent == nil {
+            return "The fee needs to be a percentage under 100."
+        }
+        return "Expenses start in \(currencyCode) and are saved in \(home) with the day's rate plus the fee. You can switch the currency on any expense. The limit stays in \(home)."
+    }
+
     // MARK: Limit
 
     private var limitHint: String {
@@ -308,6 +376,7 @@ struct BudgetEditorSheet: View {
             iconName = group.iconName
             iconChosenManually = group.iconName != nil
             kind = BudgetLimitKind.of(group, budgets: budgets)
+            loadCurrency(group.spendCurrency)
             start = group.fixedStart ?? Date()
             let current: Decimal?
             if let fixed = group.fixedLimit {
@@ -324,8 +393,16 @@ struct BudgetEditorSheet: View {
             iconName = budget.displayIconName
             iconChosenManually = budget.iconName != nil
             kind = BudgetLimitKind.of(budget)
+            loadCurrency(budget.spendCurrency)
             amountText = budget.limit.map(ExpenseDraft.text(for:)) ?? ""
         }
+    }
+
+    private func loadCurrency(_ currency: BudgetCurrency?) {
+        guard let currency else { return }
+        paysInOtherCurrency = true
+        currencyCode = currency.code
+        feeText = currency.feePercent.map(ExpenseDraft.text(for:)) ?? ""
     }
 
     private var iconBinding: Binding<String?> {
@@ -342,21 +419,24 @@ struct BudgetEditorSheet: View {
         guard isValid else { return }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let limit = kind == .none ? nil : amount
+        let currency = savedCurrency
         switch target {
         case .shared(let budget):
             isSaving = true
             defer { isSaving = false }
             let period = kind.period ?? budget.period
-            guard await service.update(budget, name: trimmed, limit: limit, period: period, isFixed: kind == .total, iconName: iconName, colorName: colorName) else { return }
+            guard await service.update(budget, name: trimmed, limit: limit, period: period, isFixed: kind == .total, iconName: iconName, colorName: colorName, currencyCode: currency.code, feePercent: currency.fee) else { return }
         case .new:
             if let friend = sharedFriend {
                 isSaving = true
                 defer { isSaving = false }
-                guard await service.create(name: trimmed, limit: limit, period: kind.period ?? .month, isFixed: kind == .total, iconName: iconName, colorName: colorName, with: friend) != nil else { return }
+                guard await service.create(name: trimmed, limit: limit, period: kind.period ?? .month, isFixed: kind == .total, iconName: iconName, colorName: colorName, currencyCode: currency.code, feePercent: currency.fee, with: friend) != nil else { return }
             } else {
                 let group = ExpenseGroup(name: trimmed)
                 group.colorName = colorName
                 group.iconName = iconName
+                group.currencyCode = currency.code
+                group.feePercent = currency.fee
                 DataStore.insert(group, into: modelContext)
                 applyLimit(kind, amount: limit, start: start, to: group, budgets: [], in: modelContext)
             }
@@ -366,6 +446,8 @@ struct BudgetEditorSheet: View {
             }
             group.colorName = colorName
             group.iconName = iconName
+            group.currencyCode = currency.code
+            group.feePercent = currency.fee
             DataStore.commit(modelContext)
             applyLimit(kind, amount: limit, start: start, to: group, budgets: budgets, in: modelContext)
         }

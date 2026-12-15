@@ -9,7 +9,7 @@ struct ExpenseForm: View {
     @ScaledMetric(relativeTo: .title) private var symbolSize: CGFloat = 30
 
     enum Field: Hashable {
-        case title, amount, note, customOwed
+        case title, amount, note, customOwed, rate, fee
     }
 
     @Bindable var draft: ExpenseDraft
@@ -21,6 +21,7 @@ struct ExpenseForm: View {
 
     @State private var showingGroupNew = false
     @State private var showsNote = false
+    @State private var isFetchingRate = false
 
     private var matches: [ExpenseSuggestion] {
         guard focus.wrappedValue == .title else { return [] }
@@ -42,8 +43,14 @@ struct ExpenseForm: View {
                     .padding(.top, 10)
             }
 
-            amountField
+            currencyMenu
+                .frame(maxWidth: .infinity)
                 .padding(.top, 18)
+            amountField
+            if let code = draft.currencyCode {
+                conversion(code)
+                    .padding(.top, 8)
+            }
             if let filledFrom = draft.filledFrom {
                 Text("Filled from your usual \(filledFrom). Change anything.")
                     .font(.footnote.weight(.semibold))
@@ -120,6 +127,35 @@ struct ExpenseForm: View {
         .onAppear {
             showsNote = draft.trimmedComment != nil
         }
+        // A budget paid in another currency switches the amount to it, until you pick one yourself.
+        .onChange(of: budgetCurrency) {
+            guard !draft.currencyChosen else { return }
+            draft.useCurrency(budgetCurrency?.code, fee: budgetCurrency?.feePercent)
+        }
+        .task(id: draft.currencyCode) {
+            await fetchRate()
+        }
+    }
+
+    /// The currency of the budget or shared budget picked, when it isn't the home one.
+    private var budgetCurrency: BudgetCurrency? {
+        if !draft.isPersonal, let budget = SharedBudgetService.shared.budget(id: draft.sharedBudgetID), let currency = budget.spendCurrency {
+            return currency
+        }
+        return groups.first { $0.persistentModelID == draft.groupID }?.spendCurrency
+    }
+
+    private func fetchRate() async {
+        guard let code = draft.currencyCode, !draft.rateEdited else { return }
+        let service = ExchangeRateService.shared
+        if let cached = service.cachedQuote(from: code, to: AppCurrency.code) {
+            draft.applyQuote(cached, for: code)
+        }
+        isFetchingRate = true
+        defer { isFetchingRate = false }
+        if let quote = await service.quote(from: code, to: AppCurrency.code) {
+            draft.applyQuote(quote, for: code)
+        }
     }
 
     // MARK: - Title and suggestions
@@ -191,9 +227,132 @@ struct ExpenseForm: View {
 
     // MARK: - Amount
 
+    private var currencyMenu: some View {
+        let home = AppCurrency.code
+        let current = draft.currencyCode ?? home
+        return Menu {
+            Button {
+                pickCurrency(nil)
+            } label: {
+                Label("\(home) · \(AppCurrency.name(for: home))", systemImage: "house")
+            }
+            if let budget = budgetCurrency {
+                Button {
+                    pickCurrency(budget.code)
+                } label: {
+                    Label("\(budget.code) · \(AppCurrency.name(for: budget.code))", systemImage: "suitcase")
+                }
+            }
+            Menu {
+                ForEach(CurrencyConversion.allCodes.filter { $0 != home }, id: \.self) { code in
+                    Button("\(code) · \(AppCurrency.name(for: code))") {
+                        pickCurrency(code)
+                    }
+                }
+            } label: {
+                Label("Other currency", systemImage: "globe")
+            }
+        } label: {
+            Label(current, systemImage: "chevron.up.chevron.down")
+                .labelStyle(TrailingIconLabelStyle())
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .foregroundStyle(draft.isForeign ? Color.dbAccent : Color.dbMuted)
+                .background(draft.isForeign ? Color.dbAccent.opacity(0.12) : Color.dbSurface, in: Capsule())
+        }
+        .accessibilityLabel("Currency, \(AppCurrency.name(for: current))")
+        .accessibilityIdentifier("expenseCurrency")
+    }
+
+    private func pickCurrency(_ code: String?) {
+        draft.currencyChosen = true
+        let fee = budgetCurrency?.code == code ? budgetCurrency?.feePercent : nil
+        draft.useCurrency(code, fee: fee)
+    }
+
+    private func conversion(_ code: String) -> some View {
+        let home = AppCurrency.code
+        return VStack(spacing: 8) {
+            Group {
+                if let amount = draft.amount {
+                    Text("≈ \(amount.formatted(.currency(code: home)))")
+                        .dbNumberStyle()
+                } else if draft.typedAmount != nil && draft.rate == nil {
+                    Text(isFetchingRate ? "Getting today's rate…" : "Type the rate to see it in \(home)")
+                        .foregroundStyle(Color.dbMuted)
+                } else {
+                    Text("Shown in \(home) once you type the amount")
+                        .foregroundStyle(Color.dbMuted)
+                }
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+
+            VStack(spacing: 0) {
+                conversionRow("1 \(code) in \(home)", text: rateBinding, placeholder: "Rate", field: .rate, identifier: "expenseRate")
+                Divider()
+                conversionRow("Card or cash fee %", text: $draft.feeText, placeholder: "0", field: .fee, identifier: "expenseFee")
+                if let typed = draft.typedAmount, let rate = draft.rate, let fee = draft.feePercent, fee > 0 {
+                    Divider()
+                    LabeledContent("Fee") {
+                        Text(CurrencyConversion.feeAmount(typed, rate: rate, feePercent: fee), format: .currency(code: home))
+                            .dbNumberStyle()
+                    }
+                    .frame(minHeight: 44)
+                }
+            }
+            .padding(.horizontal, DBMetrics.cardPadding)
+            .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+
+            Text(rateHint(code))
+                .font(.footnote)
+                .foregroundStyle(draft.feePercent == nil ? Color.dbNegative : Color.dbMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func conversionRow(_ title: String, text: Binding<String>, placeholder: String, field: Field, identifier: String) -> some View {
+        LabeledContent(title) {
+            TextField(placeholder, text: text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .focused(focus, equals: field)
+                .frame(maxWidth: 120)
+                .accessibilityIdentifier(identifier)
+        }
+        .frame(minHeight: 44)
+    }
+
+    /// Typing a rate keeps it: today's rate no longer replaces it.
+    private var rateBinding: Binding<String> {
+        Binding(
+            get: { draft.rateText },
+            set: {
+                draft.rateText = $0
+                draft.rateEdited = true
+                draft.rateDay = nil
+            }
+        )
+    }
+
+    private func rateHint(_ code: String) -> String {
+        if draft.feePercent == nil {
+            return "The fee needs to be a percentage under 100."
+        }
+        if let day = draft.rateDay, let date = try? Date(day, strategy: .iso8601.year().month().day()) {
+            return "Rate from \(date.formatted(.dateTime.day().month())). Saved in \(AppCurrency.code), with what you paid in \(code)."
+        }
+        if !CurrencyConversion.hasLiveRate(from: code, to: AppCurrency.code) && !draft.rateEdited {
+            return "There's no live rate for \(code). Type the rate from your bank or receipt."
+        }
+        return "Saved in \(AppCurrency.code), with what you paid in \(code)."
+    }
+
     private var amountField: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(AppCurrency.symbol(for: AppCurrency.code))
+            Text(AppCurrency.symbol(for: draft.currencyCode ?? AppCurrency.code))
                 .font(.system(size: min(symbolSize, 44), weight: .bold))
                 .foregroundStyle(Color.dbMuted)
             TextField("0.00", text: $draft.amountText)
@@ -203,7 +362,7 @@ struct ExpenseForm: View {
                 .tracking(-1.5)
                 .fixedSize()
                 .focused(focus, equals: .amount)
-                .accessibilityLabel("Amount")
+                .accessibilityLabel(draft.currencyCode.map { "Amount in \($0)" } ?? "Amount")
                 .accessibilityIdentifier("expenseAmount")
         }
         .frame(maxWidth: .infinity)
@@ -402,6 +561,17 @@ private extension ExpenseForm {
                     .background(Color.dbSurface, in: Capsule())
             }
             .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Title, then the icon: for the currency chip's up-down chevron.
+private struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.title
+            configuration.icon
+                .imageScale(.small)
         }
     }
 }

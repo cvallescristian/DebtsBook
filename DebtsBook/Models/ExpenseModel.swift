@@ -31,6 +31,12 @@ class Expense {
     var comment: String?
     /// The shared budget (SharedBudget.id) this expense counts in. Only for expenses with a connected friend.
     var sharedBudgetID: UUID?
+    /// Paid in another currency (migration 0026): what was paid, in `foreignCurrency`, and the rate and
+    /// fee % that turned it into `amount`. `amount` is always in the home currency. All nil otherwise.
+    var foreignAmount: Decimal?
+    var foreignCurrency: String?
+    var exchangeRate: Decimal?
+    var feePercent: Decimal?
 
     init(title: String, amount: Decimal, friend: Friend? = nil, group: ExpenseGroup? = nil, paidByMe: Bool = true, splitType: SplitType = .equally, date: Date = Date(), comment: String? = nil) {
         self.title = title

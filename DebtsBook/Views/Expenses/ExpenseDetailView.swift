@@ -174,6 +174,13 @@ struct ExpenseDetailView: View {
                 .dbNumberStyle()
                 .font(.dbHeroNumber)
                 .contentTransition(.numericText())
+            if let conversion = conversionText {
+                Text(conversion)
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.dbMuted)
+                    .multilineTextAlignment(.center)
+            }
             HStack(spacing: 8) {
                 Text(expense.isPersonal ? "Personal" : expense.paidByLabel)
                     .foregroundStyle(Color.dbMuted)
@@ -185,6 +192,16 @@ struct ExpenseDetailView: View {
             }
         }
         .padding(.vertical, 8)
+    }
+
+    /// "Paid A$200.00 · rate 1.2086 + 2.5% fee" for an expense paid in another currency.
+    private var conversionText: String? {
+        guard let paid = expense.foreignAmountText, let rate = expense.exchangeRate else { return nil }
+        var text = "Paid \(paid) · rate \(CurrencyConversion.rateText(rate))"
+        if let fee = expense.feePercent, fee > 0 {
+            text += " + \(ExpenseDraft.text(for: fee))% fee"
+        }
+        return text
     }
 
     private var statusBadge: some View {
