@@ -15,6 +15,8 @@ private struct BackupGroup: Codable {
     let createdAt: Date
     var iconName: String?
     var colorName: String?
+    var fixedLimit: Decimal?
+    var fixedStart: Date?
 }
 
 private struct BackupBudget: Codable {
@@ -81,7 +83,7 @@ enum BackupService {
             BackupFriend(id: friendIDs[ObjectIdentifier(friend)]!, name: friend.name, createdAt: friend.createdAt, photoData: friend.photoData, iconName: friend.iconName)
         }
         let backupGroups = groups.map { group in
-            BackupGroup(id: groupIDs[ObjectIdentifier(group)]!, name: group.name, createdAt: group.createdAt, iconName: group.iconName, colorName: group.colorName)
+            BackupGroup(id: groupIDs[ObjectIdentifier(group)]!, name: group.name, createdAt: group.createdAt, iconName: group.iconName, colorName: group.colorName, fixedLimit: group.fixedLimit, fixedStart: group.fixedStart)
         }
         let backupBudgets = budgets.map { budget in
             BackupBudget(
@@ -176,6 +178,8 @@ enum BackupService {
             group.createdAt = backupGroup.createdAt
             group.iconName = backupGroup.iconName
             group.colorName = backupGroup.colorName
+            group.fixedLimit = backupGroup.fixedLimit
+            group.fixedStart = backupGroup.fixedStart
             context.insert(group)
             groupsByID[backupGroup.id] = group
         }

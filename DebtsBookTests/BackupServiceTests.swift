@@ -11,7 +11,7 @@ struct BackupServiceTests {
     /// Fields included in a backup, per model.
     private static let backedUp: [String: Set<String>] = [
         "Friend": ["name", "createdAt", "photoData", "iconName"],
-        "ExpenseGroup": ["name", "createdAt", "iconName", "colorName"],
+        "ExpenseGroup": ["name", "createdAt", "iconName", "colorName", "fixedLimit", "fixedStart"],
         "Budget": ["amount", "period", "group"],
         "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "paidByMe", "splitType", "comment", "customOwedAmount"],
         "Activity": ["type", "expenseTitle", "friendName", "amount", "paidByMe", "performedByMe", "date", "expense", "friend"],

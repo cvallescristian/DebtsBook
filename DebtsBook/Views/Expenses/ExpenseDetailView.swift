@@ -74,24 +74,16 @@ struct ExpenseDetailView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             }
-            if let friend = expense.friend, expense.isInSharedBudget {
-                Section {
-                    LabeledContent("With", value: friend.name)
-                    LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
-                    LabeledContent("Shared budget", value: SharedBudgetService.shared.budget(id: expense.sharedBudgetID)?.name ?? "Shared budget")
-                } header: {
-                    SectionLabel("Shared")
-                } footer: {
-                    Text("Shared budget expenses don't change what you and \(friend.name) owe each other.")
-                }
-                .dbCardRow()
-            } else if let friend = expense.friend {
+            if let friend = expense.friend {
                 Section {
                     LabeledContent("With", value: friend.name)
                     LabeledContent("Paid by", value: expense.paidByMe ? "You" : friend.name)
                     LabeledContent("Split", value: expense.splitType.label)
+                    if let budget = SharedBudgetService.shared.budget(id: expense.sharedBudgetID) {
+                        LabeledContent("Shared budget", value: budget.name)
+                    }
                     LabeledContent(expense.paidByMe ? "\(friend.name) owes you" : "You owe \(friend.name)") {
-                        Text(expense.owedAmount, format: .currency(code: AppCurrency.code))
+                        Text(expense.signedAmount, format: .currency(code: AppCurrency.code).sign(strategy: .always()))
                             .dbNumberStyle()
                             .foregroundStyle(expense.paidByMe ? .dbPositive : .dbNegative)
                     }
@@ -109,7 +101,8 @@ struct ExpenseDetailView: View {
                     Text(expense.date, format: .dateTime.weekday(.wide).day().month(.wide).year())
                 }
                 // Hidden like the old row chip: no groups, or none of a shared expense is your spending.
-                if !groups.isEmpty && expense.myShare > 0 {
+                // A shared budget expense already shows its budget above; one kind of budget at a time.
+                if !groups.isEmpty && expense.myShare > 0 && !expense.isInSharedBudget {
                     LabeledContent("Budget") {
                         Menu {
                             ExpenseGroupChoices(expense: expense, groups: groups)
@@ -131,7 +124,7 @@ struct ExpenseDetailView: View {
                 SectionLabel("Details")
             }
             .dbCardRow()
-            if !expense.isPersonal && !expense.isInSharedBudget {
+            if !expense.isPersonal {
                 Section {
                     Button {
                         toggleSettled(for: expense, in: modelContext)
@@ -151,7 +144,7 @@ struct ExpenseDetailView: View {
                 Button(role: .destructive) {
                     showingDeleteConfirmation = true
                 } label: {
-                    Label("Delete Expense", systemImage: "trash")
+                    DestructiveLabel("Delete Expense", systemImage: "trash")
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -187,7 +180,7 @@ struct ExpenseDetailView: View {
                 SyncIcon(item: expense)
             }
             .font(.subheadline)
-            if !expense.isPersonal && !expense.isInSharedBudget {
+            if !expense.isPersonal {
                 statusBadge
             }
         }

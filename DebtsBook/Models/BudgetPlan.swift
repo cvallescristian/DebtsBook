@@ -14,6 +14,15 @@ extension BudgetPeriod {
         }
     }
 
+    /// "weekly", "monthly", "yearly" for captions like "No limit · monthly".
+    var adjective: String {
+        switch self {
+        case .week: return "weekly"
+        case .month: return "monthly"
+        case .year: return "yearly"
+        }
+    }
+
     /// "wk", "mo", "yr" for tight labels like "$20.00 / wk".
     var shortName: String {
         switch self {
@@ -52,6 +61,8 @@ func groupLimit(for group: ExpenseGroup, period: BudgetPeriod, budgets: [Budget]
 
 /// Sets one limit for `group`, typed per `period`, writing all three periods. `nil` removes the limit.
 func setGroupLimit(_ amount: Decimal?, per period: BudgetPeriod, for group: ExpenseGroup, budgets: [Budget], in context: ModelContext) {
+    group.fixedLimit = nil
+    group.fixedStart = nil
     let rows = budgets.filter { $0.group?.persistentModelID == group.persistentModelID }
     for target in BudgetPeriod.allCases {
         let existing = rows.first { $0.period == target }
@@ -70,6 +81,139 @@ func setGroupLimit(_ amount: Decimal?, per period: BudgetPeriod, for group: Expe
     }
     BudgetRhythm.set(amount == nil ? nil : period, for: group)
     DataStore.commit(context)
+}
+
+// MARK: - Limit kind
+
+/// The one choice every budget screen offers: no limit, a limit that repeats each week, month or
+/// year, or one total (a fixed budget).
+enum BudgetLimitKind: String, CaseIterable, Hashable {
+    case none, week, month, year, total
+
+    var title: String {
+        switch self {
+        case .none: return "None"
+        case .week: return "Week"
+        case .month: return "Month"
+        case .year: return "Year"
+        case .total: return "Total"
+        }
+    }
+
+    /// The repeating period, or nil for no limit and a total.
+    var period: BudgetPeriod? {
+        switch self {
+        case .week: return .week
+        case .month: return .month
+        case .year: return .year
+        case .none, .total: return nil
+        }
+    }
+
+    init(period: BudgetPeriod) {
+        switch period {
+        case .week: self = .week
+        case .month: self = .month
+        case .year: self = .year
+        }
+    }
+
+    /// The label next to the amount field: "Per month", "Total".
+    var amountLabel: String {
+        if let period {
+            return "Per \(period.rawValue.lowercased())"
+        }
+        return "Total"
+    }
+
+    /// A personal budget's current kind.
+    static func of(_ group: ExpenseGroup, budgets: [Budget]) -> BudgetLimitKind {
+        if group.isFixedBudget {
+            return .total
+        }
+        guard groupLimit(for: group, period: .week, budgets: budgets) != nil else { return .none }
+        return BudgetLimitKind(period: BudgetRhythm.get(for: group) ?? .week)
+    }
+
+    /// A shared budget's current kind.
+    static func of(_ budget: SharedBudget) -> BudgetLimitKind {
+        if budget.isFixed {
+            return .total
+        }
+        guard budget.limit != nil else { return .none }
+        return BudgetLimitKind(period: budget.period)
+    }
+}
+
+/// "≈ $866.67 a month · $10,400.00 a year" for a repeating amount; nil otherwise.
+func budgetConversionLine(_ amount: Decimal?, kind: BudgetLimitKind) -> String? {
+    guard let amount, amount > 0, let period = kind.period else { return nil }
+    let parts = BudgetPeriod.allCases.filter { $0 != period }.map { other in
+        "\(other.convert(amount, from: period).formatted(.currency(code: AppCurrency.code))) a \(other.rawValue.lowercased())"
+    }
+    return "≈ " + parts.joined(separator: " · ")
+}
+
+/// Saves a personal budget's limit of any kind.
+func applyLimit(_ kind: BudgetLimitKind, amount: Decimal?, start: Date, to group: ExpenseGroup, budgets: [Budget], in context: ModelContext) {
+    if kind == .total, let amount, amount > 0 {
+        setFixedLimit(amount, from: start, for: group, budgets: budgets, in: context)
+    } else if let period = kind.period, let amount, amount > 0 {
+        setGroupLimit(amount, per: period, for: group, budgets: budgets, in: context)
+    } else {
+        setGroupLimit(nil, per: .week, for: group, budgets: budgets, in: context)
+    }
+}
+
+// MARK: - Fixed budgets
+
+extension ExpenseGroup {
+    /// One total that never repeats (a trip, a project) instead of a weekly, monthly or yearly limit.
+    var isFixedBudget: Bool { fixedLimit != nil }
+}
+
+/// Makes `group` a fixed budget: `amount` in total, counting from the start of `start`'s day.
+/// Removes its weekly/monthly/yearly rows, so older builds read it as a budget with no limit.
+func setFixedLimit(_ amount: Decimal, from start: Date, for group: ExpenseGroup, budgets: [Budget], in context: ModelContext) {
+    for row in budgets where row.group?.persistentModelID == group.persistentModelID {
+        DataStore.delete(row, from: context)
+    }
+    group.fixedLimit = amount
+    group.fixedStart = Calendar.current.startOfDay(for: start)
+    BudgetRhythm.set(nil, for: group)
+    DataStore.commit(context)
+}
+
+struct FixedBudgetStatus: Identifiable {
+    let group: ExpenseGroup
+    let limit: Decimal
+    let start: Date
+    let spent: Decimal
+    var id: PersistentIdentifier { group.persistentModelID }
+
+    var left: Decimal { limit - spent }
+    var isOver: Bool { left < 0 }
+    var fractionUsed: Double {
+        guard limit > 0 else { return 0 }
+        return Double(truncating: (spent / limit) as NSDecimalNumber)
+    }
+}
+
+/// The spending that counts toward a fixed budget: the group's spending from its start date on.
+func fixedBudgetExpenses(for group: ExpenseGroup, in expenses: [Expense]) -> [Expense] {
+    let start = group.fixedStart ?? group.createdAt
+    return expenses.filter { $0.countsAsSpending && $0.group?.persistentModelID == group.persistentModelID && $0.date >= start }
+}
+
+func fixedBudgetStatus(for group: ExpenseGroup, expenses: [Expense]) -> FixedBudgetStatus? {
+    guard let limit = group.fixedLimit else { return nil }
+    let spent = fixedBudgetExpenses(for: group, in: expenses).reduce(Decimal(0)) { $0 + $1.myShare }
+    return FixedBudgetStatus(group: group, limit: limit, start: group.fixedStart ?? group.createdAt, spent: spent)
+}
+
+/// Spending that belongs to a fixed budget stays out of the weekly/monthly/yearly view and Insights.
+private func excludingFixedBudgets(_ expenses: [Expense]) -> [Expense] {
+    expenses.filter { !($0.group?.isFixedBudget ?? false) }
 }
 
 /// The period a group's limit was last typed in, so "$1,200 a month" keeps reading that way. Device-only.
@@ -148,6 +292,8 @@ func budgetOverview(
     now: Date = Date(),
     rhythm: (ExpenseGroup) -> BudgetPeriod? = { BudgetRhythm.get(for: $0) }
 ) -> BudgetOverview {
+    let groups = groups.filter { !$0.isFixedBudget }
+    let expenses = excludingFixedBudgets(expenses)
     let interval = period.dateInterval(offset: offset, from: now)
     let spending = expenses.filter { $0.countsAsSpending && interval.contains($0.date) }
 
@@ -255,6 +401,7 @@ struct BudgetInsight: Identifiable {
 /// look at the last few periods for limits that are always too low, and point out money left over.
 /// `history` holds the overviews for the periods before this one, oldest first.
 func budgetInsights(_ overview: BudgetOverview, history: [BudgetOverview], expenses: [Expense] = [], now: Date = Date()) -> [BudgetInsight] {
+    let expenses = excludingFixedBudgets(expenses)
     var insights: [BudgetInsight] = []
     let periodName = overview.period.rawValue.lowercased()
     let remaining = remainingUnits(in: overview, now: now)

@@ -8,7 +8,7 @@ struct BudgetSetupView: View {
         let name: String
         var existing: ExpenseGroup?
         var amount = ""
-        var period: BudgetPeriod = .week
+        var kind: BudgetLimitKind = .week
         var id: String { name }
     }
 
@@ -35,9 +35,15 @@ struct BudgetSetupView: View {
 
     private var weeklyTotal: Decimal {
         drafts.compactMap { draft in
-            Decimal(string: draft.amount.replacingOccurrences(of: ",", with: ".")).map { BudgetPeriod.week.convert($0, from: draft.period) }
+            guard let period = draft.kind.period else { return nil }
+            return ExpenseDraft.parse(draft.amount).map { BudgetPeriod.week.convert($0, from: period) }
         }
         .reduce(0, +)
+    }
+
+    /// Fixed totals picked in setup. Shown apart: they aren't part of the weekly amount.
+    private var fixedTotal: Decimal {
+        drafts.filter { $0.kind == .total }.compactMap { ExpenseDraft.parse($0.amount) }.reduce(0, +)
     }
 
     var body: some View {
@@ -126,9 +132,12 @@ struct BudgetSetupView: View {
                 drafts = picked.map { name in
                     let existing = groups.first { $0.name == name }
                     var draft = Draft(name: name, existing: existing)
-                    if let existing, let rhythm = BudgetRhythm.get(for: existing), let amount = groupLimit(for: existing, period: rhythm, budgets: budgets) {
+                    if let existing, let fixed = existing.fixedLimit {
+                        draft.amount = "\(fixed)"
+                        draft.kind = .total
+                    } else if let existing, let rhythm = BudgetRhythm.get(for: existing), let amount = groupLimit(for: existing, period: rhythm, budgets: budgets) {
                         draft.amount = "\(amount)"
-                        draft.period = rhythm
+                        draft.kind = BudgetLimitKind(period: rhythm)
                     }
                     return draft
                 }
@@ -141,7 +150,7 @@ struct BudgetSetupView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Set a limit for each")
                 .font(.title.weight(.heavy))
-            Text("Per week or per month, whatever is easier to think about.")
+            Text("Per week, month or year, or one total for something like a trip.")
                 .foregroundStyle(Color.dbMuted)
             ScrollView {
                 VStack(spacing: 12) {
@@ -151,18 +160,16 @@ struct BudgetSetupView: View {
                                 Label(draft.name, systemImage: GroupStyle.defaultIconName(for: draft.name))
                                     .font(.body.weight(.semibold))
                                 Spacer()
-                                TextField("$0.00", text: $draft.amount)
-                                    .dbAmountField()
-                                    .frame(maxWidth: 150)
-                                    .focused($amountFocus, equals: draft.name)
-                                    .accessibilityLabel("\(draft.name) limit")
+                                if draft.kind != .none {
+                                    TextField("$0.00", text: $draft.amount)
+                                        .dbAmountField()
+                                        .frame(maxWidth: 150)
+                                        .focused($amountFocus, equals: draft.name)
+                                        .accessibilityLabel("\(draft.name) limit")
+                                }
                             }
-                            Picker("Per", selection: $draft.period) {
-                                Text("Week").tag(BudgetPeriod.week)
-                                Text("Month").tag(BudgetPeriod.month)
-                            }
-                            .pickerStyle(.segmented)
-                            if let line = conversionLine(for: draft) {
+                            BudgetLimitPicker(kind: $draft.kind)
+                            if let line = hintLine(for: draft) {
                                 Text(line)
                                     .font(.subheadline)
                                     .monospacedDigit()
@@ -191,6 +198,10 @@ struct BudgetSetupView: View {
                 Text("About \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month · \((weeklyTotal / 7).roundedToCents.formatted(.currency(code: AppCurrency.code))) a day")
                     .font(.subheadline)
             }
+            if fixedTotal > 0 {
+                Text("Plus \(fixedTotal.formatted(.currency(code: AppCurrency.code))) in fixed budgets, counted on their own.")
+                    .font(.subheadline.weight(.semibold))
+            }
             Text("Expenses you add go into these budgets. The Expenses tab shows what's left, and Insights tells you how you're doing.")
                 .foregroundStyle(Color.dbMuted)
             Spacer()
@@ -198,14 +209,16 @@ struct BudgetSetupView: View {
         }
     }
 
-    /// "= $433.33 a month · $5,200.00 a year" for a weekly amount, and the other way round for a monthly one.
-    private func conversionLine(for draft: Draft) -> String? {
-        guard let amount = Decimal(string: draft.amount.replacingOccurrences(of: ",", with: ".")), amount > 0 else { return nil }
-        let others = BudgetPeriod.allCases.filter { $0 != draft.period }
-        let parts = others.map { period in
-            "\(period.convert(amount, from: draft.period).formatted(.currency(code: AppCurrency.code))) a \(period.rawValue.lowercased())"
+    /// What the choice means: the other periods for a repeating amount, or a plain line otherwise.
+    private func hintLine(for draft: Draft) -> String? {
+        switch draft.kind {
+        case .none:
+            return "No limit, it just tracks spending."
+        case .total:
+            return "One total from today. It doesn't repeat."
+        case .week, .month, .year:
+            return budgetConversionLine(ExpenseDraft.parse(draft.amount), kind: draft.kind)
         }
-        return "= " + parts.joined(separator: " · ")
     }
 
     private func primaryButton(_ title: String, disabled: Bool, action: @escaping () -> Void) -> some View {
@@ -241,8 +254,8 @@ struct BudgetSetupView: View {
                 DataStore.insert(group, into: modelContext)
                 created.append(group)
             }
-            if let amount = Decimal(string: draft.amount.replacingOccurrences(of: ",", with: ".")), amount > 0 {
-                setGroupLimit(amount, per: draft.period, for: group, budgets: budgets, in: modelContext)
+            if draft.kind != .none, let amount = ExpenseDraft.parse(draft.amount), amount > 0 {
+                applyLimit(draft.kind, amount: amount, start: group.fixedStart ?? Date(), to: group, budgets: budgets, in: modelContext)
             }
         }
         DataStore.commit(modelContext)

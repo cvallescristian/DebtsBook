@@ -9,6 +9,10 @@ class ExpenseGroup {
     var iconName: String?
     /// One of `GroupStyle.colorNames`; nil for groups made before colours existed.
     var colorName: String?
+    /// A fixed budget: one total that never repeats, counted from `fixedStart`. nil for a budget
+    /// with a weekly, monthly or yearly limit (those live in `Budget` rows) or none.
+    var fixedLimit: Decimal?
+    var fixedStart: Date?
     var remoteID: UUID?
     /// Changed locally since the last push (set by SyncChangeTracker).
     var isDirty: Bool = false

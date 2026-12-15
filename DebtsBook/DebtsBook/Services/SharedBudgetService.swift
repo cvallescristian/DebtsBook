@@ -10,6 +10,7 @@ private struct RemoteSharedBudget: Codable {
     let period: String
     let icon_name: String?
     let color_name: String?
+    let is_fixed: Bool?
 }
 
 private struct SharedBudgetInsert: Encodable {
@@ -19,6 +20,7 @@ private struct SharedBudgetInsert: Encodable {
     let period: String
     let icon_name: String?
     let color_name: String?
+    let is_fixed: Bool
 }
 
 private struct SharedBudgetUpdate: Encodable {
@@ -27,9 +29,10 @@ private struct SharedBudgetUpdate: Encodable {
     let period: String
     let icon_name: String?
     let color_name: String?
+    let is_fixed: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case name, limit_amount, period, icon_name, color_name
+        case name, limit_amount, period, icon_name, color_name, is_fixed
     }
 
     // Written out so removing the limit sends null (the synthesized version would leave it out
@@ -41,6 +44,7 @@ private struct SharedBudgetUpdate: Encodable {
         try container.encode(period, forKey: .period)
         try container.encode(icon_name, forKey: .icon_name)
         try container.encode(color_name, forKey: .color_name)
+        try container.encode(is_fixed, forKey: .is_fixed)
     }
 }
 
@@ -93,14 +97,14 @@ final class SharedBudgetService {
     }
 
     /// Creates a budget shared with `friend`. Returns nil with `lastError` set when it fails.
-    func create(name: String, limit: Decimal?, period: BudgetPeriod, iconName: String?, colorName: String?, with friend: Friend) async -> SharedBudget? {
+    func create(name: String, limit: Decimal?, period: BudgetPeriod, isFixed: Bool, iconName: String?, colorName: String?, with friend: Friend) async -> SharedBudget? {
         guard friend.linkedUserID != nil, let connectionID = friend.connectionID else {
             lastError = "Connect with \(friend.name) first"
             return nil
         }
         do {
             let row: RemoteSharedBudget = try await client.from("shared_budgets")
-                .insert(SharedBudgetInsert(connection_id: connectionID, name: name.trimmingCharacters(in: .whitespaces), limit_amount: limit, period: SharedBudget.serverPeriod(period), icon_name: iconName, color_name: colorName))
+                .insert(SharedBudgetInsert(connection_id: connectionID, name: name.trimmingCharacters(in: .whitespaces), limit_amount: limit, period: SharedBudget.serverPeriod(period), icon_name: iconName, color_name: colorName, is_fixed: isFixed))
                 .select(Self.columns)
                 .single()
                 .execute()
@@ -117,16 +121,17 @@ final class SharedBudgetService {
         }
     }
 
-    func update(_ budget: SharedBudget, name: String, limit: Decimal?, period: BudgetPeriod, iconName: String?, colorName: String?) async -> Bool {
+    func update(_ budget: SharedBudget, name: String, limit: Decimal?, period: BudgetPeriod, isFixed: Bool, iconName: String?, colorName: String?) async -> Bool {
         do {
             try await client.from("shared_budgets")
-                .update(SharedBudgetUpdate(name: name.trimmingCharacters(in: .whitespaces), limit_amount: limit, period: SharedBudget.serverPeriod(period), icon_name: iconName, color_name: colorName))
+                .update(SharedBudgetUpdate(name: name.trimmingCharacters(in: .whitespaces), limit_amount: limit, period: SharedBudget.serverPeriod(period), icon_name: iconName, color_name: colorName, is_fixed: isFixed))
                 .eq("id", value: budget.id)
                 .execute()
             if let index = budgets.firstIndex(where: { $0.id == budget.id }) {
                 budgets[index].name = name.trimmingCharacters(in: .whitespaces)
                 budgets[index].limit = limit
                 budgets[index].period = period
+                budgets[index].fixed = isFixed
                 budgets[index].iconName = iconName
                 budgets[index].colorName = colorName
             }
@@ -164,7 +169,7 @@ final class SharedBudgetService {
     // MARK: Cache
 
     private static let cachePrefix = "sharedBudgets."
-    private static let columns = "id, connection_id, name, limit_amount, period, icon_name, color_name"
+    private static let columns = "id, connection_id, name, limit_amount, period, icon_name, color_name, is_fixed"
 
     private func saveCache() {
         guard let owner = AuthService.shared.syncUserID else { return }
@@ -181,7 +186,7 @@ final class SharedBudgetService {
     }
 
     private static func budget(from row: RemoteSharedBudget) -> SharedBudget {
-        SharedBudget(id: row.id, connectionID: row.connection_id, name: row.name, limit: row.limit_amount, period: SharedBudget.period(fromServer: row.period), iconName: row.icon_name, colorName: row.color_name)
+        SharedBudget(id: row.id, connectionID: row.connection_id, name: row.name, limit: row.limit_amount, period: SharedBudget.period(fromServer: row.period), iconName: row.icon_name, colorName: row.color_name, fixed: row.is_fixed)
     }
 
     private static func message(for error: Error) -> String {

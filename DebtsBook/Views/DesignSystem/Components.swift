@@ -52,6 +52,60 @@ struct SummaryCardShell<Content: View>: View {
 }
 
 /// Small filled capsule for status text on the summary card.
+/// A balance with friends on a light card. The amount is signed and coloured like the rows below it:
+/// green + when you're owed, red − when you owe, ink when all square. Blue cards are for spending.
+struct BalanceCard<Accessory: View>: View {
+    let label: String
+    /// Positive: you're owed. Negative: you owe.
+    let amount: Decimal
+    var chip: String?
+    @ViewBuilder var accessory: () -> Accessory
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.dbMuted)
+            Text(amount, format: .currency(code: AppCurrency.code).sign(strategy: .always(showZero: false)))
+                .font(.dbHeroNumber)
+                .dbNumberStyle()
+                .foregroundStyle(BalanceCard.color(for: amount))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .contentTransition(.numericText())
+            if let chip {
+                Text(chip)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.dbInk)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.dbBackground, in: Capsule())
+            }
+            accessory()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DBMetrics.cardPadding)
+        .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    static func color(for amount: Decimal) -> Color {
+        if amount > 0 {
+            return .dbPositive
+        }
+        if amount < 0 {
+            return .dbNegative
+        }
+        return .dbInk
+    }
+}
+
+extension BalanceCard where Accessory == EmptyView {
+    init(label: String, amount: Decimal, chip: String? = nil) {
+        self.init(label: label, amount: amount, chip: chip) { EmptyView() }
+    }
+}
+
 struct Chip: View {
     let text: String
     var background: Color = .dbBrandDeep

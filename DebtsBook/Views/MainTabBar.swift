@@ -15,6 +15,8 @@ struct MainTabBar: View {
 
     private static let height: CGFloat = 62
     private static let bottomPadding: CGFloat = 4
+    /// How far the bar sits into the home-indicator area.
+    static let lowering: CGFloat = 14
     /// Space each screen leaves under its content so the last row scrolls clear of the bar.
     static let reservedHeight: CGFloat = height + bottomPadding + 8
 

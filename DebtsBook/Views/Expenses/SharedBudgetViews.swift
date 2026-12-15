@@ -41,16 +41,23 @@ struct SharedBudgetRow: View {
     let friend: Friend
     let status: SharedBudgetStatus
     var showsFriendName = true
+    /// What's owed for the budget's open expenses; shown on the friend's page.
+    var balance: Decimal?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: DBMetrics.rowSpacing) {
-                ZStack(alignment: .bottomTrailing) {
+                // The friend's badge says who it's with; on their own page that's already clear.
+                if showsFriendName {
+                    ZStack(alignment: .bottomTrailing) {
+                        SharedBudgetIcon(budget: budget, size: 40)
+                            .padding(.trailing, 6)
+                            .padding(.bottom, 6)
+                        FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 20)
+                            .overlay(RoundedRectangle.dbTile(size: 20).strokeBorder(Color.dbSurface, lineWidth: 2))
+                    }
+                } else {
                     SharedBudgetIcon(budget: budget, size: 40)
-                        .padding(.trailing, 6)
-                        .padding(.bottom, 6)
-                    FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 20)
-                        .overlay(RoundedRectangle.dbTile(size: 20).strokeBorder(Color.dbSurface, lineWidth: 2))
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(showsFriendName ? "\(budget.name) with \(friend.name)" : budget.name)
@@ -59,6 +66,8 @@ struct SharedBudgetRow: View {
                     Text(captionText)
                         .font(.caption)
                         .foregroundStyle(Color.dbMuted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 8)
                 Text(leftText)
@@ -68,15 +77,20 @@ struct SharedBudgetRow: View {
                     .fixedSize()
             }
             SharedBudgetBar(status: status)
+            if let balance, balance != 0 {
+                Text(balance > 0 ? "\(friend.name) owes you +\(balance.formatted(.currency(code: AppCurrency.code)))" : "You owe \(friend.name) −\((-balance).formatted(.currency(code: AppCurrency.code)))")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(balance > 0 ? Color.dbPositive : Color.dbNegative)
+            }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 
     private var captionText: String {
-        let period = budget.period.rawValue.lowercased()
-        guard let limit = status.limit else { return "No limit · this \(period)" }
-        return "\(status.spent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code))) this \(period)"
+        let scope = budget.isFixed ? "" : " this \(budget.period.rawValue.lowercased())"
+        guard let limit = status.limit else { return budget.isFixed ? "No limit · total" : "No limit · \(budget.period.adjective)" }
+        return "\(status.spent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code)))\(scope)"
     }
 
     private var leftText: String {
@@ -95,8 +109,11 @@ struct SharedBudgetDetailView: View {
     @Query private var friends: [Friend]
     @State private var showingEdit = false
     @State private var showingAdd = false
+    @State private var showingSettleUp = false
+    @State private var showsSettled = false
     @State private var viewingExpense: Expense?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     private var service = SharedBudgetService.shared
 
     init(budgetID: UUID) {
@@ -122,15 +139,15 @@ struct SharedBudgetDetailView: View {
         .navigationBarTitleDisplayMode(.large)
     }
 
-    private func cardTitle(status: SharedBudgetStatus, period: BudgetPeriod) -> String {
-        let period = period.rawValue.lowercased()
+    private func cardTitle(status: SharedBudgetStatus, budget: SharedBudget) -> String {
+        let scope = budget.isFixed ? "" : " this \(budget.period.rawValue.lowercased())"
         if status.left == nil {
-            return "Spent this \(period)"
+            return "Spent\(scope)"
         }
         if status.isOver {
-            return "Over this \(period)"
+            return "Over\(scope)"
         }
-        return "Left this \(period)"
+        return "Left\(scope)"
     }
 
     private func cardSubtitle(status: SharedBudgetStatus) -> String {
@@ -138,22 +155,36 @@ struct SharedBudgetDetailView: View {
         return "\(status.spent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code)))"
     }
 
+    /// Who owes whom for this budget's open expenses.
+    private func balanceLabel(_ balance: Decimal, friend: Friend) -> String {
+        if balance > 0 {
+            return "\(friend.name) owes you"
+        }
+        if balance < 0 {
+            return "You owe \(friend.name)"
+        }
+        return "All square for this budget"
+    }
+
     private func content(budget: SharedBudget, friend: Friend) -> some View {
         let status = budget.status(in: expenses)
-        let tagged = budget.expenses(in: expenses)
+        let tagged = expenses.filter { $0.sharedBudgetID == budget.id }
+        // Debts don't reset with the period: every unpaid one stays open until it's settled.
+        let open = tagged.filter { !$0.isSettled }
+        let settled = budget.expenses(in: expenses).filter(\.isSettled)
+        let balance = open.netBalance
         return List {
             Section {
                 HStack(spacing: DBMetrics.rowSpacing) {
                     SharedBudgetIcon(budget: budget, size: 40)
-                    Text("With \(friend.name)")
+                    Text("Shared with \(friend.name)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.dbMuted)
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
-                .listRowBackground(Color.clear)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(cardTitle(status: status, period: budget.period))
+                    Text(cardTitle(status: status, budget: budget))
                         .font(.subheadline)
                         .opacity(0.85)
                     Text(abs(status.left ?? status.spent), format: .currency(code: AppCurrency.code))
@@ -180,44 +211,76 @@ struct SharedBudgetDetailView: View {
                 .padding(DBMetrics.cardPadding)
                 .background(Color.dbBrand, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
                 .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
 
-                Button {
-                    showingAdd = true
-                } label: {
-                    Label("Add expense", systemImage: "plus")
-                        .frame(maxWidth: .infinity, minHeight: 36)
+                // What's owed for this budget, next to the action that clears it.
+                HStack(spacing: DBMetrics.rowSpacing) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(balanceLabel(balance, friend: friend))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.dbMuted)
+                        Text(balance, format: .currency(code: AppCurrency.code).sign(strategy: .always(showZero: false)))
+                            .font(.title2.weight(.heavy))
+                            .dbNumberStyle()
+                            .foregroundStyle(BalanceCard<EmptyView>.color(for: balance))
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("sharedBudgetBalance")
+                    Spacer(minLength: 8)
+                    Button("Settle up", systemImage: "checkmark") {
+                        showingSettleUp = true
+                    }
+                    .dbSecondaryButton()
+                    .disabled(open.isEmpty)
                 }
-                .dbSecondaryButton()
-                .controlSize(.large)
+                .padding(DBMetrics.cardPadding)
+                .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
                 .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
-                .listRowBackground(Color.clear)
-            } footer: {
-                Text("Shared with \(friend.name). You can both add to it and change it.")
+
+                actionTile("Add expense", systemImage: "plus", isPrimary: true) {
+                    showingAdd = true
+                }
+                .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
             }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
 
             Section {
-                if tagged.isEmpty {
-                    Text("Nothing yet this \(budget.period.rawValue.lowercased()). Add an expense with \(friend.name) and pick this budget.")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.dbMuted)
-                } else {
-                    ForEach(tagged) { expense in
-                        Button {
-                            viewingExpense = expense
-                        } label: {
-                            ExpenseRow(expense: expense)
-                                .contentShape(Rectangle())
-                        }
-                        .tint(.primary)
+                if open.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Nothing open")
+                            .font(.body.weight(.semibold))
+                        Text(tagged.isEmpty ? "Add an expense with \(friend.name) and pick this budget." : "Everything in this budget is settled.")
+                            .font(.caption)
+                            .foregroundStyle(Color.dbMuted)
                     }
+                    .padding(.vertical, 4)
+                }
+                ForEach(open) { expense in
+                    expenseButton(expense)
                 }
             } header: {
-                SectionLabel("This \(budget.period.rawValue.lowercased())")
-            } footer: {
-                Text("Shared budget expenses don't change what you and \(friend.name) owe each other.")
+                SectionLabel("Open · \(open.count)")
             }
             .dbCardRow()
+
+            if !settled.isEmpty {
+                Section {
+                    Button(showsSettled ? "Hide settled" : "Show settled (\(settled.count))", systemImage: showsSettled ? "chevron.up" : "chevron.down") {
+                        withAnimation {
+                            showsSettled.toggle()
+                        }
+                    }
+                    .labelStyle(.titleAndIcon)
+                    if showsSettled {
+                        ForEach(settled) { expense in
+                            expenseButton(expense)
+                        }
+                    }
+                } header: {
+                    SectionLabel(budget.isFixed ? "Settled" : "Settled this \(budget.period.rawValue.lowercased())")
+                }
+                .dbCardRow()
+            }
         }
         .navigationTitle(budget.name)
         .toolbar {
@@ -228,8 +291,19 @@ struct SharedBudgetDetailView: View {
                 .labelStyle(.titleAndIcon)
             }
         }
+        .confirmationModal(
+            isPresented: $showingSettleUp,
+            title: "Settle \(budget.name)?",
+            message: "This marks this budget's open expenses with \(friend.name) as paid.",
+            confirmLabel: "Settle Up",
+            confirmIcon: "checkmark.circle",
+            successMessage: "\(budget.name) settled",
+            isDestructive: false
+        ) {
+            settleUpExpenses(open, with: friend, in: modelContext)
+        }
         .sheet(isPresented: $showingEdit) {
-            SharedBudgetEditSheet(budget: budget, friend: friend) { deleted in
+            BudgetEditorSheet(target: .shared(budget)) { deleted in
                 if deleted { dismiss() }
             }
         }
@@ -240,222 +314,35 @@ struct SharedBudgetDetailView: View {
             ExpenseDetailView(expense: expense)
         }
     }
-}
 
-/// Create a budget shared with a connected friend, or edit / delete one.
-struct SharedBudgetEditSheet: View {
-    let budget: SharedBudget?
-    /// Pre-picked friend (from their page or an existing budget); nil lets you choose.
-    let friend: Friend?
-    var onFinish: (_ deleted: Bool) -> Void = { _ in }
-
-    @Query(sort: \Friend.name) private var friends: [Friend]
-    @Query private var expenses: [Expense]
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
-    @State private var name = ""
-    @State private var limitText = ""
-    @State private var period: BudgetPeriod = .month
-    @State private var colorName: String?
-    @State private var iconName: String? = GroupStyle.fallbackIconName
-    /// Once the user picks an icon themselves, stop replacing it as they type the name.
-    @State private var iconChosenManually = false
-    @State private var friendID: PersistentIdentifier?
-    @State private var isSaving = false
-    @State private var showingDeleteConfirmation = false
-    @State private var didDelete = false
-    private var service = SharedBudgetService.shared
-
-    init(budget: SharedBudget? = nil, friend: Friend? = nil, onFinish: @escaping (_ deleted: Bool) -> Void = { _ in }) {
-        self.budget = budget
-        self.friend = friend
-        self.onFinish = onFinish
-    }
-
-    private var connectedFriends: [Friend] {
-        friends.filter { $0.linkedUserID != nil && $0.connectionID != nil }
-    }
-
-    private var pickedFriend: Friend? {
-        friend ?? connectedFriends.first { $0.persistentModelID == friendID }
-    }
-
-    /// Empty means no limit.
-    private var limit: Decimal? {
-        guard let value = ExpenseDraft.parse(limitText), value > 0 else { return nil }
-        return value
-    }
-
-    private var limitIsValid: Bool {
-        limitText.trimmingCharacters(in: .whitespaces).isEmpty || limit != nil
-    }
-
-    private var isValid: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && limitIsValid && pickedFriend != nil
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                GroupStylePreview(name: name, colorName: colorName, iconName: iconName)
-                    .dbCardRow()
-
-                Section {
-                    TextField("Name, e.g. Groceries", text: $name)
-                        .textInputAutocapitalization(.words)
-                    LabeledContent("Limit") {
-                        TextField("No limit", text: $limitText)
-                            .dbAmountField()
-                    }
-                    Picker("Period", selection: $period) {
-                        ForEach(BudgetPeriod.allCases, id: \.self) { period in
-                            Text(period.rawValue).tag(period)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                .dbCardRow()
-
-                Section {
-                    if let friend {
-                        LabeledContent("With") {
-                            HStack(spacing: 8) {
-                                FriendAvatar(name: friend.name, photoData: friend.displayPhoto, iconName: friend.iconName, size: 28)
-                                Text(friend.name)
-                            }
-                        }
-                    } else if connectedFriends.isEmpty {
-                        Text("Connect with a friend first. Shared budgets are for friends who also use DebtsBook.")
-                            .foregroundStyle(Color.dbMuted)
-                    } else {
-                        Picker("With", selection: $friendID) {
-                            Text("Choose a friend").tag(PersistentIdentifier?.none)
-                            ForEach(connectedFriends) { friend in
-                                Text(friend.name).tag(Optional(friend.persistentModelID))
-                            }
-                        }
-                    }
-                } footer: {
-                    if let error = service.lastError {
-                        Text(error).foregroundStyle(Color.dbNegative)
-                    } else {
-                        Text("\(pickedFriend?.name ?? "Your friend") sees this budget straight away and can add to it or change it. Each change shows in Activity.")
-                    }
-                }
-                .dbCardRow()
-
-                GroupStyleSections(name: name, colorName: $colorName, iconName: iconBinding)
-
-                if budget != nil {
-                    Section {
-                        Button(role: .destructive) {
-                            showingDeleteConfirmation = true
-                        } label: {
-                            DestructiveLabel("Delete Shared Budget", systemImage: "trash")
-                        }
-                    } footer: {
-                        Text("Deletes it for both of you. The expenses stay.")
-                    }
-                    .dbCardRow()
-                }
-            }
-            .dbScreenBackground()
-            .navigationTitle(budget == nil ? "New Shared Budget" : "Edit Shared Budget")
-            .navigationBarTitleDisplayMode(.inline)
-            .keyboardDoneButton()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    Task { await save() }
-                } label: {
-                    Group {
-                        if isSaving {
-                            ProgressView()
-                        } else if budget == nil {
-                            Label("Create and Share", systemImage: "person.2.fill")
-                        } else {
-                            Label("Save changes", systemImage: "checkmark")
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(!isValid || isSaving)
-                .padding()
-            }
-            .confirmationModal(
-                isPresented: $showingDeleteConfirmation,
-                title: "Delete this shared budget?",
-                message: "It's removed for both of you. Its expenses stay as normal shared expenses.",
-                confirmLabel: "Delete",
-                successMessage: "Shared budget deleted",
-                onConfirm: { await deleteBudget() },
-                onDismiss: {
-                    if didDelete {
-                        onFinish(true)
-                        dismiss()
-                    }
-                }
-            )
+    private func expenseButton(_ expense: Expense) -> some View {
+        Button {
+            viewingExpense = expense
+        } label: {
+            ExpenseRow(expense: expense, showsBudget: false)
+                .contentShape(Rectangle())
         }
-        .presentationBackground(Color.dbBackground)
-        .onAppear {
-            service.lastError = nil
-            if let budget {
-                name = budget.name
-                limitText = budget.limit.map(ExpenseDraft.text(for:)) ?? ""
-                period = budget.period
-                colorName = budget.displayColorName
-                iconName = budget.displayIconName
-                iconChosenManually = budget.iconName != nil
-            } else {
-                let used = Set(service.budgets.compactMap(\.colorName))
-                colorName = GroupStyle.colorNames.first { !used.contains($0) } ?? GroupStyle.colorNames[service.budgets.count % GroupStyle.colorNames.count]
-            }
-        }
-        .onChange(of: name) {
-            if !iconChosenManually {
-                iconName = GroupStyle.defaultIconName(for: name)
-            }
-        }
+        .tint(.primary)
+        .settleSwipeAction(for: expense, in: modelContext)
     }
 
-    private var iconBinding: Binding<String?> {
-        Binding(
-            get: { iconName },
-            set: {
-                iconName = $0
-                iconChosenManually = true
+    private func actionTile(_ title: String, systemImage: String, isPrimary: Bool = false, isEnabled: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.headline)
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-        )
-    }
-
-    private func save() async {
-        guard isValid, let friend = pickedFriend else { return }
-        isSaving = true
-        defer { isSaving = false }
-        if let budget {
-            guard await service.update(budget, name: name, limit: limit, period: period, iconName: iconName, colorName: colorName) else { return }
-        } else {
-            guard await service.create(name: name, limit: limit, period: period, iconName: iconName, colorName: colorName, with: friend) != nil else { return }
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .foregroundStyle(isPrimary ? Color.white : Color.dbInk)
+            .background(isPrimary ? Color.dbBrand : Color.dbSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        onFinish(false)
-        dismiss()
-    }
-
-    private func deleteBudget() async -> Bool {
-        guard let budget, await service.delete(budget) else { return false }
-        // The server clears the tag on its expenses; mirror it now instead of waiting for a pull.
-        for expense in expenses where expense.sharedBudgetID == budget.id {
-            expense.sharedBudgetID = nil
-        }
-        DataStore.commit(modelContext)
-        didDelete = true
-        return true
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.4)
     }
 }

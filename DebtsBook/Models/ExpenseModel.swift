@@ -55,9 +55,8 @@ class Expense {
 
     /// The amount that changes hands between you and the friend, after accounting for the split type.
     /// Personal expenses (no friend) aren't a debt, so this is 0.
-    /// Expenses in a shared budget are spending planned together, not a debt, so this is 0 for them too.
     var owedAmount: Decimal {
-        guard friend != nil, sharedBudgetID == nil else { return 0 }
+        guard friend != nil else { return 0 }
         return Expense.owedAmount(of: amount, splitType: splitType, customOwed: customOwedAmount)
     }
 
@@ -68,13 +67,11 @@ class Expense {
     /// The amount to record in the Activity log: the real amount spent for personal expenses
     /// (which have no debt), or the owed amount for expenses shared with a friend.
     var loggedAmount: Decimal {
-        if isPersonal || isInSharedBudget {
-            return amount
-        }
-        return owedAmount
+        isPersonal ? amount : owedAmount
     }
 
-    /// Shared with a friend inside a shared budget: never owed, never paid back.
+    /// Shared with a friend and tagged to a shared budget. Split and settled like any shared expense;
+    /// the budget only groups them and tracks the total.
     var isInSharedBudget: Bool {
         friend != nil && sharedBudgetID != nil
     }

@@ -200,6 +200,99 @@ struct BudgetPlanTests {
         #expect(BudgetRhythm.get(for: food) == nil)
     }
 
+    @Test func fixedBudgetCountsSpendingFromItsStartDate() {
+        let trip = group("Trip Fixed")
+        trip.fixedLimit = 800
+        trip.fixedStart = Calendar.current.date(byAdding: .day, value: -20, to: now)!
+        let before = Expense(title: "Old", amount: 500, group: trip, date: Calendar.current.date(byAdding: .day, value: -30, to: now)!)
+        let flights = Expense(title: "Flights", amount: 600, group: trip, date: Calendar.current.date(byAdding: .day, value: -15, to: now)!)
+        let hotel = Expense(title: "Hotel", amount: 120, group: trip, date: now)
+        let other = Expense(title: "Lunch", amount: 20, date: now)
+
+        let status = fixedBudgetStatus(for: trip, expenses: [before, flights, hotel, other])
+
+        #expect(status?.spent == 720)
+        #expect(status?.left == 80)
+        #expect(status?.isOver == false)
+        #expect(fixedBudgetStatus(for: group("Not Fixed"), expenses: [hotel]) == nil)
+    }
+
+    @Test func fixedBudgetsStayOutOfThePeriodOverview() {
+        let trip = group("Trip Overview")
+        trip.fixedLimit = 800
+        trip.fixedStart = now
+        let food = group("Food Overview")
+        let budgets = [Budget(amount: 300, period: .week, group: food)]
+        let expenses = [
+            Expense(title: "Hotel", amount: 200, group: trip, date: now),
+            Expense(title: "Lunch", amount: 20, group: food, date: now),
+        ]
+
+        let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: [trip, food], period: .week, offset: 0, now: now)
+
+        #expect(overview.groups.map(\.group.name) == ["Food Overview"])
+        #expect(overview.totalSpent == 20)
+        #expect(overview.totalLimit == 300)
+        #expect(personalSpendingHistory(expenses: expenses, period: .week, count: 1, now: now).first?.total == 20)
+    }
+
+    @Test func switchingBetweenFixedAndARepeatingLimit() throws {
+        let trip = group("Trip Switch")
+        setGroupLimit(100, per: .week, for: trip, budgets: [], in: context)
+        let rows = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == trip.persistentModelID }
+        #expect(rows.count == 3)
+
+        setFixedLimit(800, from: now, for: trip, budgets: rows, in: context)
+        let afterFixed = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == trip.persistentModelID }
+        #expect(afterFixed.isEmpty)
+        #expect(trip.fixedLimit == 800)
+        #expect(trip.fixedStart == Calendar.current.startOfDay(for: now))
+        #expect(BudgetRhythm.get(for: trip) == nil)
+
+        setGroupLimit(50, per: .week, for: trip, budgets: afterFixed, in: context)
+        #expect(!trip.isFixedBudget)
+        #expect(trip.fixedStart == nil)
+    }
+
+    @Test func limitKindReadsBackWhatWasSaved() throws {
+        let food = group("Food Kind")
+        applyLimit(.month, amount: 1200, start: now, to: food, budgets: [], in: context)
+        var rows = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == food.persistentModelID }
+        #expect(BudgetLimitKind.of(food, budgets: rows) == .month)
+        #expect(groupLimit(for: food, period: .month, budgets: rows) == 1200)
+
+        applyLimit(.total, amount: 800, start: now, to: food, budgets: rows, in: context)
+        rows = try context.fetch(FetchDescriptor<Budget>()).filter { $0.group?.persistentModelID == food.persistentModelID }
+        #expect(BudgetLimitKind.of(food, budgets: rows) == .total)
+        #expect(rows.isEmpty)
+
+        applyLimit(.none, amount: nil, start: now, to: food, budgets: rows, in: context)
+        #expect(BudgetLimitKind.of(food, budgets: []) == .none)
+        #expect(!food.isFixedBudget)
+    }
+
+    @Test func conversionLineOnlyForRepeatingLimits() {
+        #expect(budgetConversionLine(100, kind: .week)?.hasPrefix("≈ ") == true)
+        #expect(budgetConversionLine(100, kind: .total) == nil)
+        #expect(budgetConversionLine(nil, kind: .month) == nil)
+        #expect(BudgetLimitKind.month.amountLabel == "Per month")
+        #expect(BudgetLimitKind.total.amountLabel == "Total")
+    }
+
+    @Test func fixedBudgetWarnsWhenAnExpenseTakesItOver() {
+        let trip = group("Trip Warning")
+        trip.fixedLimit = 800
+        trip.fixedStart = Calendar.current.date(byAdding: .day, value: -10, to: now)!
+        let spent = Expense(title: "Flights", amount: 700, group: trip, date: now)
+
+        let over = exceededBudgetWarnings(budgets: [], expenses: [spent], amount: 150, date: now, groupID: trip.persistentModelID, groups: [trip])
+        let under = exceededBudgetWarnings(budgets: [], expenses: [spent], amount: 50, date: now, groupID: trip.persistentModelID, groups: [trip])
+
+        #expect(over.count == 1)
+        #expect(over.first?.contains("Trip Warning") == true)
+        #expect(under.isEmpty)
+    }
+
     @Test func totalIsTheSumOfGroupLimits() {
         let food = group("Food Total")
         let transport = group("Transport Total")
@@ -490,18 +583,18 @@ struct SharedBudgetTests {
         return expense
     }
 
-    @Test func sharedBudgetExpensesAreNotOwed() {
+    @Test func sharedBudgetExpensesAreSplitLikeAnyOther() {
         let now = Date()
         let groceries = budget()
         let inBudget = expense(80, in: groceries, paidByMe: true, now: now)
-        let regular = expense(40, in: nil, paidByMe: true, now: now)
+        let regular = expense(40, in: nil, paidByMe: false, now: now)
 
         #expect(inBudget.isInSharedBudget)
-        #expect(inBudget.owedAmount == 0)
-        #expect(inBudget.loggedAmount == 80)
+        #expect(inBudget.owedAmount == 40)
         #expect(!regular.isInSharedBudget)
-        #expect(regular.owedAmount == 20)
         #expect([inBudget, regular].netBalance == 20)
+        // The budget still counts the full amount.
+        #expect(groceries.status(in: [inBudget], containing: now).spent == 80)
     }
 
     @Test func fullAmountsCountSplitByWhoPaid() {
@@ -536,6 +629,30 @@ struct SharedBudgetTests {
         #expect(!status.isOver)
         #expect(status.myFraction == 0.25)
         #expect(status.friendFraction == 0.75)
+    }
+
+    @Test func sharedLimitKind() {
+        var groceries = budget(limit: 400, period: .month)
+        #expect(BudgetLimitKind.of(groceries) == .month)
+        groceries.fixed = true
+        #expect(BudgetLimitKind.of(groceries) == .total)
+        #expect(BudgetLimitKind.of(budget(limit: nil)) == .none)
+    }
+
+    @Test func aFixedSharedBudgetCountsEveryTaggedExpense() {
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3))!
+        var trip = budget(limit: 1500)
+        trip.fixed = true
+        let expenses = [
+            expense(540, in: trip, paidByMe: true, now: now),
+            expense(425, in: trip, paidByMe: false, daysAgo: 40, now: now),
+        ]
+
+        let status = trip.status(in: expenses, containing: now)
+
+        #expect(status.spent == 965)
+        #expect(status.left == 535)
+        #expect(trip.expenses(in: expenses, containing: now).count == 2)
     }
 
     @Test func onlyThisPeriodCounts() {
