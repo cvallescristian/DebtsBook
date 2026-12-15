@@ -50,8 +50,14 @@ struct MainTabView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge, friendsBadge: friendRequests.incoming.count, onReselect: resetTab) {
-                showingExpenseNew = true
+            // Sits partly in the home-indicator area, like the system bar. Phones without one
+            // (no bottom inset) keep it where it is, so it never goes off the screen.
+            GeometryReader { proxy in
+                MainTabBar(selection: $selectedTab, expensesBadge: expensesBadge, friendsBadge: friendRequests.incoming.count, onReselect: resetTab) {
+                    showingExpenseNew = true
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .offset(y: min(MainTabBar.lowering, proxy.safeAreaInsets.bottom))
             }
         }
         .environment(addExpenseContext)
