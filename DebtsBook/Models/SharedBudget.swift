@@ -16,6 +16,9 @@ struct SharedBudget: Codable, Identifiable, Hashable {
     /// A fixed budget (migration 0025): every tagged expense counts, whatever its date, and `period`
     /// is ignored. Optional so device caches saved before it still decode.
     var fixed: Bool?
+    /// Usually paid in this currency, with this fee % (migration 0026). nil: the home currency.
+    var currencyCode: String?
+    var feePercent: Decimal?
 
     var isFixed: Bool { fixed ?? false }
 

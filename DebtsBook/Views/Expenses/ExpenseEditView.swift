@@ -112,6 +112,7 @@ struct ExpenseEditView: View {
         expense.customOwedAmount = draft.splitType == .custom ? draft.customOwed : nil
         expense.comment = draft.trimmedComment
         expense.sharedBudgetID = draft.sharedBudgetToSave(for: newFriend)
+        draft.applyCurrency(to: expense)
         if newFriend?.linkedUserID != nil && (groupChanged || friendChanged) {
             expense.groupDecided = true
             expense.groupNeedsSync = true

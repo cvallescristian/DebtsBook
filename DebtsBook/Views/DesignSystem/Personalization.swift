@@ -82,7 +82,7 @@ enum AccentTheme: String, CaseIterable, Identifiable {
     }
 }
 
-/// Currencies amounts can be shown in. Display only: amounts are never converted.
+/// The home currency amounts are saved and shown in. Changing it doesn't convert anything.
 enum AppCurrency {
     static let codes = ["NZD", "AUD", "USD", "EUR", "GBP", "CAD", "JPY", "MXN", "CLP", "THB"]
     static let defaultCode = "NZD"

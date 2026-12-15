@@ -20,6 +20,18 @@ final class ExpenseDraft {
     var sharedBudgetID: UUID?
     /// The suggestion the fields were filled from, for the "Filled from your usual …" hint.
     var filledFrom: String?
+    /// The currency `amountText` is in; nil is the home currency. A foreign amount is converted with
+    /// `rateText` and `feeText`, and `amount` is always the converted one.
+    var currencyCode: String?
+    var rateText = ""
+    var feeText = ""
+    /// The day today's rate is from, for the hint under it. nil for a typed or saved rate.
+    var rateDay: String?
+    /// You typed the rate (or it came from a saved expense): today's rate doesn't replace it.
+    var rateEdited = false
+    /// The currency was picked by hand, or the amount came from somewhere already in the home
+    /// currency (a suggestion, a payment, a saved expense): picking a budget no longer switches it.
+    var currencyChosen = false
 
     init() {}
 
@@ -35,6 +47,70 @@ final class ExpenseDraft {
         customOwedText = expense.customOwedAmount.map(Self.text(for:)) ?? ""
         comment = expense.comment ?? ""
         sharedBudgetID = expense.sharedBudgetID
+        currencyChosen = true
+        if expense.isForeign, let foreign = expense.foreignAmount, let rate = expense.exchangeRate {
+            amountText = Self.text(for: foreign)
+            currencyCode = expense.foreignCurrency
+            rateText = CurrencyConversion.rateText(rate)
+            feeText = expense.feePercent.map(Self.text(for:)) ?? ""
+            rateEdited = true
+        }
+    }
+
+    var isForeign: Bool {
+        currencyCode != nil
+    }
+
+    /// The number typed, in `currencyCode`.
+    var typedAmount: Decimal? {
+        guard let value = Self.parse(amountText), value > 0 else { return nil }
+        return value
+    }
+
+    var rate: Decimal? {
+        guard let value = Self.parse(rateText), value > 0 else { return nil }
+        return value
+    }
+
+    /// 0 when empty; nil when it isn't a percentage.
+    var feePercent: Decimal? {
+        guard !feeText.trimmingCharacters(in: .whitespaces).isEmpty else { return 0 }
+        guard let value = Self.parse(feeText), value >= 0, value < 100 else { return nil }
+        return value
+    }
+
+    /// Switches the currency the amount is typed in, keeping the number. The rate is fetched again;
+    /// the fee becomes `fee` (the budget's, when it's the budget's currency).
+    func useCurrency(_ code: String?, fee: Decimal? = nil) {
+        let next = code == AppCurrency.code ? nil : code
+        guard next != currencyCode else { return }
+        currencyCode = next
+        rateText = ""
+        rateDay = nil
+        rateEdited = false
+        feeText = fee.map(Self.text(for:)) ?? ""
+    }
+
+    /// Fills in today's rate unless you typed your own.
+    func applyQuote(_ quote: ExchangeRateService.Quote, for code: String) {
+        guard currencyCode == code, !rateEdited else { return }
+        rateText = CurrencyConversion.rateText(quote.rate)
+        rateDay = quote.day
+    }
+
+    /// Saves what was paid, the rate and the fee on `expense`, or clears them for the home currency.
+    func applyCurrency(to expense: Expense) {
+        if let currencyCode, let typedAmount, let rate {
+            expense.foreignAmount = typedAmount
+            expense.foreignCurrency = currencyCode
+            expense.exchangeRate = rate
+            expense.feePercent = (feePercent ?? 0) > 0 ? feePercent : nil
+        } else {
+            expense.foreignAmount = nil
+            expense.foreignCurrency = nil
+            expense.exchangeRate = nil
+            expense.feePercent = nil
+        }
     }
 
     /// The shared budget to save: only for a connected friend, and only one shared with them.
@@ -43,9 +119,12 @@ final class ExpenseDraft {
         return SharedBudgetService.shared.budgets(for: friend).contains { $0.id == sharedBudgetID } ? sharedBudgetID : nil
     }
 
+    /// The amount in the home currency: what's saved, split and counted in budgets.
     var amount: Decimal? {
-        guard let value = Self.parse(amountText), value > 0 else { return nil }
-        return value
+        guard let typedAmount else { return nil }
+        guard isForeign else { return typedAmount }
+        guard let rate, let feePercent else { return nil }
+        return CurrencyConversion.homeAmount(typedAmount, rate: rate, feePercent: feePercent)
     }
 
     /// The custom amount owed, when the split is custom and it fits within the amount.
@@ -95,6 +174,9 @@ final class ExpenseDraft {
 
     func apply(_ suggestion: ExpenseSuggestion) {
         title = suggestion.title
+        // A suggestion's amount is in the home currency.
+        useCurrency(nil)
+        currencyChosen = true
         amountText = Self.text(for: suggestion.amount)
         groupID = suggestion.group?.persistentModelID
         if let friend = suggestion.friend, AuthService.shared.isSignedIn {

@@ -48,6 +48,11 @@ struct ExpenseRow: View {
                 }
                 SyncIcon(item: expense)
                 Spacer()
+                if let paid = expense.foreignAmountText {
+                    Text(paid)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.dbMuted)
+                }
                 if !expense.isPersonal {
                     Text(expense.isSettled ? "Paid" : "Unpaid")
                         .foregroundColor(expense.isSettled ? .dbPositive : .orange)

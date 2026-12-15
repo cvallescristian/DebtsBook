@@ -17,6 +17,8 @@ private struct BackupGroup: Codable {
     var colorName: String?
     var fixedLimit: Decimal?
     var fixedStart: Date?
+    var currencyCode: String?
+    var feePercent: Decimal?
 }
 
 private struct BackupBudget: Codable {
@@ -39,6 +41,11 @@ private struct BackupExpense: Codable {
     /// Custom splits only; absent in backups made before custom splits existed.
     var customOwedAmount: Decimal?
     let comment: String?
+    /// Paid in another currency; absent in older backups.
+    var foreignAmount: Decimal?
+    var foreignCurrency: String?
+    var exchangeRate: Decimal?
+    var feePercent: Decimal?
 }
 
 private struct BackupActivity: Codable {
@@ -83,7 +90,7 @@ enum BackupService {
             BackupFriend(id: friendIDs[ObjectIdentifier(friend)]!, name: friend.name, createdAt: friend.createdAt, photoData: friend.photoData, iconName: friend.iconName)
         }
         let backupGroups = groups.map { group in
-            BackupGroup(id: groupIDs[ObjectIdentifier(group)]!, name: group.name, createdAt: group.createdAt, iconName: group.iconName, colorName: group.colorName, fixedLimit: group.fixedLimit, fixedStart: group.fixedStart)
+            BackupGroup(id: groupIDs[ObjectIdentifier(group)]!, name: group.name, createdAt: group.createdAt, iconName: group.iconName, colorName: group.colorName, fixedLimit: group.fixedLimit, fixedStart: group.fixedStart, currencyCode: group.currencyCode, feePercent: group.feePercent)
         }
         let backupBudgets = budgets.map { budget in
             BackupBudget(
@@ -105,7 +112,11 @@ enum BackupService {
                 paidByMe: expense.paidByMe,
                 splitType: expense.splitType.rawValue,
                 customOwedAmount: expense.customOwedAmount,
-                comment: expense.comment
+                comment: expense.comment,
+                foreignAmount: expense.foreignAmount,
+                foreignCurrency: expense.foreignCurrency,
+                exchangeRate: expense.exchangeRate,
+                feePercent: expense.feePercent
             )
         }
         let backupActivities = activities.map { activity in
@@ -180,6 +191,8 @@ enum BackupService {
             group.colorName = backupGroup.colorName
             group.fixedLimit = backupGroup.fixedLimit
             group.fixedStart = backupGroup.fixedStart
+            group.currencyCode = backupGroup.currencyCode
+            group.feePercent = backupGroup.feePercent
             context.insert(group)
             groupsByID[backupGroup.id] = group
         }
@@ -207,6 +220,10 @@ enum BackupService {
             expense.isSettled = backupExpense.isSettled
             expense.customOwedAmount = splitType == .custom ? backupExpense.customOwedAmount : nil
             expense.createdAt = backupExpense.createdAt
+            expense.foreignAmount = backupExpense.foreignAmount
+            expense.foreignCurrency = backupExpense.foreignCurrency
+            expense.exchangeRate = backupExpense.exchangeRate
+            expense.feePercent = backupExpense.feePercent
             context.insert(expense)
             expensesByID[backupExpense.id] = expense
         }

@@ -108,6 +108,9 @@ struct GroupRow: Codable, OwnerRow {
     /// Fixed budgets (migration 0025). Decoded as nil from a project without the columns.
     var fixed_limit: Decimal?
     var fixed_start: Date?
+    /// Migration 0026.
+    var currency_code: String?
+    var fee_percent: Decimal?
     var updated_at: Date?
     var deleted_at: Date?
 
@@ -120,6 +123,8 @@ struct GroupRow: Codable, OwnerRow {
         try c.encodeNullable(color_name, forKey: .color_name)
         try c.encodeNullable(fixed_limit, forKey: .fixed_limit)
         try c.encodeNullable(fixed_start, forKey: .fixed_start)
+        try c.encodeNullable(currency_code, forKey: .currency_code)
+        try c.encodeNullable(fee_percent, forKey: .fee_percent)
     }
 }
 
@@ -156,6 +161,11 @@ struct PersonalExpenseRow: Codable, OwnerRow {
     /// Only for custom splits; nil keeps older rows and projects without the column (0016) working on pull.
     var owed_amount: Decimal?
     let is_settled: Bool
+    /// Paid in another currency (migration 0026).
+    var foreign_amount: Decimal?
+    var foreign_currency: String?
+    var exchange_rate: Decimal?
+    var fee_percent: Decimal?
     var updated_at: Date?
     var deleted_at: Date?
 
@@ -175,6 +185,10 @@ struct PersonalExpenseRow: Codable, OwnerRow {
             try c.encode(owed_amount, forKey: .owed_amount)
         }
         try c.encode(is_settled, forKey: .is_settled)
+        try c.encodeNullable(foreign_amount, forKey: .foreign_amount)
+        try c.encodeNullable(foreign_currency, forKey: .foreign_currency)
+        try c.encodeNullable(exchange_rate, forKey: .exchange_rate)
+        try c.encodeNullable(fee_percent, forKey: .fee_percent)
     }
 }
 
@@ -275,7 +289,7 @@ struct OwnerSyncService {
             SyncFriendRow(id: friend.remoteID!, owner_id: ownerID, name: friend.name, icon_name: friend.iconName)
         }
         try await pushRows(ExpenseGroup.self, table: "expense_groups") { group in
-            GroupRow(id: group.remoteID!, owner_id: ownerID, name: group.name, icon_name: group.iconName, color_name: group.colorName, fixed_limit: group.fixedLimit, fixed_start: group.fixedStart)
+            GroupRow(id: group.remoteID!, owner_id: ownerID, name: group.name, icon_name: group.iconName, color_name: group.colorName, fixed_limit: group.fixedLimit, fixed_start: group.fixedStart, currency_code: group.currencyCode, fee_percent: group.feePercent)
         }
         try await pushRows(Budget.self, table: "budgets") { (budget: Budget) -> BudgetRow? in
             guard let groupID = Self.reference(budget.group) else { return nil }
@@ -287,7 +301,9 @@ struct OwnerSyncService {
                 id: expense.remoteID!, owner_id: ownerID, group_id: groupID, friend_id: friendID,
                 title: expense.title, amount: expense.amount, comment: expense.comment, date: expense.date,
                 paid_by_me: expense.paidByMe, split_type: expense.splitType.rawValue,
-                owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil, is_settled: expense.isSettled
+                owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil, is_settled: expense.isSettled,
+                foreign_amount: expense.foreignAmount, foreign_currency: expense.foreignCurrency,
+                exchange_rate: expense.exchangeRate, fee_percent: expense.feePercent
             )
         }
         try await pushRows(Activity.self, table: "personal_activities") { (activity: Activity) -> PersonalActivityRow? in
@@ -423,6 +439,8 @@ struct OwnerSyncService {
             group.colorName = row.color_name
             group.fixedLimit = row.fixed_limit
             group.fixedStart = row.fixed_start
+            group.currencyCode = row.currency_code
+            group.feePercent = row.fee_percent
             return group
         }
 
@@ -453,6 +471,10 @@ struct OwnerSyncService {
             expense.splitType = SplitType(rawValue: row.split_type) ?? .equally
             expense.customOwedAmount = expense.splitType == .custom ? row.owed_amount : nil
             expense.isSettled = row.is_settled
+            expense.foreignAmount = row.foreign_amount
+            expense.foreignCurrency = row.foreign_currency
+            expense.exchangeRate = row.exchange_rate
+            expense.feePercent = row.fee_percent
             return expense
         }
 

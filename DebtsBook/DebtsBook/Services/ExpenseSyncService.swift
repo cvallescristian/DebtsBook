@@ -14,6 +14,11 @@ private struct RemoteExpense: Decodable {
     let comment: String?
     let date: Date
     let shared_budget_id: UUID?
+    /// Paid in another currency (migration 0026); nil from a project without the columns.
+    let foreign_amount: Decimal?
+    let foreign_currency: String?
+    let exchange_rate: Decimal?
+    let fee_percent: Decimal?
 }
 
 private struct ConnectionMembers: Decodable {
@@ -33,9 +38,14 @@ private struct ExpenseUpsert: Encodable {
     let comment: String?
     let date: Date
     let shared_budget_id: UUID?
+    let foreign_amount: Decimal?
+    let foreign_currency: String?
+    let exchange_rate: Decimal?
+    let fee_percent: Decimal?
 
     private enum CodingKeys: String, CodingKey {
         case id, connection_id, title, amount, is_settled, paid_by_user_id, split_type, owed_amount, comment, date, shared_budget_id
+        case foreign_amount, foreign_currency, exchange_rate, fee_percent
     }
 
     // Written out so a removed tag is sent as null (the synthesized version would leave it out
@@ -53,6 +63,10 @@ private struct ExpenseUpsert: Encodable {
         try container.encodeIfPresent(comment, forKey: .comment)
         try container.encode(date, forKey: .date)
         try container.encode(shared_budget_id, forKey: .shared_budget_id)
+        try container.encode(foreign_amount, forKey: .foreign_amount)
+        try container.encode(foreign_currency, forKey: .foreign_currency)
+        try container.encode(exchange_rate, forKey: .exchange_rate)
+        try container.encode(fee_percent, forKey: .fee_percent)
     }
 }
 
@@ -120,6 +134,10 @@ final class ExpenseSyncService {
                     local.comment = remote.comment
                     local.date = remote.date
                     local.sharedBudgetID = remote.shared_budget_id
+                    local.foreignAmount = remote.foreign_amount
+                    local.foreignCurrency = remote.foreign_currency
+                    local.exchangeRate = remote.exchange_rate
+                    local.feePercent = remote.fee_percent
                 } else {
                     let expense = Expense(
                         title: remote.title,
@@ -134,6 +152,10 @@ final class ExpenseSyncService {
                     expense.isSettled = remote.is_settled
                     expense.customOwedAmount = splitType == .custom ? remote.owed_amount : nil
                     expense.sharedBudgetID = remote.shared_budget_id
+                    expense.foreignAmount = remote.foreign_amount
+                    expense.foreignCurrency = remote.foreign_currency
+                    expense.exchangeRate = remote.exchange_rate
+                    expense.feePercent = remote.fee_percent
                     context.insert(expense)
                 }
             }
@@ -200,7 +222,11 @@ final class ExpenseSyncService {
             owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil,
             comment: expense.comment,
             date: expense.date,
-            shared_budget_id: expense.sharedBudgetID
+            shared_budget_id: expense.sharedBudgetID,
+            foreign_amount: expense.foreignAmount,
+            foreign_currency: expense.foreignCurrency,
+            exchange_rate: expense.exchangeRate,
+            fee_percent: expense.feePercent
         )
         do {
             try await client.from("expenses").upsert(upsert).execute()

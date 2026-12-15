@@ -29,6 +29,7 @@ struct ExpenseNewView: View {
         if let pending {
             draft.title = pending.merchant
             draft.amountText = ExpenseDraft.text(for: pending.amount)
+            draft.currencyChosen = true
             draft.date = pending.date
         }
         _draft = State(initialValue: draft)
@@ -96,6 +97,7 @@ struct ExpenseNewView: View {
         let expense = Expense(title: draft.trimmedTitle, amount: amount, friend: friend, group: group, paidByMe: draft.paidByMe, splitType: draft.splitType, date: draft.date, comment: draft.trimmedComment)
         expense.customOwedAmount = expense.splitType == .custom ? draft.customOwed : nil
         expense.sharedBudgetID = draft.sharedBudgetToSave(for: friend)
+        draft.applyCurrency(to: expense)
         if expense.friend?.linkedUserID != nil {
             expense.groupDecided = true
             expense.groupNeedsSync = true
