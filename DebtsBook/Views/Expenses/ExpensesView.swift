@@ -12,7 +12,6 @@ enum ExpensesRoute: Hashable {
     case allExpenses(ExpenseFeedFilter)
     case insights
     case editBudgets
-    case sharedBudget(UUID)
 }
 
 /// The Expenses tab: money left in the chosen period, things to review, the way into every expense,
@@ -32,13 +31,8 @@ struct ExpensesView: View {
     @Query private var budgets: [Budget]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var pendingExpenses: [PendingExpense]
-    @Query private var friends: [Friend]
-    /// Device-only: show fixed budgets above the regular ones.
-    @AppStorage("fixedBudgetsOnTop") private var fixedBudgetsOnTop = false
-    private var sharedBudgets = SharedBudgetService.shared
 
-    // Written out: the private property above makes the synthesized init private, which older
-    // Xcode versions (CI) don't let #Preview use.
+    // Written out: older Xcode versions (CI) don't let #Preview use a synthesized private init.
     init(showingActivity: Binding<Bool>) {
         _showingActivity = showingActivity
     }
@@ -74,7 +68,7 @@ struct ExpensesView: View {
                             showingSetup = true
                         }
                     } label: {
-                        BudgetSummaryCard(overview: overview)
+                        BudgetSummaryCard(overview: overview, fixedSpent: fixedBudgetSpending(expenses, in: overview.interval))
                     }
                     .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets())
@@ -113,9 +107,10 @@ struct ExpensesView: View {
 
                 ForEach(budgetSections, id: \.self) { section in
                     switch section {
-                    case .regular: regularSection(overview, showsEdit: section == budgetSections.first)
-                    case .fixed: fixedSection(fixedStatuses, showsEdit: section == budgetSections.first)
-                    case .shared: sharedSection(showsEdit: section == budgetSections.first)
+                    case .repeating: repeatingSection(overview, showsEdit: section == budgetSections.first)
+                    case .limited: limitedSection(fixedStatuses, showsEdit: section == budgetSections.first)
+                    case .noLimit: noLimitSection(overview, showsEdit: section == budgetSections.first)
+                    case .noBudget: noBudgetSection(overview, showsEdit: section == budgetSections.first)
                     }
                 }
 
@@ -129,8 +124,8 @@ struct ExpensesView: View {
                     .accessibilityIdentifier("addBudget")
                     .dbCardRow()
                 } footer: {
-                    if budgetSections.contains(.fixed) || budgetSections.contains(.shared) {
-                        Text("Fixed and shared budgets aren't part of the total at the top.")
+                    if budgetSections.contains(.limited) {
+                        Text("Limited budgets aren't part of the total at the top.")
                     }
                 }
             }
@@ -160,8 +155,6 @@ struct ExpensesView: View {
                     InsightsView(range: range, offset: offset)
                 case .editBudgets:
                     BudgetsEditView()
-                case .sharedBudget(let id):
-                    SharedBudgetDetailView(budgetID: id)
                 }
             }
             .navigationDestination(isPresented: $showingActivity) {
@@ -180,7 +173,8 @@ struct ExpensesView: View {
                 ReviewSheet()
             }
             .sheet(isPresented: $showingNewBudget) {
-                BudgetEditorSheet(target: .new(friend: nil))
+                // Shared budgets are made from a friend's page; this tab is for your own.
+                BudgetEditorSheet(target: .new(friend: nil), allowsSharing: false)
             }
             .sheet(isPresented: $showingSetup) {
                 BudgetSetupView()
@@ -189,31 +183,24 @@ struct ExpensesView: View {
     }
 
     private enum BudgetSection: Hashable {
-        case regular, fixed, shared
+        case repeating, limited, noLimit, noBudget
     }
 
-    private var sharedBudgetRows: [(budget: SharedBudget, friend: Friend)] {
-        guard AuthService.shared.isSignedIn else { return [] }
-        return sharedBudgets.budgets.compactMap { budget in
-            friends.first { $0.connectionID == budget.connectionID && $0.linkedUserID != nil }.map { (budget, $0) }
-        }
-    }
-
-    /// The budget sections that have something to show, in the order the user chose.
+    /// The budget sections that have something to show: repeating, limited, no limit, then spending
+    /// with no budget.
     private func budgetSections(_ overview: BudgetOverview, fixedStatuses: [FixedBudgetStatus]) -> [BudgetSection] {
         var sections: [BudgetSection] = []
-        let hasRegular = !overview.groups.isEmpty || overview.ungroupedSpent > 0
-        if fixedBudgetsOnTop && !fixedStatuses.isEmpty {
-            sections.append(.fixed)
+        if overview.groups.contains(where: { $0.limit != nil }) {
+            sections.append(.repeating)
         }
-        if hasRegular {
-            sections.append(.regular)
+        if !fixedStatuses.isEmpty {
+            sections.append(.limited)
         }
-        if !fixedBudgetsOnTop && !fixedStatuses.isEmpty {
-            sections.append(.fixed)
+        if overview.groups.contains(where: { $0.limit == nil }) {
+            sections.append(.noLimit)
         }
-        if !sharedBudgetRows.isEmpty {
-            sections.append(.shared)
+        if overview.ungroupedSpent > 0 {
+            sections.append(.noBudget)
         }
         return sections
     }
@@ -235,27 +222,40 @@ struct ExpensesView: View {
         }
     }
 
-    private func regularSection(_ overview: BudgetOverview, showsEdit: Bool) -> some View {
+    private func repeatingSection(_ overview: BudgetOverview, showsEdit: Bool) -> some View {
+        groupsSection("Repeating", statuses: overview.groups.filter { $0.limit != nil }, overview: overview, showsEdit: showsEdit)
+    }
+
+    private func noLimitSection(_ overview: BudgetOverview, showsEdit: Bool) -> some View {
+        groupsSection("No limit", statuses: overview.groups.filter { $0.limit == nil }, overview: overview, showsEdit: showsEdit)
+    }
+
+    private func groupsSection(_ title: String, statuses: [GroupBudgetStatus], overview: BudgetOverview, showsEdit: Bool) -> some View {
         Section {
-            ForEach(overview.groups) { status in
+            ForEach(statuses) { status in
                 NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {
                     BudgetStatusRow(status: status, isPast: overview.isPast)
                 }
                 .dbCardRow()
             }
-            if overview.ungroupedSpent > 0 {
-                NavigationLink(value: ExpensesRoute.allExpenses(.noGroup)) {
-                    UngroupedRow(spent: overview.ungroupedSpent)
-                }
-                .dbCardRow()
-            }
         } header: {
-            budgetHeader("Budgets", showsEdit: showsEdit)
+            budgetHeader(title, showsEdit: showsEdit)
+        }
+    }
+
+    private func noBudgetSection(_ overview: BudgetOverview, showsEdit: Bool) -> some View {
+        Section {
+            NavigationLink(value: ExpensesRoute.allExpenses(.noGroup)) {
+                UngroupedRow(spent: overview.ungroupedSpent)
+            }
+            .dbCardRow()
+        } header: {
+            budgetHeader("No budget", showsEdit: showsEdit)
         }
     }
 
     /// One-off totals (a trip, a project), kept apart from the period total at the top.
-    private func fixedSection(_ fixedStatuses: [FixedBudgetStatus], showsEdit: Bool) -> some View {
+    private func limitedSection(_ fixedStatuses: [FixedBudgetStatus], showsEdit: Bool) -> some View {
         Section {
             ForEach(fixedStatuses) { status in
                 NavigationLink(value: ExpensesRoute.allExpenses(.group(status.group))) {
@@ -264,21 +264,7 @@ struct ExpensesView: View {
                 .dbCardRow()
             }
         } header: {
-            budgetHeader("Fixed", showsEdit: showsEdit)
-        }
-    }
-
-    /// Budgets shared with connected friends. Separate from the total at the top.
-    private func sharedSection(showsEdit: Bool) -> some View {
-        Section {
-            ForEach(sharedBudgetRows, id: \.budget.id) { row in
-                NavigationLink(value: ExpensesRoute.sharedBudget(row.budget.id)) {
-                    SharedBudgetRow(budget: row.budget, friend: row.friend, status: row.budget.status(in: expenses))
-                }
-                .dbCardRow()
-            }
-        } header: {
-            budgetHeader("Shared with friends", showsEdit: showsEdit)
+            budgetHeader("Limited", showsEdit: showsEdit)
         }
     }
 
@@ -349,6 +335,8 @@ func periodTitle(range: BudgetPeriod, offset: Int) -> String {
 /// a marker for where spending should be by now.
 struct BudgetSummaryCard: View {
     let overview: BudgetOverview
+    /// Spent in limited (fixed) budgets this period: shown under the bar, not part of the total.
+    var fixedSpent: Decimal = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -387,6 +375,20 @@ struct BudgetSummaryCard: View {
                     .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .foregroundStyle(Color.dbBrand)
                     .padding(.top, 4)
+            }
+            if fixedSpent > 0 {
+                Divider()
+                    .overlay(.white.opacity(0.25))
+                    .padding(.top, 8)
+                HStack {
+                    Text("Limited budgets \(periodTitle(range: overview.period, offset: overview.offset).lowercased()) (not in total)")
+                    Spacer(minLength: 8)
+                    Text(fixedSpent, format: .currency(code: AppCurrency.code))
+                        .fontWeight(.semibold)
+                        .dbNumberStyle()
+                }
+                .font(.subheadline)
+                .opacity(0.92)
             }
         }
         .foregroundStyle(.white)
@@ -438,13 +440,7 @@ struct BudgetSummaryCard: View {
     }
 
     private func cardBarColor(used: Double) -> Color {
-        if used >= 0.95 {
-            return .dbNegative
-        }
-        if used >= 0.8 {
-            return .yellow
-        }
-        return .white
+        BudgetBarLevel(used: used).color(normal: .white)
     }
 }
 
@@ -557,13 +553,7 @@ struct BudgetStatusRow: View {
     }
 
     private var barColor: Color {
-        if status.isOver || status.fractionUsed >= 0.95 {
-            return .dbNegative
-        }
-        if status.fractionUsed >= 0.8 {
-            return .yellow
-        }
-        return .dbAccent
+        BudgetBarLevel(used: status.fractionUsed).color(normal: .dbAccent)
     }
 }
 
@@ -602,13 +592,7 @@ struct FixedBudgetRow: View {
     }
 
     private var barColor: Color {
-        if status.isOver || status.fractionUsed >= 0.95 {
-            return .dbNegative
-        }
-        if status.fractionUsed >= 0.8 {
-            return .yellow
-        }
-        return .dbAccent
+        BudgetBarLevel(used: status.fractionUsed).color(normal: .dbAccent)
     }
 }
 
@@ -664,4 +648,19 @@ enum BudgetOrder {
 #Preview {
     ExpensesView(showingActivity: .constant(false))
         .modelContainer(PreviewSampleData.container)
+}
+
+extension BudgetBarLevel {
+    func color(normal: Color) -> Color {
+        switch self {
+        case .normal:
+            return normal
+        case .nearing:
+            return .yellow
+        case .close:
+            return .orange
+        case .over:
+            return .dbNegative
+        }
+    }
 }

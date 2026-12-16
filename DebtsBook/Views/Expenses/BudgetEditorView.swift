@@ -1,18 +1,71 @@
 import SwiftUI
 import SwiftData
 
-/// None · Week · Month · Year · Total, the one limit choice on every budget screen.
+/// No limit · Repeating · Limited, the one limit choice on every budget screen. Repeating then
+/// picks every week, month or year; switching away and back keeps that pick.
 struct BudgetLimitPicker: View {
     @Binding var kind: BudgetLimitKind
+    @State private var lastPeriod: BudgetPeriod = .week
 
-    var body: some View {
-        Picker("Limit", selection: $kind) {
-            ForEach(BudgetLimitKind.allCases, id: \.self) { kind in
-                Text(kind.title).tag(kind)
+    private enum Mode: CaseIterable {
+        case none, repeating, limited
+
+        var title: String {
+            switch self {
+            case .none: return "No limit"
+            case .repeating: return "Repeating"
+            case .limited: return "Limited"
             }
         }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("limitKind")
+    }
+
+    private var mode: Binding<Mode> {
+        Binding {
+            if kind == .none {
+                return .none
+            }
+            if kind == .total {
+                return .limited
+            }
+            return .repeating
+        } set: { mode in
+            switch mode {
+            case .none: kind = .none
+            case .repeating: kind = BudgetLimitKind(period: lastPeriod)
+            case .limited: kind = .total
+            }
+        }
+    }
+
+    private var period: Binding<BudgetPeriod> {
+        Binding {
+            kind.period ?? lastPeriod
+        } set: { period in
+            lastPeriod = period
+            kind = BudgetLimitKind(period: period)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Limit", selection: mode) {
+                ForEach(Mode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("limitKind")
+            if let current = kind.period {
+                Picker("Repeats every", selection: period) {
+                    ForEach(BudgetPeriod.allCases, id: \.self) { period in
+                        Text(period.rawValue).tag(period)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("limitPeriod")
+                .onAppear { lastPeriod = current }
+            }
+        }
     }
 }
 
@@ -45,7 +98,7 @@ struct BudgetEditorSheet: View {
     @State private var iconName: String? = GroupStyle.fallbackIconName
     /// Once the user picks an icon themselves, stop replacing it as they type the name.
     @State private var iconChosenManually = false
-    @State private var kind: BudgetLimitKind = .month
+    @State private var kind: BudgetLimitKind = .week
     @State private var amountText = ""
     @State private var start = Date()
     @State private var friendID: PersistentIdentifier?

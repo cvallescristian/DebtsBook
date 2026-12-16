@@ -205,6 +205,32 @@ func fixedBudgetExpenses(for group: ExpenseGroup, in expenses: [Expense]) -> [Ex
     return expenses.filter { $0.countsAsSpending && $0.group?.persistentModelID == group.persistentModelID && $0.date >= start }
 }
 
+/// Fixed budgets' spending within a period, shown on the card beside the total, never in it.
+func fixedBudgetSpending(_ expenses: [Expense], in interval: DateInterval) -> Decimal {
+    expenses.reduce(Decimal(0)) { total, expense in
+        guard interval.contains(expense.date), let group = expense.group, group.isFixedBudget,
+              expense.date >= (group.fixedStart ?? group.createdAt), expense.countsAsSpending else { return total }
+        return total + expense.myShare
+    }
+}
+
+/// How full a budget bar is, for its colour. The card and every budget row use the same steps.
+enum BudgetBarLevel: Equatable {
+    case normal, nearing, close, over
+
+    init(used: Double) {
+        if used >= 1 {
+            self = .over
+        } else if used >= 0.85 {
+            self = .close
+        } else if used >= 0.7 {
+            self = .nearing
+        } else {
+            self = .normal
+        }
+    }
+}
+
 func fixedBudgetStatus(for group: ExpenseGroup, expenses: [Expense]) -> FixedBudgetStatus? {
     guard let limit = group.fixedLimit else { return nil }
     let spent = fixedBudgetExpenses(for: group, in: expenses).reduce(Decimal(0)) { $0 + $1.myShare }
