@@ -56,9 +56,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         [.banner, .list, .sound]
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // Not the async variant: its completion handler reaches UIKit off the main thread, which
+    // aborts the app on every tap.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let route = NotificationRoute(userInfo: response.notification.request.content.userInfo)
-        await MainActor.run { NotificationRouter.shared.pendingRoute = route }
+        nonisolated(unsafe) let done = completionHandler
+        DispatchQueue.main.async {
+            NotificationRouter.shared.pendingRoute = route
+            done()
+        }
     }
 
     func enable() async -> Bool {
