@@ -90,6 +90,7 @@ final class SharedBudgetService {
             budgets = []
             return
         }
+        restoreCacheIfEmpty(owner: owner)
         do {
             let rows: [RemoteSharedBudget] = try await client.from("shared_budgets")
                 .select(Self.columns)
@@ -179,6 +180,14 @@ final class SharedBudgetService {
 
     // MARK: Cache
 
+    /// The list is read at launch, before the sign-in is confirmed, so it starts empty. Shows the
+    /// saved copy until the server answers, and keeps it if the server can't be reached.
+    func restoreCacheIfEmpty(owner: UUID) {
+        if budgets.isEmpty {
+            budgets = Self.loadCache(from: defaults, owner: owner)
+        }
+    }
+
     private static let cachePrefix = "sharedBudgets."
     private static let columns = "id, connection_id, name, limit_amount, period, icon_name, color_name, is_fixed, currency_code, fee_percent"
 
@@ -187,7 +196,7 @@ final class SharedBudgetService {
         Self.saveCache(budgets, to: defaults, owner: owner)
     }
 
-    private static func saveCache(_ budgets: [SharedBudget], to defaults: UserDefaults, owner: UUID) {
+    static func saveCache(_ budgets: [SharedBudget], to defaults: UserDefaults, owner: UUID) {
         defaults.set(try? JSONEncoder().encode(budgets), forKey: cachePrefix + owner.uuidString)
     }
 

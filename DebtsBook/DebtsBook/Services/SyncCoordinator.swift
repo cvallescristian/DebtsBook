@@ -56,7 +56,11 @@ enum SyncCoordinator {
             await ExpenseSyncService.shared.pullExpenses(into: context, for: friend)
             await ActivitySyncService.shared.pullActivities(into: context, for: friend)
         }
+        // Server-only data: reloaded on every sync (launch, foreground, pull to refresh, edits), so
+        // one failed load doesn't leave it empty until the app restarts.
         await SharedBudgetService.shared.refresh()
+        await ProfileService.shared.refresh()
+        await FriendRequestService.shared.refresh()
         do {
             try await ownerSync.pull()
         } catch {
