@@ -480,6 +480,38 @@ struct BudgetPlanTests {
             }
         }
     }
+
+    @Test func fixedSpendingCountsOnlyFixedBudgetsInThePeriod() {
+        let trip = group("Trip Card")
+        trip.fixedLimit = 1000
+        trip.fixedStart = Calendar.current.date(byAdding: .day, value: -30, to: now)
+        let food = group("Food Card")
+        let ana = Friend(name: "Ana Card")
+        context.insert(ana)
+        let week = BudgetPeriod.week.dateInterval(offset: 0, from: now)
+        let lastMonth = Calendar.current.date(byAdding: .day, value: -20, to: now)!
+        let sharedTrip = Expense(title: "Hotel", amount: 100, friend: ana, paidByMe: true, splitType: .equally, date: now)
+        sharedTrip.group = trip
+        let expenses = [
+            Expense(title: "Flight", amount: 300, group: trip, date: now),
+            sharedTrip,
+            Expense(title: "Earlier flight", amount: 200, group: trip, date: lastMonth),
+            Expense(title: "Lunch", amount: 20, group: food, date: now),
+            Expense(title: "Coffee", amount: 5, date: now),
+        ]
+        // Flight in full plus your half of the hotel; last month's flight and other budgets don't count.
+        #expect(fixedBudgetSpending(expenses, in: week) == 350)
+    }
+
+    @Test func barLevelSteps() {
+        #expect(BudgetBarLevel(used: 0) == .normal)
+        #expect(BudgetBarLevel(used: 0.69) == .normal)
+        #expect(BudgetBarLevel(used: 0.7) == .nearing)
+        #expect(BudgetBarLevel(used: 0.85) == .close)
+        #expect(BudgetBarLevel(used: 0.99) == .close)
+        #expect(BudgetBarLevel(used: 1) == .over)
+        #expect(BudgetBarLevel(used: 1.4) == .over)
+    }
 }
 
 

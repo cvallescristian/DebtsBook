@@ -1,9 +1,9 @@
 import SwiftUI
 import SwiftData
 
-/// Edit Budgets: every budget in one place, in the same sections as the Expenses tab (budgets,
-/// fixed, shared with friends). Tap one to open the Budget screen, swipe or − to delete, drag to
-/// reorder. One Add budget for every kind.
+/// Edit Budgets: your own budgets in the same sections as the Expenses tab (budgets, fixed). Tap one
+/// to open the Budget screen, swipe or − to delete, drag to reorder. Shared budgets live on a
+/// friend's page.
 struct BudgetsEditView: View {
 
     @Environment(\.modelContext) private var modelContext
@@ -11,29 +11,16 @@ struct BudgetsEditView: View {
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var budgets: [Budget]
     @Query private var expenses: [Expense]
-    @Query(sort: \Friend.name) private var friends: [Friend]
     @State private var regular: [ExpenseGroup] = []
     @State private var fixed: [ExpenseGroup] = []
     @State private var editingGroup: ExpenseGroup?
-    @State private var editingShared: SharedBudget?
     @State private var showingNew = false
     @State private var deletingGroup: ExpenseGroup?
-    @State private var deletingShared: SharedBudget?
-    private var sharedService = SharedBudgetService.shared
 
     init() {}
 
     private var weeklyTotal: Decimal {
         regular.compactMap { groupLimit(for: $0, period: .week, budgets: budgets) }.reduce(0, +)
-    }
-
-    private func friend(for budget: SharedBudget) -> Friend? {
-        friends.first { $0.connectionID == budget.connectionID && $0.linkedUserID != nil }
-    }
-
-    private var sharedBudgets: [SharedBudget] {
-        guard AuthService.shared.isSignedIn else { return [] }
-        return sharedService.budgets.filter { friend(for: $0) != nil }
     }
 
     var body: some View {
@@ -46,7 +33,7 @@ struct BudgetsEditView: View {
                         Text("\(weeklyTotal.formatted(.currency(code: AppCurrency.code))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month")
                             .font(.headline.weight(.heavy))
                             .dbNumberStyle()
-                        Text("Budgets only. Fixed and shared budgets don't count.")
+                        Text("Budgets only. Fixed budgets don't count.")
                             .font(.caption)
                             .foregroundStyle(Color.dbMuted)
                     }
@@ -63,28 +50,6 @@ struct BudgetsEditView: View {
                 fixedSection
             }
 
-            if !sharedBudgets.isEmpty {
-                Section {
-                    ForEach(sharedBudgets) { budget in
-                        Button {
-                            editingShared = budget
-                        } label: {
-                            BudgetEditRow(name: budget.name, detail: friend(for: budget).map { "with \($0.name)" }, amount: budget.limit, unit: unit(for: budget)) {
-                                SharedBudgetIcon(budget: budget, size: 36)
-                            }
-                        }
-                        .tint(.primary)
-                    }
-                    .onDelete { offsets in
-                        deletingShared = offsets.first.map { sharedBudgets[$0] }
-                    }
-                    .moveDisabled(true)
-                } header: {
-                    SectionLabel("Shared with friends")
-                }
-                .dbCardRow()
-            }
-
             Section {
                 Button {
                     showingNew = true
@@ -94,7 +59,7 @@ struct BudgetsEditView: View {
                 }
                 .accessibilityIdentifier("addBudget")
             } footer: {
-                Text("Tap a budget to change it. A budget can repeat each week, month or year, be one total like a trip, or be shared with a friend.")
+                Text("Tap a budget to change it. A budget can repeat each week, month or year, or be one total like a trip.")
             }
             .dbCardRow()
 
@@ -119,11 +84,8 @@ struct BudgetsEditView: View {
         .sheet(item: $editingGroup) { group in
             BudgetEditorSheet(target: .personal(group))
         }
-        .sheet(item: $editingShared) { budget in
-            BudgetEditorSheet(target: .shared(budget))
-        }
         .sheet(isPresented: $showingNew) {
-            BudgetEditorSheet(target: .new(friend: nil))
+            BudgetEditorSheet(target: .new(friend: nil), allowsSharing: false)
         }
         .confirmationModal(
             isPresented: Binding(get: { deletingGroup != nil }, set: { if !$0 { deletingGroup = nil } }),
@@ -136,14 +98,6 @@ struct BudgetsEditView: View {
                     deleteGroup(deletingGroup, budgets: budgets, expenses: expenses, in: modelContext)
                 }
             }
-        )
-        .confirmationModal(
-            isPresented: Binding(get: { deletingShared != nil }, set: { if !$0 { deletingShared = nil } }),
-            title: "Delete \(deletingShared?.name ?? "this shared budget")?",
-            message: "It's removed for both of you. Its expenses stay as normal shared expenses.",
-            confirmLabel: "Delete",
-            successMessage: "Budget deleted",
-            onConfirm: { await deleteShared() }
         )
     }
 
@@ -204,23 +158,10 @@ struct BudgetsEditView: View {
         .tint(.primary)
     }
 
-    private func unit(for budget: SharedBudget) -> String {
-        budget.isFixed ? "total" : "/\(budget.period.shortName)"
-    }
-
     private func refresh() {
         let sorted = BudgetOrder.sorted(groups)
         regular = sorted.filter { !$0.isFixedBudget }
         fixed = sorted.filter(\.isFixedBudget)
-    }
-
-    private func deleteShared() async -> Bool {
-        guard let budget = deletingShared, await sharedService.delete(budget) else { return false }
-        for expense in expenses where expense.sharedBudgetID == budget.id {
-            expense.sharedBudgetID = nil
-        }
-        DataStore.commit(modelContext)
-        return true
     }
 }
 
