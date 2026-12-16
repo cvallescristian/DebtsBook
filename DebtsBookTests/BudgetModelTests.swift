@@ -655,6 +655,18 @@ struct SharedBudgetTests {
         return expense
     }
 
+    @Test func noBudgetHoldsExpensesOutsideCurrentSharedBudgets() {
+        let now = Date()
+        let groceries = budget()
+        let deleted = budget()
+        let inBudget = expense(80, in: groceries, paidByMe: true, now: now)
+        let plain = expense(40, in: nil, paidByMe: false, now: now)
+        let orphaned = expense(20, in: deleted, paidByMe: true, now: now)
+
+        let outside = expensesOutsideSharedBudgets([inBudget, plain, orphaned], budgets: [groceries])
+        #expect(outside.map(\.amount) == [40, 20])
+    }
+
     @Test func sharedBudgetExpensesAreSplitLikeAnyOther() {
         let now = Date()
         let groceries = budget()

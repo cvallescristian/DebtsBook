@@ -507,6 +507,14 @@ struct FriendDetailView: View {
                     SharedBudgetRow(budget: budget, friend: friend, status: budget.status(in: expenses), showsFriendName: false, balance: friendsExpenses.filter { $0.sharedBudgetID == budget.id && !$0.isSettled }.netBalance)
                 }
             }
+            let outside = expensesOutsideSharedBudgets(friendsExpenses, budgets: sharedBudgets.budgets(for: friend))
+            if !sharedBudgets.budgets(for: friend).isEmpty && !outside.isEmpty {
+                NavigationLink {
+                    FriendNoBudgetView(friend: friend)
+                } label: {
+                    NoSharedBudgetRow(expenses: outside)
+                }
+            }
             Button {
                 showingSharedNew = true
             } label: {
@@ -679,5 +687,143 @@ private struct SelectionBox: View {
             .scaleEffect(isOn || reduceMotion ? 1 : 0.94)
             .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.25, dampingFraction: 0.6), value: isOn)
             .accessibilityHidden(true)
+    }
+}
+
+/// A friend's expenses that aren't in any of your shared budgets with them (or in one that's gone).
+func expensesOutsideSharedBudgets(_ expenses: [Expense], budgets: [SharedBudget]) -> [Expense] {
+    let ids = Set(budgets.map(\.id))
+    return expenses.filter { expense in
+        guard let id = expense.sharedBudgetID else { return true }
+        return !ids.contains(id)
+    }
+}
+
+/// "No budget" under a friend's shared budgets: how many expenses sit outside them, and what's open.
+private struct NoSharedBudgetRow: View {
+    let expenses: [Expense]
+
+    var body: some View {
+        HStack(spacing: DBMetrics.rowSpacing) {
+            Image(systemName: "tray")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.dbMuted)
+                .frame(width: 36, height: 36)
+                .background(Color.dbBackground, in: RoundedRectangle.dbTile(size: 36))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("No budget")
+                    .font(.body.weight(.medium))
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(Color.dbMuted)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var caption: String {
+        let count = expenses.count == 1 ? "1 expense" : "\(expenses.count) expenses"
+        return "\(count) · \(openBalanceText(expenses.filter { !$0.isSettled }.netBalance))"
+    }
+}
+
+private func openBalanceText(_ balance: Decimal, capitalized: Bool = false) -> String {
+    let amount = abs(balance).formatted(.currency(code: AppCurrency.code))
+    if balance > 0 {
+        return capitalized ? "You're owed \(amount)" : "you're owed \(amount)"
+    }
+    if balance < 0 {
+        return capitalized ? "You owe \(amount)" : "you owe \(amount)"
+    }
+    return capitalized ? "All settled" : "all settled"
+}
+
+/// The expenses with a friend that aren't in a shared budget: open first, settled behind a button.
+struct FriendNoBudgetView: View {
+    let friend: Friend
+    @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
+    @Environment(\.modelContext) private var modelContext
+    @State private var showsSettled = false
+    @State private var viewingExpense: Expense?
+    private var sharedBudgets = SharedBudgetService.shared
+
+    init(friend: Friend) {
+        self.friend = friend
+    }
+
+    private var outside: [Expense] {
+        let friendsExpenses = expenses.filter { $0.friend?.persistentModelID == friend.persistentModelID }
+        return expensesOutsideSharedBudgets(friendsExpenses, budgets: sharedBudgets.budgets(for: friend))
+    }
+
+    var body: some View {
+        let outside = outside
+        let open = outside.filter { !$0.isSettled }
+        let settled = outside.filter(\.isSettled)
+        List {
+            Section {
+                SummaryCardShell {
+                    Text("Open balance")
+                        .font(.subheadline)
+                        .opacity(0.8)
+                    Text(openBalanceText(open.netBalance, capitalized: true))
+                        .font(.title2.weight(.heavy))
+                        .dbNumberStyle()
+                    Text("\(open.count) open · \(settled.count) settled")
+                        .font(.subheadline)
+                        .opacity(0.9)
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } footer: {
+                Text("Expenses with \(friend.name) that aren't in a shared budget.")
+            }
+
+            if !open.isEmpty {
+                Section {
+                    ForEach(open) { expense in
+                        row(expense)
+                    }
+                } header: {
+                    SectionLabel("Open · \(open.count)")
+                }
+                .dbCardRow()
+            }
+
+            if !settled.isEmpty {
+                Section {
+                    if showsSettled {
+                        ForEach(settled) { expense in
+                            row(expense)
+                        }
+                    }
+                    Button(showsSettled ? "Hide settled" : "Show \(settled.count) settled") {
+                        withAnimation {
+                            showsSettled.toggle()
+                        }
+                    }
+                    .font(.body.weight(.semibold))
+                } header: {
+                    SectionLabel("Settled")
+                }
+                .dbCardRow()
+            }
+        }
+        .dbScreenBackground()
+        .contentMargins(.bottom, MainTabBar.reservedHeight, for: .scrollContent)
+        .navigationTitle("No budget")
+        .sheet(item: $viewingExpense) { expense in
+            ExpenseDetailView(expense: expense)
+        }
+    }
+
+    private func row(_ expense: Expense) -> some View {
+        Button {
+            viewingExpense = expense
+        } label: {
+            ExpenseRow(expense: expense, showsBudget: false)
+        }
+        .tint(.primary)
+        .settleSwipeAction(for: expense, in: modelContext)
     }
 }
