@@ -103,6 +103,12 @@ struct MainTabView: View {
         switch route {
         case .friends:
             selectedTab = .friends
+        case .friend(let connectionID):
+            selectedTab = .friends
+            if friend(connectionID: connectionID) == nil {
+                await SyncCoordinator.syncAll(into: modelContext)
+            }
+            router.friendToOpen = friend(connectionID: connectionID)
         case .friendRequests:
             selectedTab = .friends
             await friendRequests.refresh()
@@ -134,6 +140,11 @@ struct MainTabView: View {
     private func openActivity() {
         selectedTab = .expenses
         showingExpensesActivity = true
+    }
+
+    private func friend(connectionID: UUID) -> Friend? {
+        let descriptor = FetchDescriptor<Friend>(predicate: #Predicate { $0.connectionID == connectionID })
+        return try? modelContext.fetch(descriptor).first
     }
 
     private func expense(remoteID: UUID) -> Expense? {
