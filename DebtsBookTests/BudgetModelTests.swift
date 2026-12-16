@@ -642,6 +642,21 @@ struct FriendRequestRoutingTests {
 
 @MainActor
 struct SharedBudgetTests {
+
+    @Test func savedBudgetsShowOnceTheSignInIsKnown() throws {
+        let defaults = try #require(UserDefaults(suiteName: "sharedBudgetCache.\(UUID())"))
+        let owner = UUID()
+        let saved = [SharedBudget(id: UUID(), connectionID: UUID(), name: "Australia", limit: 500, period: .month)]
+        SharedBudgetService.saveCache(saved, to: defaults, owner: owner)
+        let service = SharedBudgetService(defaults: defaults)
+        #expect(service.budgets.isEmpty)
+
+        service.restoreCacheIfEmpty(owner: owner)
+        #expect(service.budgets == saved)
+
+        service.restoreCacheIfEmpty(owner: UUID())
+        #expect(service.budgets == saved)
+    }
     private let calendar = Calendar.current
 
     private func budget(limit: Decimal? = 600, period: BudgetPeriod = .month) -> SharedBudget {
