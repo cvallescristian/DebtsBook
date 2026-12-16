@@ -30,4 +30,12 @@ struct NotificationRouteTests {
         #expect(NotificationRoute(userInfo: ["type": "somethingNew"]) == .activity)
         #expect(NotificationRoute(userInfo: [:]) == .activity)
     }
+
+    @Test func friendPushesOpenThatFriendsPage() {
+        let connectionID = UUID()
+        for type in ["settledUp", "reminder", "budgetCreated", "budgetUpdated", "budgetDeleted"] {
+            let route = NotificationRoute(userInfo: ["type": type, "connection_id": connectionID.uuidString])
+            #expect(route == .friend(connectionID: connectionID))
+        }
+    }
 }

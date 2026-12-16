@@ -18,6 +18,7 @@ struct FriendView: View {
     @State private var showsSettled = false
     @State private var showingRequests = false
     @State private var requests = FriendRequestService.shared
+    @State private var router = NotificationRouter.shared
     var authService = AuthService.shared
     @Environment(\.modelContext) private var modelContext
     @Query private var friends: [Friend]
@@ -57,6 +58,12 @@ struct FriendView: View {
             }
             .onChange(of: tabReselectCount) {
                 path.removeAll()
+            }
+            // Runs on appear too: a tap that cold-launches the app sets the friend before this tab exists.
+            .task(id: router.friendToOpen?.persistentModelID) {
+                guard let friend = router.friendToOpen else { return }
+                router.friendToOpen = nil
+                path = [.friend(friend)]
             }
             .navigationTitle("Friends")
             .toolbar {
