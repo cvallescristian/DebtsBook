@@ -11,6 +11,7 @@ struct AccountSwitchView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var exportURL: URL?
     @State private var showingEraseConfirmation = false
+    @State private var pendingChanges = 0
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,13 @@ struct AccountSwitchView: View {
                 Text("To use this account, the friends, expenses and budgets on this iPhone will be erased. Your other account's shared data stays safe online.")
                     .foregroundStyle(Color.dbMuted)
                     .multilineTextAlignment(.center)
+
+                if let warning = AccountOwnership.unsyncedWarning(pendingChanges: pendingChanges) {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("accountSwitch.unsyncedWarning")
+                }
 
                 Spacer()
 
@@ -61,10 +69,11 @@ struct AccountSwitchView: View {
                     onSwitch()
                 }
             } message: {
-                Text("This can't be undone. Export a backup first if you want to keep a copy.")
+                Text(AccountOwnership.eraseConfirmationMessage(pendingChanges: pendingChanges))
             }
         }
         .onAppear {
+            pendingChanges = SyncStatus.countPending(in: modelContext)
             exportURL = try? BackupService.exportData(context: modelContext)
         }
         .onDisappear {
