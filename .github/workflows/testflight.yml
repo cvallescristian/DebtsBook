@@ -39,7 +39,7 @@ jobs:
           import Foundation
 
           enum Secrets {
-              static let supabaseURL = "$SUPABASE_PROD_URL"
+              static let supabaseURL = URL(string: "$SUPABASE_PROD_URL")!
               static let supabaseAnonKey = "$SUPABASE_PROD_ANON_KEY"
           }
           SWIFT
