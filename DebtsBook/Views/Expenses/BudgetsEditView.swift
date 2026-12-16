@@ -1,18 +1,19 @@
 import SwiftUI
 import SwiftData
 
-/// Edit Budgets: your own budgets in the same sections as the Expenses tab (budgets, fixed). Tap one
+/// Edit Budgets: your own budgets in the same sections as the Expenses tab (repeating, limited, no
+/// limit). Tap one
 /// to open the Budget screen, swipe or − to delete, drag to reorder. Shared budgets live on a
 /// friend's page.
 struct BudgetsEditView: View {
 
     @Environment(\.modelContext) private var modelContext
-    @AppStorage("fixedBudgetsOnTop") private var fixedBudgetsOnTop = false
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var budgets: [Budget]
     @Query private var expenses: [Expense]
-    @State private var regular: [ExpenseGroup] = []
+    @State private var repeating: [ExpenseGroup] = []
     @State private var fixed: [ExpenseGroup] = []
+    @State private var noLimit: [ExpenseGroup] = []
     @State private var editingGroup: ExpenseGroup?
     @State private var showingNew = false
     @State private var deletingGroup: ExpenseGroup?
@@ -20,12 +21,12 @@ struct BudgetsEditView: View {
     init() {}
 
     private var weeklyTotal: Decimal {
-        regular.compactMap { groupLimit(for: $0, period: .week, budgets: budgets) }.reduce(0, +)
+        repeating.compactMap { groupLimit(for: $0, period: .week, budgets: budgets) }.reduce(0, +)
     }
 
     var body: some View {
         List {
-            if !regular.isEmpty {
+            if !repeating.isEmpty {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Your weekly total")
@@ -33,7 +34,7 @@ struct BudgetsEditView: View {
                         Text("\(weeklyTotal.formatted(.currency(code: AppCurrency.code))) a week · \(BudgetPeriod.month.convert(weeklyTotal, from: .week).formatted(.currency(code: AppCurrency.code))) a month")
                             .font(.headline.weight(.heavy))
                             .dbNumberStyle()
-                        Text("Budgets only. Fixed budgets don't count.")
+                        Text("Repeating budgets only. Limited budgets don't count.")
                             .font(.caption)
                             .foregroundStyle(Color.dbMuted)
                     }
@@ -42,13 +43,9 @@ struct BudgetsEditView: View {
                 }
             }
 
-            if fixedBudgetsOnTop {
-                fixedSection
-                regularSection
-            } else {
-                regularSection
-                fixedSection
-            }
+            groupSection("Repeating", groups: $repeating)
+            groupSection("Limited", groups: $fixed)
+            groupSection("No limit", groups: $noLimit)
 
             Section {
                 Button {
@@ -62,13 +59,6 @@ struct BudgetsEditView: View {
                 Text("Tap a budget to change it. A budget can repeat each week, month or year, or be one total like a trip.")
             }
             .dbCardRow()
-
-            if !fixed.isEmpty && !regular.isEmpty {
-                Section {
-                    Toggle("Show fixed budgets first", isOn: $fixedBudgetsOnTop)
-                }
-                .dbCardRow()
-            }
         }
         .dbScreenBackground()
         .environment(\.editMode, .constant(.active))
@@ -79,6 +69,9 @@ struct BudgetsEditView: View {
             refresh()
         }
         .onChange(of: groups.map(\.isFixedBudget)) {
+            refresh()
+        }
+        .onChange(of: budgets.map(\.persistentModelID)) {
             refresh()
         }
         .sheet(item: $editingGroup) { group in
@@ -102,42 +95,21 @@ struct BudgetsEditView: View {
     }
 
     @ViewBuilder
-    private var regularSection: some View {
-        if !regular.isEmpty {
+    private func groupSection(_ title: String, groups: Binding<[ExpenseGroup]>) -> some View {
+        if !groups.wrappedValue.isEmpty {
             Section {
-                ForEach(regular) { group in
+                ForEach(groups.wrappedValue) { group in
                     groupRow(group)
                 }
                 .onMove { from, to in
-                    regular.move(fromOffsets: from, toOffset: to)
-                    BudgetOrder.save(regular + fixed)
+                    groups.wrappedValue.move(fromOffsets: from, toOffset: to)
+                    BudgetOrder.save(repeating + fixed + noLimit)
                 }
                 .onDelete { offsets in
-                    deletingGroup = offsets.first.map { regular[$0] }
+                    deletingGroup = offsets.first.map { groups.wrappedValue[$0] }
                 }
             } header: {
-                SectionLabel("Budgets")
-            }
-            .dbCardRow()
-        }
-    }
-
-    @ViewBuilder
-    private var fixedSection: some View {
-        if !fixed.isEmpty {
-            Section {
-                ForEach(fixed) { group in
-                    groupRow(group)
-                }
-                .onMove { from, to in
-                    fixed.move(fromOffsets: from, toOffset: to)
-                    BudgetOrder.save(regular + fixed)
-                }
-                .onDelete { offsets in
-                    deletingGroup = offsets.first.map { fixed[$0] }
-                }
-            } header: {
-                SectionLabel("Fixed")
+                SectionLabel(title)
             }
             .dbCardRow()
         }
@@ -160,7 +132,10 @@ struct BudgetsEditView: View {
 
     private func refresh() {
         let sorted = BudgetOrder.sorted(groups)
-        regular = sorted.filter { !$0.isFixedBudget }
+        let regular = sorted.filter { !$0.isFixedBudget }
+        let hasLimit = { (group: ExpenseGroup) in groupLimit(for: group, period: .week, budgets: budgets) != nil }
+        repeating = regular.filter(hasLimit)
+        noLimit = regular.filter { !hasLimit($0) }
         fixed = sorted.filter(\.isFixedBudget)
     }
 }
