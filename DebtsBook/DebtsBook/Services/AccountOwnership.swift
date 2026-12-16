@@ -29,6 +29,25 @@ enum AccountOwnership {
         return .askToSwitch
     }
 
+    /// Changes the old account never got on the server. Erasing loses them for good.
+    static func unsyncedWarning(pendingChanges: Int) -> String? {
+        if pendingChanges <= 0 {
+            return nil
+        }
+        if pendingChanges == 1 {
+            return "1 change on this iPhone hasn't been backed up to your other account. Erasing loses it."
+        }
+        return "\(pendingChanges) changes on this iPhone haven't been backed up to your other account. Erasing loses them."
+    }
+
+    static func eraseConfirmationMessage(pendingChanges: Int) -> String {
+        if pendingChanges <= 0 {
+            return "This can't be undone. Export a backup first if you want to keep a copy."
+        }
+        let changes = pendingChanges == 1 ? "1 change that isn't backed up" : "\(pendingChanges) changes that aren't backed up"
+        return "This can't be undone and erases \(changes). Export a backup first, or cancel, sign in to your other account and let it sync."
+    }
+
     static func hasLocalData(in context: ModelContext) -> Bool {
         AppModelContainer.modelTypes.contains { type in
             count(of: type, in: context) > 0

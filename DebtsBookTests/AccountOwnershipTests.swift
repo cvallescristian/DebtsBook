@@ -32,4 +32,15 @@ struct AccountOwnershipTests {
 
         #expect(!AccountOwnership.hasLocalData(in: context))
     }
+
+    @Test func noWarningWhenEverythingIsBackedUp() {
+        #expect(AccountOwnership.unsyncedWarning(pendingChanges: 0) == nil)
+        #expect(!AccountOwnership.eraseConfirmationMessage(pendingChanges: 0).contains("aren't backed up"))
+    }
+
+    @Test func warningStatesHowManyChangesWouldBeLost() {
+        #expect(AccountOwnership.unsyncedWarning(pendingChanges: 1)?.hasPrefix("1 change ") == true)
+        #expect(AccountOwnership.unsyncedWarning(pendingChanges: 3)?.hasPrefix("3 changes ") == true)
+        #expect(AccountOwnership.eraseConfirmationMessage(pendingChanges: 3).contains("3 changes that aren't backed up"))
+    }
 }

@@ -257,6 +257,9 @@ struct ProfileView: View {
             DeleteAccountView()
         }
         .alert("Some changes aren't backed up", isPresented: $showingUnsyncedWarning) {
+            Button("Try Again") {
+                Task { await beginSignOut() }
+            }
             Button("Sign Out and Delete", role: .destructive) {
                 Task { await finishSignOut() }
             }
