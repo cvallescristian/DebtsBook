@@ -1,0 +1,29 @@
+DebtsBook keeps track of who owes what and where your money goes, in one simple app.
+
+SPLIT WITH FRIENDS
+- Add an expense in seconds and split it equally, pay the full amount, or set an exact amount owed.
+- See every balance at a glance and settle up in one tap.
+- Connect with friends by @username so your shared history stays in sync on both phones.
+- Send a gentle reminder when a payment is due.
+
+SHARED BUDGETS
+- Plan a trip, a flat or a night out together with a shared budget.
+- Both of you see spending update live.
+
+BUDGETS THAT FIT YOUR LIFE
+- Repeating budgets for groceries, transport or eating out, weekly, monthly or yearly.
+- Limited budgets for one-off goals, or No limit to simply track.
+- Insights show your forecast, what needs attention and what's going well.
+
+TRAVEL READY
+- Log expenses in any currency, converted at today's rate, with your card fee included.
+
+PRIVATE BY DESIGN
+- Your data lives on your phone first. No account needed for personal budgets.
+- Optional sign in to back up and sync across devices.
+- Optional Face ID lock.
+- Your email is never shown to or searchable by anyone.
+
+MAKE IT YOURS
+- Pick your accent colour, add your photo, and set up your budgets with a quick guide.
+- Notifications for new expenses, payments, reminders and friend requests, each one switchable.

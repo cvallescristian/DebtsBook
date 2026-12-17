@@ -39,6 +39,10 @@ GitHub CI (`.github/workflows/ios.yml`) builds and tests on PRs into `main`, wit
 
 `.github/workflows/testflight.yml` archives the Release build and uploads it to TestFlight. It only runs by hand (Actions › TestFlight › Run workflow) from `main`, after the repo owner approves the `testflight` environment. Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect API key, Admin role for cloud signing), `SUPABASE_PROD_URL`, `SUPABASE_PROD_ANON_KEY` (written into `Secrets.swift` for the run). The build number is the run number; bump `MARKETING_VERSION` in a PR as before. Apply production migrations before running it.
 
+### App Store listing
+
+`.github/workflows/app-store.yml` (Actions › App Store › Run workflow, from `main`, same `testflight` approval) updates the listing with fastlane `deliver`: text from `fastlane/metadata/en-AU/` and `review_information/`, screenshots from `fastlane/screenshots/en-AU/` (iPhone 6.9" and iPad 13", sample data only; the repo is public). Inputs: version, TestFlight build number, and Submit for review (off by default). Releases are phased and manual after approval. App Privacy labels can only be changed in App Store Connect.
+
 ### UI test rules
 
 UI tests (`DebtsBookUITests/`, launched with `-uiTesting`) must stay stable on slow CI runners:
