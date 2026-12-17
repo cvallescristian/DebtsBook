@@ -1,0 +1,89 @@
+name: App Store
+
+# Started by hand only (Actions › App Store › Run workflow). Updates the App Store listing for a
+# version from fastlane/metadata and fastlane/screenshots, attaches an uploaded build, and submits
+# for review only when asked. The "testflight" environment asks the repo owner to approve each run
+# before it can read the App Store Connect key. App Privacy labels can't be set through the API.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App Store version, e.g. 2.1.1"
+        required: true
+      build:
+        description: "TestFlight build number to attach, e.g. 4"
+        required: true
+      submit:
+        description: "Submit for review after updating"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    name: Update the App Store listing
+    runs-on: macos-latest
+    environment: testflight
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check inputs
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "Bad version: $VERSION"; exit 1; }
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "Bad build: $BUILD"; exit 1; }
+
+      - name: Check fastlane
+        # Preinstalled on GitHub's macOS runners.
+        run: fastlane --version
+
+      - name: Write App Store Connect key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "Missing App Store Connect secrets"; exit 1
+          fi
+          umask 077
+          jq -n --arg id "$ASC_KEY_ID" --arg issuer "$ASC_ISSUER_ID" --arg key "$ASC_KEY_P8" \
+            '{key_id: $id, issuer_id: $issuer, key: $key, in_house: false}' > "$RUNNER_TEMP/asc_key.json"
+
+      - name: Update listing
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          fastlane deliver \
+            --api_key_path "$RUNNER_TEMP/asc_key.json" \
+            --app_identifier Cristian.DebtsBook \
+            --platform ios \
+            --app_version "$VERSION" \
+            --build_number "$BUILD" \
+            --skip_binary_upload true \
+            --metadata_path fastlane/metadata \
+            --screenshots_path fastlane/screenshots \
+            --overwrite_screenshots true \
+            --force true \
+            --phased_release true \
+            --automatic_release false \
+            --run_precheck_before_submit false \
+            --submission_information '{"add_id_info_uses_idfa": false, "export_compliance_uses_encryption": false}' \
+            --submit_for_review "$SUBMIT"
+
+      - name: Remove key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc_key.json"

@@ -1,0 +1,1 @@
+split,expenses,budget,IOU,shared,friends,owe,bills,trip,travel,currency,money,tracker,settle,rent
