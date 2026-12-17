@@ -335,7 +335,7 @@ func periodTitle(range: BudgetPeriod, offset: Int) -> String {
 /// a marker for where spending should be by now.
 struct BudgetSummaryCard: View {
     let overview: BudgetOverview
-    /// Spent in limited (fixed) budgets this period: shown under the bar, not part of the total.
+    /// Spent in limited (fixed) budgets this period: in the All spending line, not against the limit.
     var fixedSpent: Decimal = 0
 
     var body: some View {
@@ -356,7 +356,7 @@ struct BudgetSummaryCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
-                Text("\(overview.totalSpent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code)))")
+                Text("\(overview.limitedSpent.formatted(.currency(code: AppCurrency.code))) spent of \(limit.formatted(.currency(code: AppCurrency.code)))")
                     .font(.subheadline)
                     .opacity(0.92)
                 progress(limit: limit)
@@ -376,19 +376,22 @@ struct BudgetSummaryCard: View {
                     .foregroundStyle(Color.dbBrand)
                     .padding(.top, 4)
             }
-            if fixedSpent > 0 {
+            let totals = BudgetCardTotals(overview: overview, fixedSpent: fixedSpent)
+            if totals.showsAll {
                 Divider()
                     .overlay(.white.opacity(0.25))
                     .padding(.top, 8)
                 HStack {
-                    Text("Limited budgets \(periodTitle(range: overview.period, offset: overview.offset).lowercased()) (not in total)")
+                    Text("All spending \(periodTitle(range: overview.period, offset: overview.offset).lowercased())")
                     Spacer(minLength: 8)
-                    Text(fixedSpent, format: .currency(code: AppCurrency.code))
+                    Text(totals.all, format: .currency(code: AppCurrency.code))
                         .fontWeight(.semibold)
                         .dbNumberStyle()
                 }
                 .font(.subheadline)
-                .opacity(0.92)
+                Text(totals.parts.map { "\($0.name) \($0.amount.formatted(.currency(code: AppCurrency.code)))" }.joined(separator: " · "))
+                    .font(.caption)
+                    .opacity(0.8)
             }
         }
         .foregroundStyle(.white)
@@ -422,7 +425,7 @@ struct BudgetSummaryCard: View {
     }
 
     private func progress(limit: Decimal) -> some View {
-        let used = limit > 0 ? min(Double(truncating: (overview.totalSpent / limit) as NSDecimalNumber), 1) : 0
+        let used = limit > 0 ? min(Double(truncating: (overview.limitedSpent / limit) as NSDecimalNumber), 1) : 0
         return GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.25))

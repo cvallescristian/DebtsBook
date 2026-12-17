@@ -282,16 +282,47 @@ struct BudgetOverview {
     let groups: [GroupBudgetStatus]
     /// Spending in no group at all.
     let ungroupedSpent: Decimal
+    /// Everything spent in the period, except limited (fixed) budgets.
     let totalSpent: Decimal
+    /// The part of `totalSpent` that counts against `totalLimit`: Repeating budgets with a limit
+    /// (or everything when only an overall budget is set). No limit and unbudgeted spending isn't in it.
+    let limitedSpent: Decimal
     /// Sum of group limits; falls back to an overall budget when no group has one.
     let totalLimit: Decimal?
     /// How much of the period has passed, 0...1.
     let elapsed: Double
 
-    var totalLeft: Decimal? { totalLimit.map { $0 - totalSpent } }
+    var totalLeft: Decimal? { totalLimit.map { $0 - limitedSpent } }
+    /// No limit budgets and spending in no budget.
+    var noLimitSpent: Decimal { totalSpent - limitedSpent }
     var isPast: Bool { offset < 0 }
     var isCurrent: Bool { offset == 0 }
     var hasLimits: Bool { groups.contains { $0.limit != nil } }
+}
+
+/// The "All spending" line under the Expenses card: Repeating, Limited and No limit together.
+struct BudgetCardTotals {
+    struct Part: Equatable {
+        let name: String
+        let amount: Decimal
+    }
+
+    /// Only the kinds with spending, in a fixed order.
+    let parts: [Part]
+    let all: Decimal
+
+    init(overview: BudgetOverview, fixedSpent: Decimal) {
+        let candidates = [
+            Part(name: "Repeating", amount: overview.limitedSpent),
+            Part(name: "Limited", amount: fixedSpent),
+            Part(name: "No limit", amount: overview.noLimitSpent),
+        ]
+        parts = candidates.filter { $0.amount > 0 }
+        all = overview.totalSpent + fixedSpent
+    }
+
+    /// Hidden when one kind holds all the spending: the card's top number already says it.
+    var showsAll: Bool { parts.count > 1 }
 }
 
 private func elapsedFraction(of interval: DateInterval, now: Date) -> Double {
@@ -398,6 +429,16 @@ func budgetOverview(
     let totalLimit: Decimal? = limited.isEmpty ? overall : groupTotal
 
     let elapsed = elapsedFraction(of: interval, now: now)
+    let totalSpent = spending.reduce(Decimal(0)) { $0 + $1.share }
+    let limitedSpent: Decimal
+    if !limited.isEmpty {
+        let limitedIDs = Set(groups.filter { groupLimit(for: $0, period: period, budgets: budgets) != nil }.map(\.persistentModelID))
+        limitedSpent = spending.filter { $0.groupID.map(limitedIDs.contains) ?? false }.reduce(Decimal(0)) { $0 + $1.share }
+    } else if overall != nil {
+        limitedSpent = totalSpent
+    } else {
+        limitedSpent = 0
+    }
 
     return BudgetOverview(
         period: period,
@@ -405,7 +446,8 @@ func budgetOverview(
         interval: interval,
         groups: limited + tracking,
         ungroupedSpent: spending.filter { $0.groupID == nil }.reduce(Decimal(0)) { $0 + $1.share },
-        totalSpent: spending.reduce(Decimal(0)) { $0 + $1.share },
+        totalSpent: totalSpent,
+        limitedSpent: limitedSpent,
         totalLimit: totalLimit,
         elapsed: elapsed
     )
@@ -427,17 +469,17 @@ func budgetForecast(_ overview: BudgetOverview, now: Date = Date()) -> BudgetFor
     guard let limit = overview.totalLimit else { return nil }
     let unit = overview.period == .year ? "month" : "day"
     if overview.isPast || overview.elapsed >= 1 {
-        return BudgetForecast(projected: overview.totalSpent, overBy: overview.totalSpent - limit, allowance: nil, allowanceUnit: unit)
+        return BudgetForecast(projected: overview.limitedSpent, overBy: overview.limitedSpent - limit, allowance: nil, allowanceUnit: unit)
     }
     // Early in a period the pace is noise; project the limit until a fifth of it has passed.
     let projected: Decimal
     if overview.elapsed < 0.2 {
-        projected = max(overview.totalSpent, limit)
+        projected = max(overview.limitedSpent, limit)
     } else {
-        projected = (overview.totalSpent / Decimal(overview.elapsed)).roundedToCents
+        projected = (overview.limitedSpent / Decimal(overview.elapsed)).roundedToCents
     }
     let remaining = remainingUnits(in: overview, now: now)
-    let left = limit - overview.totalSpent
+    let left = limit - overview.limitedSpent
     let allowance = remaining > 0 ? max(left, 0) / Decimal(remaining) : nil
     return BudgetForecast(projected: projected, overBy: projected - limit, allowance: allowance?.roundedToCents, allowanceUnit: unit)
 }

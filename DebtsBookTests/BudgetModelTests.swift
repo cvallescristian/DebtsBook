@@ -316,6 +316,52 @@ struct BudgetPlanTests {
         #expect(overview.groups.last?.limit == nil)
     }
 
+    @Test func onlyRepeatingLimitsCountAgainstTheTotal() {
+        let food = group("Food Against")
+        let gifts = group("Gifts Against")
+        let budgets = [Budget(amount: 300, period: .week, group: food)]
+        let expenses = [
+            Expense(title: "Lunch", amount: 20, group: food, date: now),
+            Expense(title: "Present", amount: 30, group: gifts, date: now),
+            Expense(title: "Coffee", amount: 5, date: now),
+        ]
+        let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: [food, gifts], period: .week, offset: 0, now: now)
+        #expect(overview.totalSpent == 55)
+        #expect(overview.limitedSpent == 20)
+        #expect(overview.noLimitSpent == 35)
+        #expect(overview.totalLeft == 280)
+    }
+
+    @Test func anOverallBudgetCountsEverything() {
+        let gifts = group("Gifts Overall")
+        let budgets = [Budget(amount: 100, period: .week)]
+        let expenses = [
+            Expense(title: "Present", amount: 30, group: gifts, date: now),
+            Expense(title: "Coffee", amount: 5, date: now),
+        ]
+        let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: [gifts], period: .week, offset: 0, now: now)
+        #expect(overview.limitedSpent == 35)
+        #expect(overview.totalLeft == 65)
+    }
+
+    @Test func cardShowsAllSpendingAcrossBudgetKinds() {
+        let food = group("Food Card")
+        let budgets = [Budget(amount: 300, period: .week, group: food)]
+        let expenses = [
+            Expense(title: "Lunch", amount: 20, group: food, date: now),
+            Expense(title: "Coffee", amount: 5, date: now),
+        ]
+        let overview = budgetOverview(expenses: expenses, budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+
+        let totals = BudgetCardTotals(overview: overview, fixedSpent: 200)
+        #expect(totals.all == 225)
+        #expect(totals.parts == [.init(name: "Repeating", amount: 20), .init(name: "Limited", amount: 200), .init(name: "No limit", amount: 5)])
+        #expect(totals.showsAll)
+
+        let repeatingOnly = budgetOverview(expenses: [expenses[0]], budgets: budgets, groups: [food], period: .week, offset: 0, now: now)
+        #expect(!BudgetCardTotals(overview: repeatingOnly, fixedSpent: 0).showsAll)
+    }
+
     @Test func monthlyBudgetInWeekViewIsMeasuredMonthToDate() {
         let subs = group("Subscriptions Rhythm")
         let budgets = BudgetPeriod.allCases.map { Budget(amount: $0.convert(60, from: .month), period: $0, group: subs) }

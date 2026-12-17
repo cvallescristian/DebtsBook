@@ -98,7 +98,8 @@ struct InsightsView: View {
         let limit = current.totalLimit.map { Double(truncating: $0 as NSDecimalNumber) }
         return Chart {
             ForEach(periods, id: \.offset) { period in
-                let spent = Double(truncating: period.totalSpent as NSDecimalNumber)
+                // Against the budget line: only what counts toward the limit.
+                let spent = Double(truncating: (period.totalLimit == nil ? period.totalSpent : period.limitedSpent) as NSDecimalNumber)
                 let isOver = (period.totalLeft ?? 0) < 0
                 BarMark(
                     x: .value("Period", range.label(for: period.interval)),
