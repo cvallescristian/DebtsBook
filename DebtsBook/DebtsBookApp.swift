@@ -6,7 +6,7 @@ enum AppModelContainer {
     /// Every @Model type. All containers (app, tests, previews) build from this one list.
     static let modelTypes: [any PersistentModel.Type] = [
         Friend.self, Expense.self, Activity.self, Budget.self, ExpenseGroup.self, PendingExpense.self,
-        SyncTombstone.self,
+        SyncTombstone.self, BudgetLabel.self,
     ]
 
     static let shared: ModelContainer = {

@@ -5,9 +5,23 @@ import SwiftData
 /// friend's expense, any pick (None included) is a decision: it leaves "To categorize".
 @MainActor
 func assignGroup(_ group: ExpenseGroup?, to expense: Expense, in context: ModelContext) {
+    if expense.group?.persistentModelID != group?.persistentModelID {
+        // A label belongs to one budget.
+        expense.label = nil
+    }
     expense.group = group
     if expense.friend?.linkedUserID != nil {
         expense.groupDecided = true
+        expense.groupNeedsSync = true
+    }
+    DataStore.commit(context)
+}
+
+/// Sets an expense's label (one of its budget's, or none) without the edit form.
+@MainActor
+func assignLabel(_ label: BudgetLabel?, to expense: Expense, in context: ModelContext) {
+    expense.label = label
+    if expense.friend?.linkedUserID != nil {
         expense.groupNeedsSync = true
     }
     DataStore.commit(context)

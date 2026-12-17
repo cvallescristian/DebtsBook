@@ -271,6 +271,61 @@ struct OwnerSyncServiceTests {
         #expect(try context.fetch(FetchDescriptor<SyncTombstone>()).isEmpty)
     }
 
+    @Test func labelsSyncWithTheirBudgetAndExpenses() async throws {
+        let context = try makeContext()
+        let fun = ExpenseGroup(name: "Fun")
+        context.insert(fun)
+        let clothes = BudgetLabel(name: "Clothes", colorName: "pink", group: fun, sortOrder: 1)
+        context.insert(clothes)
+        let jeans = Expense(title: "Jeans", amount: 80, group: fun, date: date)
+        jeans.label = clothes
+        context.insert(jeans)
+        try context.save()
+        let service = makeService(context)
+        try await service.sync()
+
+        let labelID = try #require(clothes.remoteID)
+        let labelRow = try #require(backend.row("budget_labels", labelID))
+        #expect(labelRow["name"] as? String == "Clothes")
+        #expect(labelRow["group_id"] as? String == fun.remoteID?.uuidString)
+        #expect(labelRow["sort_order"] as? Int == 1)
+        #expect(backend.row("personal_expenses", try #require(jeans.remoteID))?["label_id"] as? String == labelID.uuidString)
+
+        // Another device adds a label and files a new expense under it.
+        let skinID = UUID()
+        backend.insertRemote("budget_labels", ["id": skinID.uuidString, "group_id": fun.remoteID!.uuidString, "name": "Skin care", "color_name": "green", "sort_order": 2])
+        let creamID = UUID()
+        backend.insertRemote("personal_expenses", [
+            "id": creamID.uuidString, "group_id": fun.remoteID!.uuidString, "label_id": skinID.uuidString,
+            "title": "Cream", "amount": 30, "date": date.ISO8601Format(), "paid_by_me": true,
+            "split_type": "equally", "is_settled": false,
+        ])
+        try await service.pull()
+
+        let cream = try #require(try context.fetch(FetchDescriptor<Expense>()).first { $0.remoteID == creamID })
+        #expect(cream.label?.name == "Skin care")
+        #expect(fun.sortedLabels.map(\.name) == ["Clothes", "Skin care"])
+    }
+
+    @Test func movingAnExpenseToAnotherBudgetDropsItsLabel() throws {
+        let context = try makeContext()
+        let fun = ExpenseGroup(name: "Fun")
+        let food = ExpenseGroup(name: "Food")
+        context.insert(fun)
+        context.insert(food)
+        let clothes = BudgetLabel(name: "Clothes", colorName: "pink", group: fun)
+        context.insert(clothes)
+        let jeans = Expense(title: "Jeans", amount: 80, group: fun, date: date)
+        jeans.label = clothes
+        context.insert(jeans)
+        try context.save()
+
+        jeans.group = food
+        try context.save()
+
+        #expect(jeans.label == nil)
+    }
+
     @Test func groupIconAndColorRoundTrip() async throws {
         let context = try makeContext()
         let group = ExpenseGroup(name: "Food")

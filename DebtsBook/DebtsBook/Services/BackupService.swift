@@ -21,6 +21,14 @@ private struct BackupGroup: Codable {
     var feePercent: Decimal?
 }
 
+private struct BackupLabel: Codable {
+    let id: UUID
+    let groupID: UUID
+    let name: String
+    let colorName: String?
+    let sortOrder: Int
+}
+
 private struct BackupBudget: Codable {
     let amount: Decimal
     let period: String
@@ -36,6 +44,8 @@ private struct BackupExpense: Codable {
     let date: Date
     let friendID: UUID?
     let groupID: UUID?
+    /// Absent in backups made before labels existed.
+    var labelID: UUID?
     let paidByMe: Bool
     let splitType: String
     /// Custom splits only; absent in backups made before custom splits existed.
@@ -65,6 +75,8 @@ private struct BackupBundle: Codable {
     let exportedAt: Date
     let friends: [BackupFriend]
     let groups: [BackupGroup]
+    /// Absent in backups made before labels existed.
+    var labels: [BackupLabel]?
     let budgets: [BackupBudget]
     let expenses: [BackupExpense]
     let activities: [BackupActivity]
@@ -72,12 +84,13 @@ private struct BackupBundle: Codable {
 
 enum BackupService {
 
-    /// Exports every local record (friends, groups, budgets, expenses, activity) to a JSON
+    /// Exports every local record (friends, groups, labels, budgets, expenses, activity) to a JSON
     /// file. Sync-specific fields (remoteID, linkedUserID, connectionID) are intentionally
     /// left out — an import starts those records as local-only until re-synced.
     static func exportData(context: ModelContext) throws -> URL {
         let friends = try context.fetch(FetchDescriptor<Friend>())
         let groups = try context.fetch(FetchDescriptor<ExpenseGroup>())
+        let labels = try context.fetch(FetchDescriptor<BudgetLabel>())
         let budgets = try context.fetch(FetchDescriptor<Budget>())
         let expenses = try context.fetch(FetchDescriptor<Expense>())
         let activities = try context.fetch(FetchDescriptor<Activity>())
@@ -85,12 +98,17 @@ enum BackupService {
         let friendIDs = Dictionary(uniqueKeysWithValues: friends.map { (ObjectIdentifier($0), UUID()) })
         let groupIDs = Dictionary(uniqueKeysWithValues: groups.map { (ObjectIdentifier($0), UUID()) })
         let expenseIDs = Dictionary(uniqueKeysWithValues: expenses.map { (ObjectIdentifier($0), UUID()) })
+        let labelIDs = Dictionary(uniqueKeysWithValues: labels.map { (ObjectIdentifier($0), UUID()) })
 
         let backupFriends = friends.map { friend in
             BackupFriend(id: friendIDs[ObjectIdentifier(friend)]!, name: friend.name, createdAt: friend.createdAt, photoData: friend.photoData, iconName: friend.iconName)
         }
         let backupGroups = groups.map { group in
             BackupGroup(id: groupIDs[ObjectIdentifier(group)]!, name: group.name, createdAt: group.createdAt, iconName: group.iconName, colorName: group.colorName, fixedLimit: group.fixedLimit, fixedStart: group.fixedStart, currencyCode: group.currencyCode, feePercent: group.feePercent)
+        }
+        let backupLabels = labels.compactMap { label -> BackupLabel? in
+            guard let groupID = label.group.flatMap({ groupIDs[ObjectIdentifier($0)] }) else { return nil }
+            return BackupLabel(id: labelIDs[ObjectIdentifier(label)]!, groupID: groupID, name: label.name, colorName: label.colorName, sortOrder: label.sortOrder)
         }
         let backupBudgets = budgets.map { budget in
             BackupBudget(
@@ -109,6 +127,7 @@ enum BackupService {
                 date: expense.date,
                 friendID: expense.friend.flatMap { friendIDs[ObjectIdentifier($0)] },
                 groupID: expense.group.flatMap { groupIDs[ObjectIdentifier($0)] },
+                labelID: expense.label.flatMap { labelIDs[ObjectIdentifier($0)] },
                 paidByMe: expense.paidByMe,
                 splitType: expense.splitType.rawValue,
                 customOwedAmount: expense.customOwedAmount,
@@ -138,6 +157,7 @@ enum BackupService {
             exportedAt: Date(),
             friends: backupFriends,
             groups: backupGroups,
+            labels: backupLabels,
             budgets: backupBudgets,
             expenses: backupExpenses,
             activities: backupActivities
@@ -197,6 +217,14 @@ enum BackupService {
             groupsByID[backupGroup.id] = group
         }
 
+        var labelsByID: [UUID: BudgetLabel] = [:]
+        for backupLabel in bundle.labels ?? [] {
+            guard let group = groupsByID[backupLabel.groupID] else { continue }
+            let label = BudgetLabel(name: backupLabel.name, colorName: backupLabel.colorName, group: group, sortOrder: backupLabel.sortOrder)
+            context.insert(label)
+            labelsByID[backupLabel.id] = label
+        }
+
         for backupBudget in bundle.budgets {
             let period = BudgetPeriod(rawValue: backupBudget.period) ?? .week
             let group = backupBudget.groupID.flatMap { groupsByID[$0] }
@@ -224,6 +252,7 @@ enum BackupService {
             expense.foreignCurrency = backupExpense.foreignCurrency
             expense.exchangeRate = backupExpense.exchangeRate
             expense.feePercent = backupExpense.feePercent
+            expense.label = backupExpense.labelID.flatMap { labelsByID[$0] }
             context.insert(expense)
             expensesByID[backupExpense.id] = expense
         }

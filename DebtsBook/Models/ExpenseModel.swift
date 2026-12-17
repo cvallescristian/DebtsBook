@@ -27,6 +27,8 @@ class Expense {
     var friend: Friend?
     @Relationship(deleteRule: .nullify)
     var group: ExpenseGroup?
+    /// A label of `group` (migration 0027), or nil. Cleared when the expense moves to another budget.
+    var label: BudgetLabel?
     var paidByMe: Bool = true
     var splitType: SplitType = SplitType.equally
     /// For `.custom` splits: what the person who didn't pay owes the one who did. Nil otherwise.

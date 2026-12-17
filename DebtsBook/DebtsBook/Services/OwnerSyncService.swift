@@ -138,6 +138,28 @@ struct GroupRow: Codable, OwnerRow {
     }
 }
 
+/// A label inside one budget (migration 0027).
+struct LabelRow: Codable, OwnerRow {
+    let id: UUID
+    var owner_id: UUID?
+    let group_id: UUID
+    let name: String
+    var color_name: String?
+    var sort_order: Int?
+    var updated_at: Date?
+    var deleted_at: Date?
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encodeNullable(owner_id, forKey: .owner_id)
+        try c.encode(group_id, forKey: .group_id)
+        try c.encode(name, forKey: .name)
+        try c.encodeNullable(color_name, forKey: .color_name)
+        try c.encode(sort_order ?? 0, forKey: .sort_order)
+    }
+}
+
 struct BudgetRow: Codable, OwnerRow {
     let id: UUID
     var owner_id: UUID?
@@ -176,6 +198,8 @@ struct PersonalExpenseRow: Codable, OwnerRow {
     var foreign_currency: String?
     var exchange_rate: Decimal?
     var fee_percent: Decimal?
+    /// Migration 0027.
+    var label_id: UUID?
     var updated_at: Date?
     var deleted_at: Date?
 
@@ -184,6 +208,7 @@ struct PersonalExpenseRow: Codable, OwnerRow {
         try c.encode(id, forKey: .id)
         try c.encodeNullable(owner_id, forKey: .owner_id)
         try c.encodeNullable(group_id, forKey: .group_id)
+        try c.encodeNullable(label_id, forKey: .label_id)
         try c.encodeNullable(friend_id, forKey: .friend_id)
         try c.encode(title, forKey: .title)
         try c.encode(amount, forKey: .amount)
@@ -235,12 +260,15 @@ struct SharedExpenseGroupRow: Codable {
     var owner_id: UUID?
     let expense_id: UUID
     let group_id: UUID?
+    /// Your label for it (migration 0027).
+    var label_id: UUID?
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeNullable(owner_id, forKey: .owner_id)
         try c.encode(expense_id, forKey: .expense_id)
         try c.encodeNullable(group_id, forKey: .group_id)
+        try c.encodeNullable(label_id, forKey: .label_id)
     }
 }
 
@@ -259,7 +287,7 @@ struct OwnerSyncService {
 
     private static let logger = Logger(subsystem: "Cristian.DebtsBook", category: "sync")
 
-    static let pushOrder = ["friends", "expense_groups", "budgets", "personal_expenses", "personal_activities"]
+    static let pushOrder = ["friends", "expense_groups", "budget_labels", "budgets", "personal_expenses", "personal_activities"]
     static let sharedExpenseGroupsTable = "shared_expense_groups"
 
     func sync() async throws {
@@ -301,19 +329,24 @@ struct OwnerSyncService {
         try await pushRows(ExpenseGroup.self, table: "expense_groups") { group in
             GroupRow(id: group.remoteID!, owner_id: ownerID, name: group.name, icon_name: group.iconName, color_name: group.colorName, fixed_limit: group.fixedLimit, fixed_start: group.fixedStart, currency_code: group.currencyCode, fee_percent: group.feePercent)
         }
+        try await pushRows(BudgetLabel.self, table: "budget_labels") { (label: BudgetLabel) -> LabelRow? in
+            guard let groupID = label.group?.remoteID else { return nil }
+            return LabelRow(id: label.remoteID!, owner_id: ownerID, group_id: groupID, name: label.name, color_name: label.colorName, sort_order: label.sortOrder)
+        }
         try await pushRows(Budget.self, table: "budgets") { (budget: Budget) -> BudgetRow? in
             guard let groupID = Self.reference(budget.group) else { return nil }
             return BudgetRow(id: budget.remoteID!, owner_id: ownerID, group_id: groupID, amount: budget.amount, period: budget.period.rawValue)
         }
         try await pushRows(Expense.self, table: "personal_expenses") { (expense: Expense) -> PersonalExpenseRow? in
-            guard let groupID = Self.reference(expense.group), let friendID = Self.reference(expense.friend) else { return nil }
+            guard let groupID = Self.reference(expense.group), let friendID = Self.reference(expense.friend),
+                  let labelID = Self.reference(expense.label) else { return nil }
             return PersonalExpenseRow(
                 id: expense.remoteID!, owner_id: ownerID, group_id: groupID, friend_id: friendID,
                 title: expense.title, amount: expense.amount, comment: expense.comment, date: expense.date,
                 paid_by_me: expense.paidByMe, split_type: expense.splitType.rawValue,
                 owed_amount: expense.splitType == .custom ? expense.customOwedAmount : nil, is_settled: expense.isSettled,
                 foreign_amount: expense.foreignAmount, foreign_currency: expense.foreignCurrency,
-                exchange_rate: expense.exchangeRate, fee_percent: expense.feePercent
+                exchange_rate: expense.exchangeRate, fee_percent: expense.feePercent, label_id: labelID
             )
         }
         try await pushRows(Activity.self, table: "personal_activities") { (activity: Activity) -> PersonalActivityRow? in
@@ -342,9 +375,10 @@ struct OwnerSyncService {
                 noLongerShared.append(expense)
                 continue
             }
-            guard let expenseID = expense.remoteID, let groupID = Self.reference(expense.group) else { continue }
+            guard let expenseID = expense.remoteID, let groupID = Self.reference(expense.group),
+                  let labelID = Self.reference(expense.label) else { continue }
             pushed.append(expense)
-            rows.append(SharedExpenseGroupRow(owner_id: ownerID, expense_id: expenseID, group_id: groupID))
+            rows.append(SharedExpenseGroupRow(owner_id: ownerID, expense_id: expenseID, group_id: groupID, label_id: labelID))
         }
         let uploaded = try await upsertSkippingRejected(pushed, rows: rows, into: Self.sharedExpenseGroupsTable)
         SyncChangeTracker.applyingSyncChanges(in: context) {
@@ -461,6 +495,20 @@ struct OwnerSyncService {
         let groups = try context.fetch(FetchDescriptor<ExpenseGroup>())
         let groupsByID = Dictionary(groups.compactMap { g in g.remoteID.map { ($0, g) } }, uniquingKeysWith: { a, _ in a })
 
+        try await pullRows(LabelRow.self, BudgetLabel.self, table: "budget_labels") { row, local in
+            // A label whose budget isn't here (deleted, or not pulled) has nothing to belong to.
+            guard let group = groupsByID[row.group_id] else { return nil }
+            let label = local ?? BudgetLabel(name: row.name, colorName: row.color_name, group: group)
+            label.name = row.name
+            label.colorName = row.color_name
+            label.sortOrder = row.sort_order ?? 0
+            label.group = group
+            return label
+        }
+
+        let labels = try context.fetch(FetchDescriptor<BudgetLabel>())
+        let labelsByID = Dictionary(labels.compactMap { l in l.remoteID.map { ($0, l) } }, uniquingKeysWith: { a, _ in a })
+
         try await pullRows(BudgetRow.self, Budget.self, table: "budgets") { row, local in
             let period = BudgetPeriod(rawValue: row.period) ?? .week
             let budget = local ?? Budget(amount: row.amount, period: period)
@@ -481,6 +529,7 @@ struct OwnerSyncService {
             expense.date = row.date
             expense.friend = friend
             expense.group = row.group_id.flatMap { groupsByID[$0] }
+            expense.label = Self.label(row.label_id, in: expense.group, labelsByID: labelsByID)
             expense.paidByMe = row.paid_by_me
             expense.splitType = SplitType(rawValue: row.split_type) ?? .equally
             expense.customOwedAmount = expense.splitType == .custom ? row.owed_amount : nil
@@ -507,13 +556,20 @@ struct OwnerSyncService {
             return activity
         }
 
-        try await pullSharedExpenseGroups(groupsByID: groupsByID)
+        try await pullSharedExpenseGroups(groupsByID: groupsByID, labelsByID: labelsByID)
+    }
+
+    /// The pulled label, only if it belongs to the expense's budget.
+    private static func label(_ id: UUID?, in group: ExpenseGroup?, labelsByID: [UUID: BudgetLabel]) -> BudgetLabel? {
+        guard let id, let label = labelsByID[id], let group,
+              label.group?.persistentModelID == group.persistentModelID else { return nil }
+        return label
     }
 
     /// Sets your group on shared expenses (a row at all means you decided). Fetches every row each time (one per grouped
     /// shared expense, so few): a since-cursor could pass a row whose expense hadn't been
     /// pulled yet, and nothing would fetch it again. Unpushed local picks win.
-    private func pullSharedExpenseGroups(groupsByID: [UUID: ExpenseGroup]) async throws {
+    private func pullSharedExpenseGroups(groupsByID: [UUID: ExpenseGroup], labelsByID: [UUID: BudgetLabel]) async throws {
         let rows: [SharedExpenseGroupRow] = try await backend.fetchChanged(Self.sharedExpenseGroupsTable, since: nil)
         guard !rows.isEmpty else { return }
         let shared = try context.fetch(FetchDescriptor<Expense>()).filter { $0.syncTable == "expenses" && !$0.groupNeedsSync }
@@ -524,6 +580,10 @@ struct OwnerSyncService {
                 let group = row.group_id.flatMap { groupsByID[$0] }
                 if expense.group?.persistentModelID != group?.persistentModelID {
                     expense.group = group
+                }
+                let label = Self.label(row.label_id, in: group, labelsByID: labelsByID)
+                if expense.label?.persistentModelID != label?.persistentModelID {
+                    expense.label = label
                 }
                 if !expense.groupDecided {
                     expense.groupDecided = true

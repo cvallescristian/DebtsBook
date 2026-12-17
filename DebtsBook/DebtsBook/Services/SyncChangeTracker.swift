@@ -24,6 +24,10 @@ extension ExpenseGroup: SyncedModel {
     var syncTable: String { "expense_groups" }
 }
 
+extension BudgetLabel: SyncedModel {
+    var syncTable: String { "budget_labels" }
+}
+
 extension Budget: SyncedModel {
     var syncTable: String { "budgets" }
 }
@@ -87,6 +91,7 @@ enum SyncChangeTracker {
 
     static func track(_ context: ModelContext) {
         guard !isApplyingSyncChanges else { return }
+        clearLabelsFromOtherBudgets(in: context)
         var changed = false
         for case let model as any SyncedModel in context.insertedModelsArray + context.changedModelsArray {
             markDirty(model)
@@ -103,6 +108,16 @@ enum SyncChangeTracker {
             // After this save completes, so the sync reads committed data.
             Task { @MainActor in
                 SyncCoordinator.scheduleSync(in: context)
+            }
+        }
+    }
+
+    /// A label only belongs to its own budget: an expense moved to another budget (or none) loses it,
+    /// wherever the move happened.
+    static func clearLabelsFromOtherBudgets(in context: ModelContext) {
+        for case let expense as Expense in context.insertedModelsArray + context.changedModelsArray {
+            if let label = expense.label, label.group?.persistentModelID != expense.group?.persistentModelID {
+                expense.label = nil
             }
         }
     }

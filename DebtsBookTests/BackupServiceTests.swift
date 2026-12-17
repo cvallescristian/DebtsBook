@@ -11,9 +11,10 @@ struct BackupServiceTests {
     /// Fields included in a backup, per model.
     private static let backedUp: [String: Set<String>] = [
         "Friend": ["name", "createdAt", "photoData", "iconName"],
-        "ExpenseGroup": ["name", "createdAt", "iconName", "colorName", "fixedLimit", "fixedStart", "currencyCode", "feePercent"],
+        "ExpenseGroup": ["name", "createdAt", "iconName", "colorName", "fixedLimit", "fixedStart", "currencyCode", "feePercent", "labels"],
+        "BudgetLabel": ["name", "colorName", "sortOrder", "group", "expenses"],
         "Budget": ["amount", "period", "group"],
-        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "paidByMe", "splitType", "comment", "customOwedAmount", "foreignAmount", "foreignCurrency", "exchangeRate", "feePercent"],
+        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "label", "paidByMe", "splitType", "comment", "customOwedAmount", "foreignAmount", "foreignCurrency", "exchangeRate", "feePercent"],
         "Activity": ["type", "expenseTitle", "friendName", "amount", "paidByMe", "performedByMe", "date", "expense", "friend"],
     ]
 
@@ -26,6 +27,7 @@ struct BackupServiceTests {
         "Activity": ["remoteID", "isDirty", "needsSharedPush"],
         "ExpenseGroup": ["remoteID", "isDirty"],
         "Budget": ["remoteID", "isDirty"],
+        "BudgetLabel": ["remoteID", "isDirty", "createdAt"],
         "SyncTombstone": ["table", "remoteID", "date"],
         "PendingExpense": ["merchant", "amount", "cardName", "date"],
     ]
@@ -65,6 +67,27 @@ struct BackupServiceTests {
             let decided = (Self.backedUp[entity.name] ?? []).union(Self.notBackedUp[entity.name] ?? [])
             #expect(actual == decided, "\(entity.name): decide whether \(actual.subtracting(decided).sorted()) belong in backups (BackupService + this test)")
         }
+    }
+
+    @Test func roundTripKeepsLabels() throws {
+        let context = try makeContext()
+        let fun = ExpenseGroup(name: "Fun")
+        context.insert(fun)
+        let clothes = BudgetLabel(name: "Clothes", colorName: "pink", group: fun, sortOrder: 2)
+        context.insert(clothes)
+        let jeans = Expense(title: "Jeans", amount: 80, group: fun)
+        jeans.label = clothes
+        context.insert(jeans)
+
+        try roundTrip(context)
+
+        let label = try #require(try context.fetch(FetchDescriptor<BudgetLabel>()).first)
+        #expect(label.name == "Clothes")
+        #expect(label.colorName == "pink")
+        #expect(label.sortOrder == 2)
+        #expect(label.group?.name == "Fun")
+        let expense = try #require(try context.fetch(FetchDescriptor<Expense>()).first)
+        #expect(expense.label?.name == "Clothes")
     }
 
     @Test func roundTripKeepsEveryBackedUpField() throws {

@@ -109,6 +109,8 @@ struct BudgetEditorSheet: View {
     @State private var paysInOtherCurrency = false
     @State private var currencyCode = BudgetEditorSheet.suggestedCurrency
     @State private var feeText = ""
+    @State private var addingLabel = false
+    @State private var editingLabel: BudgetLabel?
     @FocusState private var focused: Bool
     private var service = SharedBudgetService.shared
 
@@ -226,6 +228,10 @@ struct BudgetEditorSheet: View {
 
                 currencySection
 
+                if case .personal(let group) = target {
+                    labelsSection(group)
+                }
+
                 GroupStyleSections(name: name, colorName: $colorName, iconName: iconBinding)
 
                 if !isNew {
@@ -291,6 +297,54 @@ struct BudgetEditorSheet: View {
             if !iconChosenManually {
                 iconName = GroupStyle.defaultIconName(for: name)
             }
+        }
+    }
+
+    // MARK: Labels
+
+    /// Labels change right away (like the label sheet elsewhere), not on Save.
+    private func labelsSection(_ group: ExpenseGroup) -> some View {
+        Section {
+            ForEach(group.sortedLabels) { label in
+                Button {
+                    editingLabel = label
+                } label: {
+                    HStack(spacing: 10) {
+                        Circle()
+                            .fill(label.color)
+                            .frame(width: 12, height: 12)
+                        Text(label.name)
+                            .foregroundStyle(Color.dbInk)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.dbMuted)
+                    }
+                }
+            }
+            .onMove { from, to in
+                var ordered = group.sortedLabels
+                ordered.move(fromOffsets: from, toOffset: to)
+                for (index, label) in ordered.enumerated() where label.sortOrder != index {
+                    label.sortOrder = index
+                }
+                DataStore.commit(modelContext)
+            }
+            Button("Add Label", systemImage: "plus") {
+                addingLabel = true
+            }
+            .accessibilityIdentifier("editorAddLabel")
+        } header: {
+            SectionLabel("Labels")
+        } footer: {
+            Text(group.sortedLabels.isEmpty ? "Split this budget into parts, like Clothes or Fun, to see what you spend on each. Its limit stays the same." : "Touch and hold to reorder. Deleting a label keeps its expenses.")
+        }
+        .dbCardRow()
+        .sheet(isPresented: $addingLabel) {
+            LabelEditorSheet(group: group)
+        }
+        .sheet(item: $editingLabel) { label in
+            LabelEditorSheet(group: group, label: label)
         }
     }
 

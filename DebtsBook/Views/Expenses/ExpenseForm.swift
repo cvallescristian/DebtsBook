@@ -20,6 +20,7 @@ struct ExpenseForm: View {
     var focus: FocusState<Field?>.Binding
 
     @State private var showingGroupNew = false
+    @State private var addingLabelTo: ExpenseGroup?
     @State private var showsNote = false
     @State private var isFetchingRate = false
 
@@ -93,6 +94,10 @@ struct ExpenseForm: View {
                     .padding(.top, 18)
                     .padding(.bottom, 8)
                 budgetChips
+                if let group = selectedGroup {
+                    labelChips(for: group)
+                        .padding(.top, 10)
+                }
                 if let caption = budgetCaption {
                     Text(caption)
                         .font(.footnote)
@@ -124,6 +129,17 @@ struct ExpenseForm: View {
                     }
                 }
                 .padding(.top, 16)
+            }
+        }
+        .sheet(item: $addingLabelTo) { group in
+            LabelEditorSheet(group: group) { label in
+                draft.labelID = label.persistentModelID
+            }
+        }
+        .onChange(of: draft.groupID) {
+            // A label belongs to one budget.
+            if let labelID = draft.labelID, !(selectedGroup?.sortedLabels.contains { $0.persistentModelID == labelID } ?? false) {
+                draft.labelID = nil
             }
         }
         .sheet(isPresented: $showingGroupNew) {
@@ -474,9 +490,37 @@ struct ExpenseForm: View {
 
     // MARK: - Budget
 
+    private var selectedGroup: ExpenseGroup? {
+        groups.first { $0.persistentModelID == draft.groupID }
+    }
+
+    /// The picked budget's labels, or one "+ Label" chip to start some. Always optional.
+    private func labelChips(for group: ExpenseGroup) -> some View {
+        let labels = group.sortedLabels
+        return VStack(alignment: .leading, spacing: 8) {
+            if !labels.isEmpty {
+                Text("Label · optional")
+                    .font(.dbSectionLabel)
+                    .foregroundStyle(Color.dbMuted)
+            }
+            SelectedChipScroller(selectedID: draft.labelID.map(AnyHashable.init)) {
+                ForEach(labels) { label in
+                    let isOn = label.persistentModelID == draft.labelID
+                    LabelChip(title: label.name, color: label.color, isOn: isOn) {
+                        draft.labelID = isOn ? nil : label.persistentModelID
+                    }
+                    .id(AnyHashable(label.persistentModelID))
+                }
+                LabelChip(title: labels.isEmpty ? "Label" : "New", isAdd: true) {
+                    addingLabelTo = group
+                }
+                .accessibilityIdentifier("addLabel")
+            }
+        }
+    }
+
     private var budgetChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        SelectedChipScroller(selectedID: draft.groupID.map(AnyHashable.init)) {
                 ForEach(BudgetOrder.sorted(groups)) { group in
                     let isOn = group.persistentModelID == draft.groupID
                     Button {
@@ -495,6 +539,7 @@ struct ExpenseForm: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isOn ? [.isSelected] : [])
+                    .id(AnyHashable(group.persistentModelID))
                 }
                 Button {
                     showingGroupNew = true
@@ -507,7 +552,6 @@ struct ExpenseForm: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tint)
-            }
         }
     }
 

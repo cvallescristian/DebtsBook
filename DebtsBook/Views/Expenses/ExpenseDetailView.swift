@@ -9,6 +9,7 @@ struct ExpenseDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingEdit = false
     @State private var showingDeleteConfirmation = false
+    @State private var addingLabelTo: ExpenseGroup?
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
 
     /// Deleting from the edit sheet leaves this view holding a removed model.
@@ -40,6 +41,11 @@ struct ExpenseDetailView: View {
                     }
                     .labelStyle(.titleAndIcon)
                     .disabled(isGone)
+                }
+            }
+            .sheet(item: $addingLabelTo) { group in
+                LabelEditorSheet(group: group) { label in
+                    assignLabel(label, to: expense, in: modelContext)
                 }
             }
             .sheet(isPresented: $showingEdit, onDismiss: {
@@ -111,6 +117,25 @@ struct ExpenseDetailView: View {
                         }
                         .tint(.primary)
                     }
+                    if let group = expense.group {
+                        LabeledContent("Label") {
+                            Menu {
+                                Picker("Label", selection: labelSelection) {
+                                    Text("No label").tag(nil as PersistentIdentifier?)
+                                    ForEach(group.sortedLabels) { label in
+                                        Text(label.name).tag(label.persistentModelID as PersistentIdentifier?)
+                                    }
+                                }
+                                Button("New Label", systemImage: "plus") {
+                                    addingLabelTo = group
+                                }
+                            } label: {
+                                labelLabel
+                            }
+                            .tint(.primary)
+                        }
+                        .accessibilityIdentifier("expenseLabel")
+                    }
                 }
                 if let comment = expense.comment, !comment.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -149,6 +174,29 @@ struct ExpenseDetailView: View {
                 }
             }
             .dbCardRow()
+        }
+    }
+
+    private var labelSelection: Binding<PersistentIdentifier?> {
+        Binding {
+            expense.label?.persistentModelID
+        } set: { id in
+            assignLabel(expense.group?.sortedLabels.first { $0.persistentModelID == id }, to: expense, in: modelContext)
+        }
+    }
+
+    @ViewBuilder
+    private var labelLabel: some View {
+        if let label = expense.label {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(label.color)
+                    .frame(width: 10, height: 10)
+                Text(label.name)
+            }
+        } else {
+            Text("No label")
+                .foregroundStyle(Color.dbMuted)
         }
     }
 
