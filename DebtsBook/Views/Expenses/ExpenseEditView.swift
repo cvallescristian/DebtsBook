@@ -101,12 +101,15 @@ struct ExpenseEditView: View {
         let previousRemoteID = expense.remoteID
         let newFriend = draft.isPersonal ? nil : selectedFriend
         let friendChanged = previousFriend?.persistentModelID != newFriend?.persistentModelID
+        let selectedLabel = selectedGroup?.sortedLabels.first { $0.persistentModelID == draft.labelID }
         let groupChanged = expense.group?.persistentModelID != selectedGroup?.persistentModelID
+            || expense.label?.persistentModelID != selectedLabel?.persistentModelID
         expense.title = draft.trimmedTitle
         expense.amount = amount
         expense.date = draft.date
         expense.friend = newFriend
         expense.group = selectedGroup
+        expense.label = selectedLabel
         expense.paidByMe = draft.paidByMe
         expense.splitType = draft.splitType
         expense.customOwedAmount = draft.splitType == .custom ? draft.customOwed : nil

@@ -101,6 +101,7 @@ struct ExpenseNewView: View {
         expense.customOwedAmount = expense.splitType == .custom ? draft.customOwed : nil
         expense.sharedBudgetID = draft.sharedBudgetToSave(for: friend)
         draft.applyCurrency(to: expense)
+        expense.label = group?.sortedLabels.first { $0.persistentModelID == draft.labelID }
         if expense.friend?.linkedUserID != nil {
             expense.groupDecided = true
             expense.groupNeedsSync = true

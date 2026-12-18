@@ -316,6 +316,45 @@ struct BudgetPlanTests {
         #expect(overview.groups.last?.limit == nil)
     }
 
+    @Test func labelsSplitABudgetsSpending() {
+        let fun = group("Free Labels")
+        let clothes = BudgetLabel(name: "Clothes", colorName: "pink", group: fun, sortOrder: 0)
+        let skin = BudgetLabel(name: "Skin care", colorName: "green", group: fun, sortOrder: 1)
+        let games = BudgetLabel(name: "Games", colorName: "purple", group: fun, sortOrder: 2)
+        let other = group("Other Labels")
+        let expenses = [
+            Expense(title: "Jeans", amount: 80, group: fun, date: now),
+            Expense(title: "Socks", amount: 20, group: fun, date: now),
+            Expense(title: "Cream", amount: 30, group: fun, date: now),
+            Expense(title: "Snack", amount: 10, group: fun, date: now),
+            Expense(title: "Last year", amount: 500, group: fun, date: Calendar.current.date(byAdding: .year, value: -1, to: now)!),
+            Expense(title: "Elsewhere", amount: 99, group: other, date: now),
+        ]
+        for (expense, label) in zip(expenses, [clothes, clothes, skin]) { expense.label = label }
+        [clothes, skin, games].forEach { context.insert($0) }
+        expenses.forEach { context.insert($0) }
+
+        let shares = labelBreakdown(expenses, group: fun, in: BudgetPeriod.month.dateInterval(offset: 0, from: now))
+        #expect(shares.map { $0.label?.name ?? "No label" } == ["Clothes", "Skin care", "Games", "No label"])
+        #expect(shares.map(\.spent) == [100, 30, 0, 10])
+        #expect(shares.map(\.count) == [2, 1, 0, 1])
+        #expect(abs(labelFraction(shares[0], of: shares) - 100.0 / 140.0) < 0.0001)
+
+        let allTime = labelBreakdown(expenses, group: fun, in: nil)
+        #expect(allTime.last?.spent == 510)
+    }
+
+    @Test func noLabelIsLeftOutWhenEverythingHasOne() {
+        let fun = group("Free AllLabelled")
+        let clothes = BudgetLabel(name: "Clothes", colorName: "pink", group: fun)
+        let expense = Expense(title: "Jeans", amount: 80, group: fun, date: now)
+        expense.label = clothes
+        context.insert(clothes)
+        context.insert(expense)
+        let shares = labelBreakdown([expense], group: fun, in: nil)
+        #expect(shares.map { $0.label?.name } == ["Clothes"])
+    }
+
     @Test func onlyRepeatingLimitsCountAgainstTheTotal() {
         let food = group("Food Against")
         let gifts = group("Gifts Against")

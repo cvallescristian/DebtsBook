@@ -11,6 +11,8 @@ final class ExpenseDraft {
     var isPersonal = true
     var friendID: PersistentIdentifier?
     var groupID: PersistentIdentifier?
+    /// A label of the picked budget, if any.
+    var labelID: PersistentIdentifier?
     var paidByMe = true
     var splitType: SplitType = .equally
     var comment = ""
@@ -42,6 +44,7 @@ final class ExpenseDraft {
         isPersonal = expense.isPersonal
         friendID = expense.friend?.persistentModelID
         groupID = expense.group?.persistentModelID
+        labelID = expense.label?.persistentModelID
         paidByMe = expense.paidByMe
         splitType = expense.splitType
         customOwedText = expense.customOwedAmount.map(Self.text(for:)) ?? ""
@@ -179,6 +182,7 @@ final class ExpenseDraft {
         currencyChosen = true
         amountText = Self.text(for: suggestion.amount)
         groupID = suggestion.group?.persistentModelID
+        labelID = suggestion.label?.persistentModelID
         if let friend = suggestion.friend, AuthService.shared.isSignedIn {
             isPersonal = false
             friendID = friend.persistentModelID

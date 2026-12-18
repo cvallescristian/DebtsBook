@@ -36,6 +36,16 @@ struct ExpenseRow: View {
             }
             HStack {
                 Text(personalOrPayerLabel)
+                if let label = expense.label {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(label.color)
+                            .frame(width: 7, height: 7)
+                        Text(label.name)
+                    }
+                    .foregroundStyle(Color.dbMuted)
+                    .lineLimit(1)
+                }
                 if showsDate {
                     Text(expense.date, format: .dateTime.day().month().year())
                         .foregroundStyle(Color.dbMuted)

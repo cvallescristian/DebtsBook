@@ -640,3 +640,41 @@ private func roundUp(_ amount: Decimal, to step: Decimal) -> Decimal {
     NSDecimalRound(&result, &value, 0, .up)
     return result * step
 }
+
+// MARK: - Labels
+
+/// One slice of a budget's spending: a label, or "No label" when `label` is nil.
+struct LabelShare: Identifiable {
+    let label: BudgetLabel?
+    let spent: Decimal
+    let count: Int
+
+    var id: String { label.map { "\($0.persistentModelID.hashValue)" } ?? "none" }
+}
+
+/// How a budget's spending splits across its labels, in the user's label order, then "No label"
+/// (only when something has none). Counts what the budget counts: your share of expenses in it,
+/// inside `interval` (nil: all of them, as a fixed budget does). Every label is listed, even at $0.
+func labelBreakdown(_ expenses: [Expense], group: ExpenseGroup, in interval: DateInterval?) -> [LabelShare] {
+    let inBudget = expenses.filter { expense in
+        expense.group?.persistentModelID == group.persistentModelID
+            && expense.countsAsSpending
+            && (interval?.contains(expense.date) ?? true)
+    }
+    var shares = group.sortedLabels.map { label in
+        let tagged = inBudget.filter { $0.label?.persistentModelID == label.persistentModelID }
+        return LabelShare(label: label, spent: tagged.reduce(Decimal(0)) { $0 + $1.myShare }, count: tagged.count)
+    }
+    let unlabelled = inBudget.filter { $0.label == nil }
+    if !unlabelled.isEmpty {
+        shares.append(LabelShare(label: nil, spent: unlabelled.reduce(Decimal(0)) { $0 + $1.myShare }, count: unlabelled.count))
+    }
+    return shares
+}
+
+/// A label's part of the whole, 0...1 (0 when nothing was spent).
+func labelFraction(_ share: LabelShare, of shares: [LabelShare]) -> Double {
+    let total = shares.reduce(Decimal(0)) { $0 + $1.spent }
+    guard total > 0 else { return 0 }
+    return Double(truncating: (share.spent / total) as NSDecimalNumber)
+}

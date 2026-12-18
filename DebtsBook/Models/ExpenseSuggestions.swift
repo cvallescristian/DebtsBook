@@ -7,6 +7,8 @@ struct ExpenseSuggestion: Identifiable {
     let title: String
     let amount: Decimal
     let group: ExpenseGroup?
+    /// The label you usually give it in that budget.
+    var label: BudgetLabel?
     let friend: Friend?
     let paidByMe: Bool
     let splitType: SplitType
@@ -29,10 +31,12 @@ enum ExpenseSuggestions {
             guard uses.count >= minimumCount else { return nil }
             let newestFirst = uses.sorted { $0.date > $1.date }
             guard let latest = newestFirst.first else { return nil }
+            let group = usualGroup(newestFirst)
             return ExpenseSuggestion(
                 title: latest.title.trimmingCharacters(in: .whitespaces),
                 amount: usualAmount(newestFirst),
-                group: usualGroup(newestFirst),
+                group: group,
+                label: usualLabel(newestFirst, in: group),
                 friend: latest.friend,
                 paidByMe: latest.paidByMe,
                 splitType: latest.splitType,
@@ -75,5 +79,18 @@ enum ExpenseSuggestions {
         let counts = Dictionary(grouping: grouped, by: \.persistentModelID).mapValues(\.count)
         let top = counts.values.max() ?? 0
         return grouped.first { counts[$0.persistentModelID] == top }
+    }
+
+    /// The most used label among uses in `group`, newest first on a tie.
+    private static func usualLabel(_ newestFirst: [Expense], in group: ExpenseGroup?) -> BudgetLabel? {
+        guard let group else { return nil }
+        let labelled = newestFirst.compactMap { expense -> BudgetLabel? in
+            guard expense.group?.persistentModelID == group.persistentModelID else { return nil }
+            return expense.label
+        }
+        guard !labelled.isEmpty else { return nil }
+        let counts = Dictionary(grouping: labelled, by: \.persistentModelID).mapValues(\.count)
+        let top = counts.values.max() ?? 0
+        return labelled.first { counts[$0.persistentModelID] == top }
     }
 }

@@ -17,6 +17,9 @@ class ExpenseGroup {
     /// nil: the home currency.
     var currencyCode: String?
     var feePercent: Decimal?
+    /// Deleting the budget deletes its labels (migration 0027).
+    @Relationship(deleteRule: .cascade, inverse: \BudgetLabel.group)
+    var labels: [BudgetLabel]? = []
     var remoteID: UUID?
     /// Changed locally since the last push (set by SyncChangeTracker).
     var isDirty: Bool = false
