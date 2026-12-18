@@ -13,6 +13,7 @@ SHARED BUDGETS
 BUDGETS THAT FIT YOUR LIFE
 - Repeating budgets for groceries, transport or eating out, weekly, monthly or yearly.
 - Limited budgets for one-off goals, or No limit to simply track.
+- Labels split a budget into parts, like Clothes or Fun, to see where it goes.
 - Insights show your forecast, what needs attention and what's going well.
 
 TRAVEL READY

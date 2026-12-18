@@ -1,11 +1,4 @@
-A completely redesigned DebtsBook.
-
-- New look: cleaner screens, a simpler tab bar and the + button always at hand.
-- Friends: add friends by @username, send friend requests and gentle payment reminders.
-- Shared budgets: plan a trip or a house budget together with a friend.
-- Budgets: Repeating, Limited and No limit budgets, with insights on where your money goes.
-- Other currencies: log expenses in any currency, converted at today's rate.
-- Profile: your name and photo, shown to the friends you connect with.
-- Privacy: optional Face ID lock.
-- Notifications: tap one to go straight to the right friend or expense.
-- Plus many fixes and speed improvements.
+- Labels: split a budget into parts like Clothes, Fun or Skin care and see how much goes to each. Labels never change the budget's limit.
+- All spending: the Expenses card now shows everything you spent this period, split into Repeating, Limited and No limit.
+- With many budgets, the one you pick now scrolls into view.
+- Fixes and improvements.
