@@ -25,6 +25,15 @@ enum TestModelContainer {
             configurations: .init(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(PendingExpense(merchant: "Countdown", amount: Decimal(string: "42.50")!, cardName: "Visa"))
+        // History for the pending payment: Countdown logged twice in Groceries, so opening it pre-fills that budget.
+        if ProcessInfo.processInfo.arguments.contains("-pendingHistory") {
+            let groceries = ExpenseGroup(name: "Groceries")
+            container.mainContext.insert(groceries)
+            container.mainContext.insert(ExpenseGroup(name: "Fun"))
+            let lastWeek = Date().addingTimeInterval(-7 * 24 * 60 * 60)
+            container.mainContext.insert(Expense(title: "Countdown", amount: 80, group: groceries, date: lastWeek))
+            container.mainContext.insert(Expense(title: "countdown", amount: 65, group: groceries, date: lastWeek.addingTimeInterval(-24 * 60 * 60)))
+        }
         if ProcessInfo.processInfo.arguments.contains("-accountSwitch") {
             let friend = Friend(name: "Sam")
             container.mainContext.insert(friend)

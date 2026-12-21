@@ -15,8 +15,10 @@ struct ExpenseNewView: View {
     @FocusState private var focus: ExpenseForm.Field?
 
     private let pending: PendingExpense?
-    /// Pending payments arrive with a title and amount, so they skip suggestions and start on the budget.
+    /// Pending payments arrive with a title and amount, so they skip title suggestions; instead they
+    /// start with the budget, label, friend and split you usually use for that merchant.
     private var learnsFromHistory: Bool { pending == nil }
+    @State private var appliedHistory = false
 
     init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false, group: ExpenseGroup? = nil, sharedBudget: SharedBudget? = nil) {
         self.pending = pending
@@ -55,6 +57,12 @@ struct ExpenseNewView: View {
             .onAppear {
                 if learnsFromHistory && suggestions.isEmpty {
                     suggestions = ExpenseSuggestions.learn(from: expenses)
+                }
+                if let pending, !appliedHistory {
+                    appliedHistory = true
+                    if let usual = ExpenseSuggestions.usual(for: pending.merchant, in: expenses) {
+                        draft.applyHistory(usual)
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom) {

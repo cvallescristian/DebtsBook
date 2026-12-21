@@ -663,6 +663,53 @@ struct ExpenseSuggestionsTests {
         #expect(ExpenseSuggestions.matching("res", in: suggestions).count == 1)
         #expect(ExpenseSuggestions.matching("starbucks reserve", in: suggestions).isEmpty)
     }
+
+    @Test func usualForAMerchantNeedsOnlyOnePastUse() {
+        let food = ExpenseGroup(name: "Food")
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [
+            Expense(title: " countdown ", amount: 54, group: food, date: daysAgo(3)),
+            Expense(title: "Countdown Ponsonby", amount: 20, date: daysAgo(1)),
+        ])
+        #expect(usual?.group?.name == "Food")
+        #expect(usual?.count == 1)
+    }
+
+    @Test func usualForAMerchantUsesTheMostCommonBudget() {
+        let food = ExpenseGroup(name: "Food")
+        let treats = ExpenseGroup(name: "Treats")
+        let usual = ExpenseSuggestions.usual(for: "Starbucks", in: [
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(3)),
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(2)),
+            Expense(title: "Starbucks", amount: 6, group: treats, date: daysAgo(1)),
+        ])
+        #expect(usual?.group?.name == "Food")
+    }
+
+    @Test func usualForANewMerchantIsNil() {
+        let expenses = [Expense(title: "Taxi", amount: 30, date: daysAgo(1))]
+        #expect(ExpenseSuggestions.usual(for: "Countdown", in: expenses) == nil)
+        #expect(ExpenseSuggestions.usual(for: "  ", in: expenses) == nil)
+    }
+
+    @Test func historyKeepsThePaymentsOwnTitleAmountAndDate() throws {
+        let food = ExpenseGroup(name: "Food")
+        let paidAt = daysAgo(0)
+        let draft = ExpenseDraft()
+        draft.title = "Countdown"
+        draft.amountText = "54.2"
+        draft.currencyChosen = true
+        draft.date = paidAt
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [
+            Expense(title: "countdown", amount: 80, group: food, date: daysAgo(7)),
+        ])
+        draft.applyHistory(try #require(usual))
+        #expect(draft.groupID == food.persistentModelID)
+        #expect(draft.title == "Countdown")
+        #expect(draft.amountText == "54.2")
+        #expect(draft.date == paidAt)
+        #expect(draft.isPersonal)
+        #expect(draft.filledFrom == "Countdown")
+    }
 }
 
 

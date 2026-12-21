@@ -44,6 +44,19 @@ jobs:
         run: |
           xcodebuild test-without-building -scheme DebtsBook -project DebtsBook.xcodeproj -destination "id=$DEVICE_ID" \
             -retry-tests-on-failure -test-iterations 2 -resultBundlePath TestResults.xcresult
+      - name: Export screenshots
+        # UI tests attach screenshots (XCTAttachment, keepAlways) so a PR can be reviewed without running it.
+        if: always()
+        run: |
+          mkdir -p Screenshots
+          xcrun xcresulttool export attachments --path TestResults.xcresult --output-path Screenshots || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots
+          path: Screenshots
+          if-no-files-found: ignore
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4

@@ -181,6 +181,17 @@ final class ExpenseDraft {
         useCurrency(nil)
         currencyChosen = true
         amountText = Self.text(for: suggestion.amount)
+        applyChoices(from: suggestion)
+    }
+
+    /// Fills in how you usually log a card payment (budget, label, friend and split), keeping its
+    /// own title, amount, currency and date.
+    func applyHistory(_ suggestion: ExpenseSuggestion) {
+        applyChoices(from: suggestion)
+        filledFrom = title
+    }
+
+    private func applyChoices(from suggestion: ExpenseSuggestion) {
         groupID = suggestion.group?.persistentModelID
         labelID = suggestion.label?.persistentModelID
         if let friend = suggestion.friend, AuthService.shared.isSignedIn {
