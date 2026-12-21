@@ -266,3 +266,97 @@ struct PendingQuickLogTests {
         try context.save()
     }
 }
+
+@MainActor
+struct ExpenseRefundTests {
+
+    private let now = Date()
+
+    private func daysAgo(_ days: Double) -> Date {
+        now.addingTimeInterval(-days * 24 * 60 * 60)
+    }
+
+    private func match(_ amount: Decimal, currency: String? = nil, in expenses: [Expense]) -> Expense? {
+        ExpenseRefund.match(merchant: "Countdown", amount: amount, currencyCode: currency, date: now, in: expenses)
+    }
+
+    @Test func prefersTheExactAmountThenTheNewest() {
+        let older = Expense(title: "countdown", amount: 20, date: daysAgo(10))
+        let newer = Expense(title: "Countdown", amount: 50, date: daysAgo(2))
+        #expect(match(20, in: [older, newer]) === older)
+        #expect(match(15, in: [older, newer]) === newer)
+    }
+
+    @Test func matchesTheWalletMerchantOfARenamedExpense() {
+        let shop = Expense(title: "Weekly shop", amount: 20, date: daysAgo(1))
+        shop.sourceMerchant = "Countdown"
+        #expect(match(20, in: [shop]) === shop)
+    }
+
+    @Test func ignoresExpensesItCantBelongTo() {
+        let alex = Friend(name: "Alex")
+        let settled = Expense(title: "Countdown", amount: 50, date: daysAgo(1))
+        settled.isSettled = true
+        let expenses = [
+            Expense(title: "Countdown", amount: 10, date: daysAgo(1)),
+            Expense(title: "Countdown", amount: 50, date: daysAgo(61)),
+            Expense(title: "Starbucks", amount: 50, date: daysAgo(1)),
+            Expense(title: "Countdown", amount: 50, friend: alex, paidByMe: false, date: daysAgo(1)),
+            settled,
+        ]
+        #expect(match(20, in: expenses) == nil)
+    }
+
+    @Test func currencyHasToMatch() {
+        let home = Expense(title: "Countdown", amount: 50, date: daysAgo(1))
+        let foreign = Expense(title: "Countdown", amount: 100, date: daysAgo(3))
+        foreign.foreignAmount = 50
+        foreign.foreignCurrency = "EUR"
+        foreign.exchangeRate = 2
+        #expect(match(20, in: [home, foreign]) === home)
+        #expect(match(20, currency: "EUR", in: [home, foreign]) === foreign)
+    }
+
+    @Test func partialRefundKeepsTheRateAndACustomSplitsProportion() {
+        let foreign = Expense(title: "Café", amount: 100)
+        foreign.foreignAmount = 50
+        foreign.foreignCurrency = "EUR"
+        foreign.exchangeRate = 2
+        ExpenseRefund.reduce(foreign, by: 20)
+        #expect(foreign.foreignAmount == 30)
+        #expect(foreign.amount == 60)
+        #expect(foreign.isForeign)
+
+        let shared = Expense(title: "Dinner", amount: 80, friend: Friend(name: "Alex"), splitType: .custom)
+        shared.customOwedAmount = 20
+        ExpenseRefund.reduce(shared, by: 40)
+        #expect(shared.amount == 40)
+        #expect(shared.owedAmount == 10)
+    }
+
+    @Test(arguments: [(Decimal(30), Decimal(12)), (Decimal(42), Decimal(0))])
+    func applyingARefundAdjustsTheExpenseAndClearsPending(refund: Decimal, left: Decimal) throws {
+        let context = TestModelContainer.shared.mainContext
+        let title = "Refund Shop \(UUID().uuidString)"
+        let expense = Expense(title: title, amount: 42, date: daysAgo(1))
+        let pending = PendingExpense(merchant: title, amount: refund, date: now)
+        context.insert(expense)
+        context.insert(pending)
+        try context.save()
+
+        applyRefund(RefundRequest(pending: pending, expense: expense), in: context)
+
+        let expenses = try context.fetch(FetchDescriptor<Expense>()).filter { $0.title == title }
+        #expect(expenses.map(\.amount) == (left > 0 ? [left] : []))
+        #expect(try !context.fetch(FetchDescriptor<PendingExpense>()).contains { $0.merchant == title })
+        let activities = try context.fetch(FetchDescriptor<Activity>()).filter { $0.expenseTitle == title }
+        #expect(activities.map(\.type) == [left > 0 ? .updated : .deleted])
+        for activity in activities {
+            context.delete(activity)
+        }
+        for expense in expenses {
+            context.delete(expense)
+        }
+        try context.save()
+    }
+}

@@ -479,11 +479,17 @@ private struct ReviewBanner: View {
 private struct ReviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var loggingPending: PendingExpense?
+    @State private var refund: RefundRequest?
+    @State private var confirmingRefund = false
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         NavigationStack {
             List {
-                ExpenseInboxSections(loggingPending: $loggingPending)
+                ExpenseInboxSections(loggingPending: $loggingPending) { request in
+                    refund = request
+                    confirmingRefund = true
+                }
             }
             .dbScreenBackground()
             .navigationTitle("To review")
@@ -501,6 +507,20 @@ private struct ReviewSheet: View {
             .sheet(item: $loggingPending) { pending in
                 ExpenseNewView(pending: pending)
             }
+            .confirmationModal(
+                isPresented: $confirmingRefund,
+                title: refund?.title ?? "",
+                message: refund?.message ?? "",
+                confirmLabel: refund?.isFull == true ? "Delete Expense" : "Take It Off",
+                confirmIcon: refund?.isFull == true ? "trash" : "arrow.uturn.backward",
+                successMessage: refund?.successMessage ?? "",
+                isDestructive: refund?.isFull == true,
+                onConfirm: {
+                    if let refund {
+                        applyRefund(refund, in: modelContext)
+                    }
+                }
+            )
         }
     }
 }

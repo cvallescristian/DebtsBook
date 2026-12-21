@@ -5,6 +5,8 @@ import SwiftData
 struct ExpenseInboxSections: View {
     /// Owned by the screen: a sheet attached inside List rows doesn't present reliably.
     @Binding var loggingPending: PendingExpense?
+    /// Asks the screen to confirm a refund, for the same reason.
+    let onRefund: (RefundRequest) -> Void
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query(sort: \PendingExpense.date, order: .reverse) private var pendingExpenses: [PendingExpense]
@@ -167,14 +169,15 @@ struct ExpenseInboxSections: View {
     private func pendingRow(_ pending: PendingExpense, usual: ExpenseSuggestion?) -> some View {
         let canQuickLog = quickDraft(pending, usual: nil, budget: .none) != nil
         let splitFriends = frequentFriends
-        if canQuickLog && (usual != nil || !groups.isEmpty || !splitFriends.isEmpty) {
+        let refunded = ExpenseRefund.match(for: pending, in: expenses)
+        if refunded != nil || (canQuickLog && (usual != nil || !groups.isEmpty || !splitFriends.isEmpty)) {
             Menu {
                 if let usual, quickDraft(pending, usual: usual) != nil {
                     Button(Self.usualTitle(usual), systemImage: "checkmark.circle") {
                         log(pending, usual: usual, budget: .usual)
                     }
                 }
-                if !splitFriends.isEmpty {
+                if canQuickLog && !splitFriends.isEmpty {
                     Section("Split equally, I paid") {
                         ForEach(splitFriends) { friend in
                             Button("Split with \(friend.name)", systemImage: "person.2") {
@@ -183,14 +186,21 @@ struct ExpenseInboxSections: View {
                         }
                     }
                 }
-                Section("Just me") {
-                    ForEach(groups) { group in
-                        Button(group.name) {
-                            log(pending, usual: usual, budget: .group(group.persistentModelID))
+                if canQuickLog {
+                    Section("Just me") {
+                        ForEach(groups) { group in
+                            Button(group.name) {
+                                log(pending, usual: usual, budget: .group(group.persistentModelID))
+                            }
+                        }
+                        Button("No budget") {
+                            log(pending, usual: usual, budget: .none)
                         }
                     }
-                    Button("No budget") {
-                        log(pending, usual: usual, budget: .none)
+                }
+                if let refunded {
+                    Button("It was a refund…", systemImage: "arrow.uturn.backward") {
+                        onRefund(RefundRequest(pending: pending, expense: refunded))
                     }
                 }
                 Button("Edit details…", systemImage: "square.and.pencil") {
