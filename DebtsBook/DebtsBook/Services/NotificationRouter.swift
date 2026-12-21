@@ -9,7 +9,7 @@ nonisolated enum NotificationRoute: Equatable {
     case friend(connectionID: UUID)
     case friendRequests
     case activity
-    /// The Review sheet, from the weekly reminder about pending payments (sent on this device).
+    /// The Review sheet, from the weekly reminder or a payment's own notification (both made on this device).
     case pendingReview
 
     init(userInfo: [AnyHashable: Any]) {
@@ -38,7 +38,7 @@ nonisolated enum NotificationRoute: Equatable {
         case "friendRequest":
             // Opens the requests sheet: accepting is always an explicit tap there.
             self = .friendRequests
-        case ReviewReminder.routeType:
+        case ReviewReminder.routeType, PaymentNotification.routeType:
             self = .pendingReview
         default:
             // "deleted" has no expense left to open; unknown types fall back to the log too.

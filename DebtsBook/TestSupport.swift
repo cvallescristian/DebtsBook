@@ -33,6 +33,11 @@ enum TestModelContainer {
             container.mainContext.insert(PendingExpense(merchant: "Starbucks", amount: Decimal(string: "6.50")!, cardName: "Visa", date: Date().addingTimeInterval(-4 * day)))
             container.mainContext.insert(PendingExpense(merchant: "Corner Dairy", amount: 3, cardName: "Visa", date: Date().addingTimeInterval(-5 * day)))
         }
+        // Notifications off, and New payments at its default, for the notification after a payment.
+        if ProcessInfo.processInfo.arguments.contains("-paymentNotifications") {
+            UserDefaults.standard.removeObject(forKey: NotificationService.enabledKey)
+            UserDefaults.standard.removeObject(forKey: NotificationService.eachPaymentKey)
+        }
         // Several payments at once: Countdown and Starbucks have history, Corner Dairy doesn't.
         if ProcessInfo.processInfo.arguments.contains("-pendingBatch") {
             let groceries = ExpenseGroup(name: "Groceries")

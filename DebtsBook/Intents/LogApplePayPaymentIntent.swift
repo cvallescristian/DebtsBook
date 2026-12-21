@@ -27,7 +27,7 @@ struct LogApplePayPaymentIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        ApplePayCapture.log(merchant: merchant, amount: amount, card: card, to: AppModelContainer.shared.mainContext)
+        await PaymentNotification.captureAndNotify(merchant: merchant, amount: amount, card: card, context: AppModelContainer.shared.mainContext)
         return .result()
     }
 }
