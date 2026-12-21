@@ -123,6 +123,38 @@ struct PendingQuickLogTests {
         #expect(!draft.isValid)
     }
 
+    @Test func splitWithAFriendIsAnEqualSplitIPaid() throws {
+        let context = try makeContext()
+        let alex = Friend(name: "Alex")
+        let food = ExpenseGroup(name: "Food")
+        context.insert(alex)
+        context.insert(food)
+        let pending = PendingExpense(merchant: "Dinner Place", amount: 60)
+        context.insert(pending)
+        try context.save()
+        let draft = ExpenseDraft(pending: pending)
+        draft.splitEqually(with: alex.persistentModelID, budget: food.persistentModelID, label: nil)
+        #expect(draft.isValid)
+
+        let expense = saveNewExpense(from: draft, friends: [alex], groups: [food], replacing: pending, in: context)
+
+        #expect(expense?.friend?.name == "Alex")
+        #expect(expense?.paidByMe == true)
+        #expect(expense?.splitType == .equally)
+        #expect(expense?.group?.name == "Food")
+        #expect(expense?.owedAmount == 30)
+        #expect(try context.fetchCount(FetchDescriptor<PendingExpense>()) == 0)
+        for activity in try context.fetch(FetchDescriptor<Activity>()) where activity.expenseTitle == "Dinner Place" {
+            context.delete(activity)
+        }
+        if let expense {
+            context.delete(expense)
+        }
+        context.delete(alex)
+        context.delete(food)
+        try context.save()
+    }
+
     @Test func savingFromAPendingPaymentRemovesIt() throws {
         let context = try makeContext()
         let pending = PendingExpense(merchant: "Corner Dairy", amount: 3)

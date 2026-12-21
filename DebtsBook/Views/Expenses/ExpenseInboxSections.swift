@@ -110,10 +110,29 @@ struct ExpenseInboxSections: View {
     /// no saved rate, or a friend who's gone).
     private func quickDraft(_ pending: PendingExpense, usual: ExpenseSuggestion?, budget: BudgetChoice = .usual) -> ExpenseDraft? {
         let draft = ExpenseDraft(pending: pending, usual: budget == .usual ? usual : nil)
-        if case .group(let id) = budget {
+        switch budget {
+        case .usual, .none:
+            break
+        case .group(let id):
             draft.groupID = id
+        case .split(let friendID):
+            draft.splitEqually(with: friendID, budget: usual?.group?.persistentModelID, label: usual?.label?.persistentModelID)
         }
         return draft.isValid ? draft : nil
+    }
+
+    /// Friends you share expenses with, most expenses first: the "Split with" choices.
+    private var frequentFriends: [Friend] {
+        guard Self.sharesWithFriends else { return [] }
+        let counts = Dictionary(grouping: expenses.compactMap(\.friend), by: \.persistentModelID).mapValues(\.count)
+        return Array(friends.sorted { (counts[$0.persistentModelID] ?? 0) > (counts[$1.persistentModelID] ?? 0) }.prefix(5))
+    }
+
+    /// Friends need an account. UI tests run signed out, so -friendsInUITests lets them see the
+    /// split choices (their seeded friend isn't linked, so nothing syncs).
+    static var sharesWithFriends: Bool {
+        AuthService.shared.isSignedIn
+            || (TestModelContainer.isUITesting && ProcessInfo.processInfo.arguments.contains("-friendsInUITests"))
     }
 
     /// Payments whose usual choice includes a budget: the ones "Log all" files.
@@ -144,11 +163,21 @@ struct ExpenseInboxSections: View {
     @ViewBuilder
     private func pendingRow(_ pending: PendingExpense, usual: ExpenseSuggestion?) -> some View {
         let canQuickLog = quickDraft(pending, usual: nil, budget: .none) != nil
-        if canQuickLog && (usual != nil || !groups.isEmpty) {
+        let splitFriends = frequentFriends
+        if canQuickLog && (usual != nil || !groups.isEmpty || !splitFriends.isEmpty) {
             Menu {
                 if let usual, quickDraft(pending, usual: usual) != nil {
                     Button(Self.usualTitle(usual), systemImage: "checkmark.circle") {
                         log(pending, usual: usual, budget: .usual)
+                    }
+                }
+                if !splitFriends.isEmpty {
+                    Section("Split equally, I paid") {
+                        ForEach(splitFriends) { friend in
+                            Button("Split with \(friend.name)", systemImage: "person.2") {
+                                log(pending, usual: usual, budget: .split(friend.persistentModelID))
+                            }
+                        }
                     }
                 }
                 Section("Just me") {
@@ -193,6 +222,8 @@ private enum BudgetChoice: Equatable {
     case usual
     case group(PersistentIdentifier)
     case none
+    /// Split equally with this friend, paid by me, in the merchant's usual budget.
+    case split(PersistentIdentifier)
 }
 
 /// Shown above the first captured payment until the person closes it.

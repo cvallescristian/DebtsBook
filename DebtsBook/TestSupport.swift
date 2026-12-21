@@ -37,6 +37,12 @@ enum TestModelContainer {
             container.mainContext.insert(PendingExpense(merchant: "Starbucks", amount: Decimal(string: "6.50")!, cardName: "Visa", date: Date().addingTimeInterval(-60 * 60)))
             container.mainContext.insert(PendingExpense(merchant: "Corner Dairy", amount: 3, cardName: "Visa", date: Date().addingTimeInterval(-2 * 60 * 60)))
         }
+        // A friend you've shared with, for the "Split with" choices (needs -friendsInUITests too).
+        if ProcessInfo.processInfo.arguments.contains("-pendingFriend") {
+            let alex = Friend(name: "Alex")
+            container.mainContext.insert(alex)
+            container.mainContext.insert(Expense(title: "Dinner", amount: 60, friend: alex, date: Date().addingTimeInterval(-3 * 24 * 60 * 60)))
+        }
         if ProcessInfo.processInfo.arguments.contains("-pendingForeign") {
             container.mainContext.insert(PendingExpense(merchant: "Café de Flore", amount: Decimal(string: "12.50")!, cardName: "Visa", currencyCode: "EUR"))
         }
