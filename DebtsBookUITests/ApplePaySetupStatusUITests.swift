@@ -66,6 +66,23 @@ final class ApplePaySetupStatusUITests: XCTestCase {
         screenshot("3 Quiet")
     }
 
+    func testUnlinkedAmountShowsHowToFixIt() {
+        launch(["-applePayNoAmount"])
+        openApplePayImport()
+        XCTAssertTrue(text(containing: "Needs a quick fix").waitForExistence(timeout: 15))
+        XCTAssertTrue(text(containing: "didn't get an amount").exists)
+        XCTAssertTrue(text(containing: "How to fix it").exists)
+        screenshot("8 Amount not linked")
+    }
+
+    func testUnlinkedMerchantStillCapturesAndShowsHowToFixIt() {
+        launch(["-applePayNoMerchant"])
+        openApplePayImport()
+        XCTAssertTrue(text(containing: "Needs a quick fix").waitForExistence(timeout: 15))
+        XCTAssertTrue(text(containing: "without a merchant name").exists)
+        screenshot("9 Merchant not linked")
+    }
+
     func testFirstCaptureNoteShowsOnceUntilClosed() {
         launch(["-applePayWorking"])
         app.buttons["tab.expenses"].tap()

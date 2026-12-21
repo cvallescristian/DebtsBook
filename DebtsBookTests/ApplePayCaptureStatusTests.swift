@@ -36,9 +36,15 @@ struct ApplePayCaptureStatusTests {
         #expect(status.lastDate == when)
     }
 
+    @Test func aProblemWinsInTheSettingsCaption() {
+        let status = ApplePayCaptureStatus(lastDate: now, lastMerchant: "Apple Pay", problem: .merchantMissing)
+        #expect(status.settingsCaption(now: now) == "Needs a quick fix")
+    }
+
     @Test func resetClearsEverything() {
         let store = defaults()
         ApplePayCaptureStatus.recordCapture(merchant: "Countdown", in: store)
+        ApplePayCaptureStatus.recordProblem(.merchantMissing, in: store)
         store.set(true, forKey: ApplePayCaptureStatus.firstCaptureSeenKey)
         ApplePayCaptureStatus.reset(in: store)
         #expect(ApplePayCaptureStatus.load(from: store) == ApplePayCaptureStatus())

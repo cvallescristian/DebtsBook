@@ -12,14 +12,17 @@ struct ApplePayImportView: View {
     private var steps: [String] { ApplePaySetupGuide.steps(iOSMajor: iOSMajor) }
     @State private var copied = false
 
-    /// Read when the screen opens; a payment can only arrive while it's closed.
+    /// Read when the screen opens and when coming back from Shortcuts or a payment.
     @State private var status = ApplePayCaptureStatus.load()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showsSteps = false
 
     var body: some View {
         Form {
             statusSection
-            if status.state() == .quiet {
+            if let problem = status.problem {
+                fixSection(problem)
+            } else if status.state() == .quiet {
                 troubleshootingSection
             }
             if status.state() == .notSetUp {
@@ -38,7 +41,7 @@ struct ApplePayImportView: View {
                 .dbCardRow()
             }
             Section {
-                Text("Test with a real Apple Pay payment: the ▶︎ button in Shortcuts runs without one and shows an error. Only Apple Pay payments are captured, not physical cards or bank transfers. Payments stay on this device and are never uploaded.")
+                Text("Test with a real Apple Pay payment: the ▶︎ button in Shortcuts runs without one, so nothing is saved. Only Apple Pay payments are captured, not physical cards or bank transfers. Payments stay on this device and are never uploaded.")
                     .font(.footnote)
                     .foregroundStyle(Color.dbMuted)
             }
@@ -47,6 +50,27 @@ struct ApplePayImportView: View {
         .dbScreenBackground()
         .navigationTitle("Apple Pay Import")
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                status = ApplePayCaptureStatus.load()
+            }
+        }
+    }
+
+    private func fixSection(_ problem: ApplePayCaptureStatus.Problem) -> some View {
+        Section {
+            numberedRows(ApplePaySetupGuide.fixSteps(for: problem, iOSMajor: iOSMajor))
+            Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
+                openShortcuts()
+            }
+        } header: {
+            SectionLabel("How to fix it")
+        } footer: {
+            if problem == .amountMissing {
+                Text("Tapped ▶︎ in Shortcuts to test? That runs without a payment, so you can ignore this.")
+            }
+        }
+        .dbCardRow()
     }
 
     private var statusSection: some View {
@@ -71,7 +95,8 @@ struct ApplePayImportView: View {
     }
 
     private var statusIcon: String {
-        switch status.state() {
+        if status.problem != nil { return "exclamationmark.triangle.fill" }
+        return switch status.state() {
         case .notSetUp: "circle.dashed"
         case .working: "checkmark.circle.fill"
         case .quiet: "exclamationmark.circle.fill"
@@ -79,7 +104,8 @@ struct ApplePayImportView: View {
     }
 
     private var statusColor: Color {
-        switch status.state() {
+        if status.problem != nil { return .orange }
+        return switch status.state() {
         case .notSetUp: .dbMuted
         case .working: .dbPositive
         case .quiet: .orange
@@ -87,7 +113,8 @@ struct ApplePayImportView: View {
     }
 
     private var statusTitle: String {
-        switch status.state() {
+        if status.problem != nil { return "Needs a quick fix" }
+        return switch status.state() {
         case .notSetUp: "Not set up yet"
         case .working: "Working"
         case .quiet: "No payments lately"
@@ -95,6 +122,9 @@ struct ApplePayImportView: View {
     }
 
     private var statusDetail: String {
+        if let problem = status.problem {
+            return ApplePaySetupGuide.explanation(for: problem)
+        }
         guard let date = status.lastDate else {
             return "Follow the steps below, then pay with Apple Pay. Your first payment shows up here."
         }
@@ -155,6 +185,16 @@ struct ApplePayImportView: View {
             }
             .padding(.vertical, 4)
         }
+        numberedRows(steps)
+        Link(destination: Self.guideURL) {
+            Label("Open Full Guide", systemImage: "safari")
+        }
+        Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
+            openShortcuts()
+        }
+    }
+
+    private func numberedRows(_ steps: [String]) -> some View {
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             Label {
                 Text(step)
@@ -163,12 +203,6 @@ struct ApplePayImportView: View {
                     .font(.headline)
                     .foregroundStyle(.tint)
             }
-        }
-        Link(destination: Self.guideURL) {
-            Label("Open Full Guide", systemImage: "safari")
-        }
-        Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
-            openShortcuts()
         }
     }
 
