@@ -49,9 +49,7 @@ final class ReviewReminderUITests: XCTestCase {
         // The banner exists before it has slid in, and screenshots don't wait for that.
         expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: banner)
         waitForExpectations(timeout: 15)
-        for shot in 1...3 where banner.exists {
-            screenshot("2 Reminder, shot \(shot)")
-        }
+        screenshot("2 Reminder")
 
         banner.tap()
         XCTAssertTrue(app.buttons["pendingExpenseRow"].firstMatch.waitForExistence(timeout: 15))
