@@ -46,7 +46,12 @@ final class ReviewReminderUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "3 payments to review")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
-        screenshot("2 Reminder")
+        // The banner exists before it has slid in, and screenshots don't wait for that.
+        expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: banner)
+        waitForExpectations(timeout: 15)
+        for shot in 1...3 where banner.exists {
+            screenshot("2 Reminder, shot \(shot)")
+        }
 
         banner.tap()
         XCTAssertTrue(app.buttons["pendingExpenseRow"].firstMatch.waitForExistence(timeout: 15))
