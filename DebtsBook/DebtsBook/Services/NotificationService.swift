@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import UserNotifications
+import SwiftData
 import Supabase
 
 private struct DeviceTokenUpsert: Encodable {

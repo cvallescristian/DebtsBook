@@ -45,8 +45,8 @@ struct PaymentNotificationTests {
     @Test func offersTheUsualBudgetAndTheClosestFriend() throws {
         let context = try makeContext()
         let pending = try addPayment(to: context)
-        #expect(try offer(for: pending, in: context) == .init(logTitle: "Log to Food", splitTitle: "Split with Alex"))
-        #expect(try offer(for: pending, in: context, sharesWithFriends: false) == .init(logTitle: "Log to Food", splitTitle: nil))
+        #expect(try offer(for: pending, in: context) == PaymentNotification.Offer(logTitle: "Log to Food", splitTitle: "Split with Alex"))
+        #expect(try offer(for: pending, in: context, sharesWithFriends: false) == PaymentNotification.Offer(logTitle: "Log to Food", splitTitle: nil))
     }
 
     @Test func noOfferForAShopWithoutHistory() throws {
