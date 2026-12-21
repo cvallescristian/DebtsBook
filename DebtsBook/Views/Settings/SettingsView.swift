@@ -29,6 +29,7 @@ struct SettingsView: View {
     @AppStorage(NotificationService.settledUpKey) private var notifySettledUp = true
     @AppStorage(NotificationService.budgetsKey) private var notifyBudgets = true
     @AppStorage(NotificationService.pendingReviewKey) private var notifyPendingReview = true
+    @AppStorage(NotificationService.eachPaymentKey) private var notifyEachPayment = false
     private var syncStatus = SyncStatus.shared
     @AppStorage(NotificationService.enabledKey) private var notifyFriendChanges: Bool = false
     @Environment(\.modelContext) private var modelContext
@@ -144,7 +145,7 @@ struct SettingsView: View {
 
     private var notificationsText: String {
         // Reads the stored switches so the row updates when they change.
-        _ = (notifyFriendRequests, notifyReminders, notifyExpenseChanges, notifyPaid, notifySettledUp, notifyBudgets, notifyPendingReview)
+        _ = (notifyFriendRequests, notifyReminders, notifyExpenseChanges, notifyPaid, notifySettledUp, notifyBudgets, notifyPendingReview, notifyEachPayment)
         return NotificationSummary.text(enabled: notifyFriendChanges, signedIn: authService.isSignedIn)
     }
 

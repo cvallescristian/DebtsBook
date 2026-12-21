@@ -77,5 +77,7 @@ struct ReviewReminderTests {
         #expect(NotificationSummary.text(enabled: true, signedIn: false, defaults: defaults) == "On")
         defaults.set(false, forKey: NotificationService.pendingReviewKey)
         #expect(NotificationSummary.text(enabled: true, signedIn: false, defaults: defaults) == "Off")
+        defaults.set(true, forKey: NotificationService.eachPaymentKey)
+        #expect(NotificationSummary.text(enabled: true, signedIn: false, defaults: defaults) == "1 of 2 on")
     }
 }

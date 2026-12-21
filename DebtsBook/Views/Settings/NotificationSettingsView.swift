@@ -12,6 +12,7 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationService.settledUpKey) private var notifySettledUp: Bool = true
     @AppStorage(NotificationService.budgetsKey) private var notifyBudgets: Bool = true
     @AppStorage(NotificationService.pendingReviewKey) private var notifyPendingReview: Bool = true
+    @AppStorage(NotificationService.eachPaymentKey) private var notifyEachPayment: Bool = false
     @State private var authService = AuthService.shared
     @Environment(\.modelContext) private var modelContext
 
@@ -44,8 +45,12 @@ struct NotificationSettingsView: View {
             Section {
                 toggle("Payments to review", example: "Weekly, once a payment has waited 3 days", systemImage: "creditcard.fill", colorName: "orange", isOn: $notifyPendingReview)
                     .accessibilityIdentifier("notifyPendingReview")
+                toggle("New payments", example: "“Countdown, $54.20. Log to Food?”", systemImage: "bolt.fill", colorName: "blue", isOn: $notifyEachPayment)
+                    .accessibilityIdentifier("notifyEachPayment")
             } header: {
                 SectionLabel("Apple Pay Import")
+            } footer: {
+                Text("New payments asks right after you pay at a shop you've logged before, so you can log it without opening the app.")
             }
             .dbCardRow()
             .disabled(!isEnabled)
@@ -133,14 +138,17 @@ enum NotificationSummary {
     static func text(enabled: Bool, signedIn: Bool = true, defaults: UserDefaults = .standard) -> String {
         guard enabled else { return "Off" }
         let keys = signedIn ? Self.keys : signedOutKeys
-        let on = keys.filter { NotificationService.isEnabled($0, in: defaults) }.count
-        if on == keys.count {
+        // New payments starts off, so it only counts once it's on.
+        let eachPayment = defaults.bool(forKey: NotificationService.eachPaymentKey) ? 1 : 0
+        let total = keys.count + eachPayment
+        let on = keys.filter { NotificationService.isEnabled($0, in: defaults) }.count + eachPayment
+        if on == total {
             return "On"
         }
         if on == 0 {
             return "Off"
         }
-        return "\(on) of \(keys.count) on"
+        return "\(on) of \(total) on"
     }
 }
 

@@ -38,6 +38,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     static let budgetsKey = "notifyBudgets"
     /// ReviewReminder is scheduled on this device, so this switch has no server column.
     static let pendingReviewKey = "notifyPendingReview"
+    /// PaymentNotification, also device-only. The only switch that starts off.
+    static let eachPaymentKey = "notifyEachPayment"
     private static let tokenKey = "apnsDeviceToken"
 
     private let client = SupabaseManager.shared.client
@@ -61,9 +63,19 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     // Not the async variant: its completion handler reaches UIKit off the main thread, which
     // aborts the app on every tap.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        let route = NotificationRoute(userInfo: response.notification.request.content.userInfo)
+        nonisolated(unsafe) let userInfo = response.notification.request.content.userInfo
+        let route = NotificationRoute(userInfo: userInfo)
+        let actionID = response.actionIdentifier
         nonisolated(unsafe) let done = completionHandler
         DispatchQueue.main.async {
+            // A button on a payment's notification: act without opening the app.
+            if let action = PaymentNotification.Action(rawValue: actionID) {
+                Task { @MainActor in
+                    await PaymentNotification.handle(action, userInfo: userInfo, context: AppModelContainer.shared.mainContext)
+                    done()
+                }
+                return
+            }
             NotificationRouter.shared.pendingRoute = route
             done()
         }
