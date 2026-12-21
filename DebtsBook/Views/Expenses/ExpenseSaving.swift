@@ -1,3 +1,4 @@
+import Foundation
 import SwiftData
 
 /// Saves a new expense from a filled-in draft, with its Activity, and removes the pending card
