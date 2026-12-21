@@ -68,6 +68,14 @@ enum TestModelContainer {
             container.mainContext.insert(Expense(title: "Countdown", amount: 80, group: groceries, date: lastWeek))
             container.mainContext.insert(Expense(title: "countdown", amount: 65, group: groceries, date: lastWeek.addingTimeInterval(-24 * 60 * 60)))
         }
+        // Countdown once logged from Apple Pay and renamed "Weekly shop": the pending Countdown should match it.
+        if ProcessInfo.processInfo.arguments.contains("-pendingRenamed") {
+            let groceries = ExpenseGroup(name: "Groceries")
+            container.mainContext.insert(groceries)
+            let shop = Expense(title: "Weekly shop", amount: 80, group: groceries, date: Date().addingTimeInterval(-7 * 24 * 60 * 60))
+            shop.sourceMerchant = "Countdown"
+            container.mainContext.insert(shop)
+        }
         if ProcessInfo.processInfo.arguments.contains("-accountSwitch") {
             let friend = Friend(name: "Sam")
             container.mainContext.insert(friend)

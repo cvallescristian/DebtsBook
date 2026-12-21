@@ -193,6 +193,17 @@ struct PendingQuickLogTests {
         #expect(draft.isValid)
     }
 
+    @Test func draftFromARenamedMerchantUsesYourName() {
+        let food = ExpenseGroup(name: "Food")
+        let shop = Expense(title: "Weekly shop", amount: 80, group: food)
+        shop.sourceMerchant = "COUNTDOWN 1234 AUCKLAND"
+        let pending = PendingExpense(merchant: "COUNTDOWN 1234 AUCKLAND", amount: 42, date: Date())
+        let draft = ExpenseDraft(pending: pending, usual: ExpenseSuggestions.usual(for: pending.merchant, in: [shop]))
+        #expect(draft.title == "Weekly shop")
+        #expect(draft.amount == 42)
+        #expect(draft.groupID == food.persistentModelID)
+    }
+
     @Test func foreignPaymentWithoutARateCantBeLoggedInOneTap() {
         let pending = PendingExpense(merchant: "Café", amount: 12.5, date: Date(timeIntervalSince1970: 0), currencyCode: "XAF")
         let draft = ExpenseDraft(pending: pending)
@@ -244,6 +255,7 @@ struct PendingQuickLogTests {
 
         #expect(expense?.title == "Corner Dairy")
         #expect(expense?.amount == 3)
+        #expect(expense?.sourceMerchant == "Corner Dairy")
         #expect(try context.fetchCount(FetchDescriptor<PendingExpense>()) == 0)
         for activity in try context.fetch(FetchDescriptor<Activity>()) where activity.expenseTitle == "Corner Dairy" {
             context.delete(activity)

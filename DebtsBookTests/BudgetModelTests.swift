@@ -691,6 +691,26 @@ struct ExpenseSuggestionsTests {
         #expect(ExpenseSuggestions.usual(for: "  ", in: expenses) == nil)
     }
 
+    @Test func usualMatchesTheWalletMerchantAfterARename() throws {
+        let food = ExpenseGroup(name: "Food")
+        let shop = Expense(title: "Weekly shop", amount: 80, group: food, date: daysAgo(7))
+        shop.sourceMerchant = "COUNTDOWN 1234 AUCKLAND"
+        let usual = try #require(ExpenseSuggestions.usual(for: "countdown 1234  auckland", in: [shop]))
+        #expect(usual.title == "Weekly shop")
+        #expect(usual.group?.name == "Food")
+    }
+
+    @Test func usualPrefersTheMerchantOverATitleMatch() {
+        let food = ExpenseGroup(name: "Food")
+        let fun = ExpenseGroup(name: "Fun")
+        let renamed = Expense(title: "Weekly shop", amount: 80, group: food, date: daysAgo(7))
+        renamed.sourceMerchant = "Countdown"
+        let typed = Expense(title: "Countdown", amount: 10, group: fun, date: daysAgo(1))
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [renamed, typed])
+        #expect(usual?.title == "Weekly shop")
+        #expect(usual?.group?.name == "Food")
+    }
+
     @Test func historyKeepsThePaymentsOwnTitleAmountAndDate() throws {
         let food = ExpenseGroup(name: "Food")
         let paidAt = daysAgo(0)
