@@ -1,0 +1,92 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "A7E256B9-8D64-46C6-BE0C-450B5F949CF7.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "4 First capture note_0_2FB72381-C568-4D10-9DA4-1D30E3375F26.png",
+        "timestamp" : 1797825532.582
+      }
+    ],
+    "testIdentifier" : "ApplePaySetupStatusUITests/testFirstCaptureNoteShowsOnceUntilClosed()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ApplePaySetupStatusUITests/testFirstCaptureNoteShowsOnceUntilClosed"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "F72EC9F7-596D-43C3-9719-19DACAA374BD.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "1 Not set up_0_8A22BB15-D30B-485B-944D-74926E99E4FE.png",
+        "timestamp" : 1797825554.062
+      }
+    ],
+    "testIdentifier" : "ApplePaySetupStatusUITests/testNotSetUpShowsSteps()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ApplePaySetupStatusUITests/testNotSetUpShowsSteps"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "9858A4CD-E724-4836-8F71-91ABF95D4838.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "3 Quiet_0_4F630486-F434-47D4-B6B9-3BB798ABDB65.png",
+        "timestamp" : 1797825578.261
+      }
+    ],
+    "testIdentifier" : "ApplePaySetupStatusUITests/testQuietShowsTroubleshooting()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ApplePaySetupStatusUITests/testQuietShowsTroubleshooting"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "E1A3C6FE-A4F3-4577-BEBE-E661F52EA25C.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 Working_0_2A7E31BB-A8AF-4FC6-904D-F2B132D474AD.png",
+        "timestamp" : 1797825600.048
+      }
+    ],
+    "testIdentifier" : "ApplePaySetupStatusUITests/testWorkingShowsLastCaptureAndCollapsesSteps()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ApplePaySetupStatusUITests/testWorkingShowsLastCaptureAndCollapsesSteps"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "1BB5F412-FAE2-4F57-8801-6964C72793EF.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 New Expense filled from history_0_5E061377-89C1-4B04-8103-8E69F012EB72.png",
+        "timestamp" : 1797825801.1
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "DDD2E080-9F57-4A09-BE8C-D8FB1F1F3A97.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "1 Pending payment_0_54D9F551-6CE1-4CFC-BA57-C7675525048D.png",
+        "timestamp" : 1797825795.108
+      }
+    ],
+    "testIdentifier" : "PendingHistoryUITests/testPendingPaymentStartsWithUsualBudget()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/PendingHistoryUITests/testPendingPaymentStartsWithUsualBudget"
+  }
+]
