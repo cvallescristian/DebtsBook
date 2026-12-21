@@ -20,6 +20,14 @@ enum OnboardingProgress {
         return (done, 3)
     }
 
+    /// The Apple Pay line on the last screen. Only a captured payment proves the automation works.
+    static func applePaySummary(status: ApplePayCaptureStatus, openedSetup: Bool, now: Date = Date()) -> String {
+        if status.state(now: now) == .notSetUp {
+            return openedSetup ? "Waiting for a payment" : "Skipped"
+        }
+        return status.settingsCaption(now: now)
+    }
+
     /// The colour each new budget gets, in order: the first ones no budget uses yet, then cycling.
     static func colorNames(forNew count: Int, used: [String?], existingCount: Int) -> [String] {
         var taken = Set(used.compactMap { $0 })
