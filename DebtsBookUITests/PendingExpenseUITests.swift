@@ -92,7 +92,7 @@ final class PendingExpenseUITests: XCTestCase {
         app.buttons["tab.settings"].tap()
         // The row can start under the floating tab bar; scroll it clear before tapping.
         app.swipeUp()
-        app.buttons["Apple Pay Import"].tap()
+        app.buttons["applePayImportLink"].tap()
 
         XCTAssertTrue(app.navigationBars["Apple Pay Import"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Open Shortcuts"].exists)

@@ -25,6 +25,14 @@ enum TestModelContainer {
             configurations: .init(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(PendingExpense(merchant: "Countdown", amount: Decimal(string: "42.50")!, cardName: "Visa"))
+        // Apple Pay setup status: none by default; -applePayWorking (2 hours ago) or -applePayQuiet (20 days ago).
+        let arguments = ProcessInfo.processInfo.arguments
+        ApplePayCaptureStatus.reset()
+        if arguments.contains("-applePayWorking") {
+            ApplePayCaptureStatus.recordCapture(merchant: "Countdown", at: Date().addingTimeInterval(-2 * 60 * 60))
+        } else if arguments.contains("-applePayQuiet") {
+            ApplePayCaptureStatus.recordCapture(merchant: "Countdown", at: Date().addingTimeInterval(-20 * 24 * 60 * 60))
+        }
         // History for the pending payment: Countdown logged twice in Groceries, so opening it pre-fills that budget.
         if ProcessInfo.processInfo.arguments.contains("-pendingHistory") {
             let groceries = ExpenseGroup(name: "Groceries")

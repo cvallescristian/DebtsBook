@@ -253,8 +253,9 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("currencyLink")
                     NavigationLink(value: SettingsRoute.applePayImport) {
-                        SettingsRowLabel(title: "Apple Pay Import", systemImage: "creditcard.fill", colorName: "orange")
+                        SettingsRowLabel(title: "Apple Pay Import", caption: ApplePayCaptureStatus.load().settingsCaption(), systemImage: "creditcard.fill", colorName: "orange")
                     }
+                    .accessibilityIdentifier("applePayImportLink")
                 } header: {
                     SectionLabel("Money")
                 } footer: {

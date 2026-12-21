@@ -15,36 +15,31 @@ struct ApplePayImportView: View {
         "Turn the automation on, with Notify off.",
     ]
 
+    /// Read when the screen opens; a payment can only arrive while it's closed.
+    @State private var status = ApplePayCaptureStatus.load()
+    @State private var showsSteps = false
+
     var body: some View {
         Form {
-            Section {
-                Text("Each Apple Pay payment you make is added to Expenses › Pending, ready to log or dismiss.")
+            statusSection
+            if status.state() == .quiet {
+                troubleshootingSection
             }
-            .dbCardRow()
-            Section {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    Label {
-                        Text(step)
-                    } icon: {
-                        Text("\(index + 1)")
-                            .font(.headline)
-                            .foregroundStyle(.tint)
+            if status.state() == .notSetUp {
+                Section {
+                    Text("Each Apple Pay payment you make is added to Expenses › Pending, ready to log or dismiss.")
+                }
+                .dbCardRow()
+                stepsSection
+            } else {
+                Section {
+                    DisclosureGroup("Setup steps", isExpanded: $showsSteps) {
+                        stepRows
                     }
+                    .accessibilityIdentifier("applePaySetupSteps")
                 }
-                Link(destination: Self.guideURL) {
-                    Label("Open Full Guide", systemImage: "safari")
-                }
-                Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
-                    if let url = URL(string: "shortcuts://") {
-                        UIApplication.shared.open(url)
-                    }
-                }
-            } header: {
-                SectionLabel("Set Up Once")
-            } footer: {
-                Text("The full guide has step-by-step instructions for your iOS version.")
+                .dbCardRow()
             }
-            .dbCardRow()
             Section {
                 Text("Test with a real Apple Pay payment: the ▶︎ button in Shortcuts runs without one and shows an error. Only Apple Pay payments are captured, not physical cards or bank transfers. Payments stay on this device and are never uploaded.")
                     .font(.footnote)
@@ -55,6 +50,117 @@ struct ApplePayImportView: View {
         .dbScreenBackground()
         .navigationTitle("Apple Pay Import")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var statusSection: some View {
+        Section {
+            HStack(spacing: DBMetrics.rowSpacing) {
+                Image(systemName: statusIcon)
+                    .font(.title2)
+                    .foregroundStyle(statusColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(statusTitle)
+                        .font(.headline)
+                        .accessibilityIdentifier("applePayStatusTitle")
+                    Text(statusDetail)
+                        .font(.footnote)
+                        .foregroundStyle(Color.dbMuted)
+                }
+            }
+        } header: {
+            SectionLabel("Status")
+        }
+        .dbCardRow()
+    }
+
+    private var statusIcon: String {
+        switch status.state() {
+        case .notSetUp: "circle.dashed"
+        case .working: "checkmark.circle.fill"
+        case .quiet: "exclamationmark.circle.fill"
+        }
+    }
+
+    private var statusColor: Color {
+        switch status.state() {
+        case .notSetUp: .dbMuted
+        case .working: .dbPositive
+        case .quiet: .orange
+        }
+    }
+
+    private var statusTitle: String {
+        switch status.state() {
+        case .notSetUp: "Not set up yet"
+        case .working: "Working"
+        case .quiet: "No payments lately"
+        }
+    }
+
+    private var statusDetail: String {
+        guard let date = status.lastDate else {
+            return "Follow the steps below, then pay with Apple Pay. Your first payment shows up here."
+        }
+        let when = date.formatted(.relative(presentation: .named))
+        let merchant = status.lastMerchant ?? "Apple Pay"
+        return "Last payment captured: \(merchant), \(when)."
+    }
+
+    private var troubleshootingSection: some View {
+        Section {
+            ForEach(Self.troubleshooting, id: \.self) { tip in
+                Label(tip, systemImage: "checkmark.circle")
+            }
+            Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
+                openShortcuts()
+            }
+        } header: {
+            SectionLabel("Paid with Apple Pay but don't see it?")
+        }
+        .dbCardRow()
+    }
+
+    static let troubleshooting = [
+        "In Shortcuts › Automation, check the automation is still there and turned on.",
+        "It should run immediately, with Notify off. iOS updates can change this.",
+        "Low Power Mode and low battery can delay or skip automations.",
+        "Open the automation's history to see if it ran or showed an error.",
+    ]
+
+    private var stepsSection: some View {
+        Section {
+            stepRows
+        } header: {
+            SectionLabel("Set Up Once")
+        } footer: {
+            Text("The full guide has step-by-step instructions for your iOS version.")
+        }
+        .dbCardRow()
+    }
+
+    @ViewBuilder
+    private var stepRows: some View {
+        ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+            Label {
+                Text(step)
+            } icon: {
+                Text("\(index + 1)")
+                    .font(.headline)
+                    .foregroundStyle(.tint)
+            }
+        }
+        Link(destination: Self.guideURL) {
+            Label("Open Full Guide", systemImage: "safari")
+        }
+        Button("Open Shortcuts", systemImage: "arrow.up.forward.app") {
+            openShortcuts()
+        }
+    }
+
+    private func openShortcuts() {
+        if let url = URL(string: "shortcuts://") {
+            UIApplication.shared.open(url)
+        }
     }
 }
 
