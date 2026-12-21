@@ -27,6 +27,40 @@ struct PendingExpenseTests {
         #expect(PendingExpense.parseAmount(text) == expected)
     }
 
+    @Test(arguments: [
+        ("€12,50", "NZD", "EUR"),
+        ("12,50 €", "NZD", "EUR"),
+        ("£8.00", "NZD", "GBP"),
+        ("US$5.00", "NZD", "USD"),
+        ("CA$5.00", "NZD", "CAD"),
+        ("A$20", "NZD", "AUD"),
+        ("12.50 GBP", "NZD", "GBP"),
+        ("¥1,200", "NZD", "JPY"),
+        ("$12.50", "EUR", "USD"),
+    ] as [(String, String, String)])
+    func detectsForeignCurrency(text: String, home: String, expected: String) {
+        #expect(PendingExpense.parseCurrency(text, home: home) == expected)
+    }
+
+    @Test(arguments: [
+        ("$12.50", "NZD"),
+        ("NZ$12.50", "NZD"),
+        ("€12,50", "EUR"),
+        ("12.50", "NZD"),
+        ("", "NZD"),
+    ] as [(String, String)])
+    func homeCurrencyIsNil(text: String, home: String) {
+        #expect(PendingExpense.parseCurrency(text, home: home) == nil)
+    }
+
+    @Test func keepsTheCurrencyOnThePayment() throws {
+        let context = try makeContext()
+        PendingExpense.add(merchant: "Café", amount: 12.5, cardName: nil, currencyCode: "EUR", to: context)
+        let saved = try context.fetch(FetchDescriptor<PendingExpense>())
+        #expect(saved.first?.currencyCode == "EUR")
+        #expect(saved.first?.displayCurrencyCode == "EUR")
+    }
+
     @Test func rejectsTextWithoutDigits() {
         #expect(PendingExpense.parseAmount("") == nil)
         #expect(PendingExpense.parseAmount("free") == nil)

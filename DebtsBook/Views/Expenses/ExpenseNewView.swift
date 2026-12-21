@@ -31,6 +31,8 @@ struct ExpenseNewView: View {
         if let pending {
             draft.title = pending.merchant
             draft.amountText = ExpenseDraft.text(for: pending.amount)
+            // Paid abroad: start in that currency so today's rate converts it.
+            draft.useCurrency(pending.currencyCode)
             draft.currencyChosen = true
             draft.date = pending.date
         }

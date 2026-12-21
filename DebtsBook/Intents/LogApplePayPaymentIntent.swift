@@ -40,6 +40,7 @@ struct LogApplePayPaymentIntent: AppIntent {
             merchant: name,
             amount: value,
             cardName: card,
+            currencyCode: PendingExpense.parseCurrency(amount, home: AppCurrency.code),
             to: AppModelContainer.shared.mainContext
         )
         return .result()

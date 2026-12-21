@@ -25,6 +25,9 @@ enum TestModelContainer {
             configurations: .init(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(PendingExpense(merchant: "Countdown", amount: Decimal(string: "42.50")!, cardName: "Visa"))
+        if ProcessInfo.processInfo.arguments.contains("-pendingForeign") {
+            container.mainContext.insert(PendingExpense(merchant: "Café de Flore", amount: Decimal(string: "12.50")!, cardName: "Visa", currencyCode: "EUR"))
+        }
         // Apple Pay setup status: none by default; -applePayWorking (2 hours ago) or -applePayQuiet (20 days ago).
         let arguments = ProcessInfo.processInfo.arguments
         ApplePayCaptureStatus.reset()
