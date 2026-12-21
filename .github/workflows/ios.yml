@@ -4,7 +4,8 @@ on:
   push:
     branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
+    # Epic branches collect a feature's task PRs before it goes to main; test those PRs too.
+    branches: [ "main", "epic/**" ]
 
 jobs:
   build:
