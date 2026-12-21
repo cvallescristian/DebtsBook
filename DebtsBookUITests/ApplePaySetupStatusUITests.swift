@@ -80,4 +80,26 @@ final class ApplePaySetupStatusUITests: XCTestCase {
         XCTAssertFalse(note.waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["pendingExpenseRow"].firstMatch.exists)
     }
+
+    func testIOS26StepsUseTheTransactionTrigger() {
+        launch(["-applePayGuideVersion", "26"])
+        openApplePayImport()
+        XCTAssertTrue(text(containing: "choose Transaction").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["applePayCopySentence"].exists)
+        screenshot("5 Setup steps on iOS 26")
+    }
+
+    func testIOS27OffersTheSentenceToCopy() {
+        launch(["-applePayGuideVersion", "27"])
+        openApplePayImport()
+        XCTAssertTrue(app.descendants(matching: .any)["applePayDescribeSentence"].waitForExistence(timeout: 15))
+        XCTAssertTrue(text(containing: "Describe a shortcut").exists)
+        let copy = app.buttons["applePayCopySentence"]
+        XCTAssertTrue(copy.exists)
+        screenshot("6 Setup steps on iOS 27")
+
+        copy.tap()
+        XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 15))
+        screenshot("7 Sentence copied")
+    }
 }

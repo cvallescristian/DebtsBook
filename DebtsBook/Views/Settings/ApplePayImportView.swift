@@ -8,12 +8,9 @@ struct ApplePayImportView: View {
 
     static let guideURL = URL(string: "https://cvallescristian.github.io/DebtsBook/apple-pay/")!
 
-    private let steps = [
-        "In Shortcuts, create a personal automation that runs when you pay with any card.",
-        "Add DebtsBook's \"Log Apple Pay Payment\" action.",
-        "Link Merchant, Amount and Card to the payment's Merchant, Amount and Card or Pass.",
-        "Turn the automation on, with Notify off.",
-    ]
+    private let iOSMajor = ApplePaySetupGuide.currentIOSMajor()
+    private var steps: [String] { ApplePaySetupGuide.steps(iOSMajor: iOSMajor) }
+    @State private var copied = false
 
     /// Read when the screen opens; a payment can only arrive while it's closed.
     @State private var status = ApplePayCaptureStatus.load()
@@ -140,6 +137,24 @@ struct ApplePayImportView: View {
 
     @ViewBuilder
     private var stepRows: some View {
+        if ApplePaySetupGuide.usesDescribeBox(iOSMajor: iOSMajor) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(ApplePaySetupGuide.describeSentence)
+                    .font(.callout)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Color.dbBackground, in: RoundedRectangle(cornerRadius: DBMetrics.fieldRadius, style: .continuous))
+                    .accessibilityIdentifier("applePayDescribeSentence")
+                Button(copied ? "Copied" : "Copy Sentence", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                    UIPasteboard.general.string = ApplePaySetupGuide.describeSentence
+                    copied = true
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("applePayCopySentence")
+            }
+            .padding(.vertical, 4)
+        }
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             Label {
                 Text(step)
