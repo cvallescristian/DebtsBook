@@ -2,12 +2,12 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-/// The welcome setup: profile (sign in or offline), budgets (optional) and, signed in, friends
-/// (optional). Opens on first launch and again from Settings › Setup guide; running it again
-/// only adds, it never removes what's already set up.
+/// The welcome setup: profile (sign in or offline), budgets (optional), Apple Pay Import
+/// (optional) and, signed in, friends (optional). Opens on first launch and again from
+/// Settings › Setup guide; running it again only adds, it never removes what's already set up.
 struct OnboardingView: View {
     private enum Step: Hashable {
-        case welcome, profile, budgets, friends, done
+        case welcome, profile, budgets, applePay, friends, done
     }
 
     private enum Mode {
@@ -49,6 +49,11 @@ struct OnboardingView: View {
     @State private var customName = ""
     @State private var createdBudgets = 0
 
+    @State private var applePayStatus = ApplePayCaptureStatus.load()
+    @State private var showingApplePaySetup = false
+    /// The setup steps were opened in this run, so the step offers Continue instead of Set Up.
+    @State private var openedApplePaySetup = false
+
     @State private var showingFriendNew = false
     @State private var showingRedeem = false
     @State private var showingSharedBudget = false
@@ -61,12 +66,12 @@ struct OnboardingView: View {
 
     private var steps: [Step] {
         if isSignedIn || mode == .online {
-            return [.profile, .budgets, .friends]
+            return [.profile, .budgets, .applePay, .friends]
         }
         if mode == .offline {
-            return [.profile, .budgets]
+            return [.profile, .budgets, .applePay]
         }
-        return [.profile, .budgets, .friends]
+        return [.profile, .budgets, .applePay, .friends]
     }
 
     private var stepIndex: Int { steps.firstIndex(of: step) ?? 0 }
@@ -94,6 +99,19 @@ struct OnboardingView: View {
         .animation(.easeInOut(duration: 0.25), value: step)
         .sheet(isPresented: $showingSignIn) {
             SignInRequiredView()
+        }
+        .sheet(isPresented: $showingApplePaySetup, onDismiss: { applePayStatus = .load() }) {
+            NavigationStack {
+                ApplePayImportView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done", systemImage: "checkmark") {
+                                showingApplePaySetup = false
+                            }
+                            .accessibilityIdentifier("onboarding.applePayDone")
+                        }
+                    }
+            }
         }
         .sheet(isPresented: $showingFriendNew) {
             FriendNewView()
@@ -133,30 +151,37 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 24) {
-            if isRerun {
-                closeButton
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if isRerun {
+                        closeButton
+                    }
+                    IconTile(systemName: "wallet.bifold.fill")
+                        .padding(.top, isRerun ? 0 : 40)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Welcome to DebtsBook")
+                            .font(.largeTitle.weight(.heavy))
+                        Text(isRerun
+                             ? "Go through the steps again. Nothing you already set up is lost."
+                             : "A few quick steps and you're ready. You can come back to this any time from Settings.")
+                            .font(.body)
+                            .foregroundStyle(Color.dbMuted)
+                    }
+                    VStack(spacing: 0) {
+                        welcomeRow(number: 1, title: "Your profile", detail: "Sign in, or use it offline on this iPhone", optional: false)
+                        Divider()
+                        welcomeRow(number: 2, title: "Budgets", detail: "What you spend on, with or without limits", optional: true)
+                        Divider()
+                        welcomeRow(number: 3, title: "Apple Pay", detail: "Log your payments automatically", optional: true)
+                        Divider()
+                        welcomeRow(number: 4, title: "Friends", detail: "Connect and share budgets. Needs sign in", optional: true)
+                    }
+                    .padding(.horizontal, DBMetrics.cardPadding)
+                    .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            IconTile(systemName: "wallet.bifold.fill")
-                .padding(.top, isRerun ? 0 : 40)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Welcome to DebtsBook")
-                    .font(.largeTitle.weight(.heavy))
-                Text(isRerun
-                     ? "Go through the steps again. Nothing you already set up is lost."
-                     : "Three quick steps and you're ready. You can come back to this any time from Settings.")
-                    .font(.body)
-                    .foregroundStyle(Color.dbMuted)
-            }
-            VStack(spacing: 0) {
-                welcomeRow(number: 1, title: "Your profile", detail: "Sign in, or use it offline on this iPhone", optional: false)
-                Divider()
-                welcomeRow(number: 2, title: "Budgets", detail: "What you spend on, with or without limits", optional: true)
-                Divider()
-                welcomeRow(number: 3, title: "Friends", detail: "Connect and share budgets. Needs sign in", optional: true)
-            }
-            .padding(.horizontal, DBMetrics.cardPadding)
-            .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
             Button {
                 step = .profile
             } label: {
@@ -216,6 +241,7 @@ struct OnboardingView: View {
                     switch step {
                     case .profile: profileStep
                     case .budgets: budgetsStep
+                    case .applePay: applePayStep
                     default: friendsStep
                     }
                 }
@@ -282,7 +308,7 @@ struct OnboardingView: View {
                     if isSaving {
                         ProgressView()
                     } else {
-                        Label(nextLabel, systemImage: step == steps.last ? "checkmark" : "arrow.right")
+                        Label(nextLabel, systemImage: nextIcon)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -291,6 +317,17 @@ struct OnboardingView: View {
             .controlSize(.large)
             .disabled(!canContinue || isSaving)
             .accessibilityIdentifier("onboarding.next")
+            if step == .applePay && offersApplePaySetup {
+                Button {
+                    advance()
+                } label: {
+                    Label("Maybe Later", systemImage: "clock")
+                        .frame(maxWidth: .infinity)
+                }
+                .dbSecondaryButton()
+                .controlSize(.large)
+                .accessibilityIdentifier("onboarding.applePayLater")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -313,14 +350,26 @@ struct OnboardingView: View {
         switch step {
         case .budgets:
             if picked.isEmpty {
-                return step == steps.last ? "Finish Setup" : "Continue"
+                return "Continue"
             }
             return picked.count == 1 ? "Create 1 Budget" : "Create \(picked.count) Budgets"
+        case .applePay:
+            if offersApplePaySetup {
+                return "Set Up"
+            }
+            return step == steps.last ? "Finish Setup" : "Continue"
         case .friends:
             return "Finish Setup"
         default:
             return "Continue"
         }
+    }
+
+    private var nextIcon: String {
+        if step == .applePay && offersApplePaySetup {
+            return "wave.3.right"
+        }
+        return step == steps.last ? "checkmark" : "arrow.right"
     }
 
     private var canContinue: Bool {
@@ -635,6 +684,78 @@ struct OnboardingView: View {
         amounts = [:]
     }
 
+    // MARK: Apple Pay
+
+    /// Nothing captured yet and the steps not opened in this run.
+    private var offersApplePaySetup: Bool {
+        applePayStatus.state() == .notSetUp && !openedApplePaySetup
+    }
+
+    private var applePayStep: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Log Apple Pay payments automatically", "Pay as usual, and DebtsBook notes the shop and the amount for you.")
+
+            VStack(spacing: 0) {
+                applePayRow("Pay with Apple Pay", detail: "In a shop, with any card in your Wallet", systemImage: "wave.3.right")
+                Divider()
+                applePayRow("Find it in Expenses › Pending", detail: "The shop and amount are already filled in", systemImage: "tray.and.arrow.down")
+                Divider()
+                applePayRow("Log it or dismiss it", detail: "Nothing counts until you say so", systemImage: "checkmark.circle")
+            }
+            .padding(.horizontal, DBMetrics.cardPadding)
+            .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+
+            if offersApplePaySetup {
+                Text("You set it up once, in Apple's Shortcuts app. We'll show you each step. You can also do it later from Settings › Apple Pay Import.")
+                    .font(.footnote)
+                    .foregroundStyle(Color.dbMuted)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(applePayStatus.state() == .notSetUp
+                         ? "Once the automation is on, your next Apple Pay payment shows up in Pending."
+                         : "Apple Pay Import: \(applePayStatus.settingsCaption())")
+                        .font(.subheadline)
+                        .accessibilityIdentifier("onboarding.applePayStatus")
+                    Button {
+                        openApplePaySetup()
+                    } label: {
+                        Label("See the Steps Again", systemImage: "list.number")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .dbSecondaryButton()
+                }
+                .padding(DBMetrics.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+            }
+        }
+    }
+
+    private func applePayRow(_ title: String, detail: String, systemImage: String) -> some View {
+        HStack(spacing: DBMetrics.rowSpacing) {
+            Image(systemName: systemImage)
+                .font(.headline)
+                .foregroundStyle(.tint)
+                .frame(width: 36, height: 36)
+                .background(Color.dbBrandTint, in: RoundedRectangle.dbTile(size: 36))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(Color.dbMuted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func openApplePaySetup() {
+        openedApplePaySetup = true
+        showingApplePaySetup = true
+    }
+
     // MARK: Friends
 
     private var connectedFriends: [Friend] {
@@ -733,27 +854,34 @@ struct OnboardingView: View {
 
     private var done: some View {
         VStack(alignment: .leading, spacing: 24) {
-            IconTile(systemName: "checkmark", color: .dbPositive)
-                .padding(.top, 40)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("You're all set")
-                    .font(.largeTitle.weight(.heavy))
-                Text("Here's what you set up. Change any of it later.")
-                    .foregroundStyle(Color.dbMuted)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    IconTile(systemName: "checkmark", color: .dbPositive)
+                        .padding(.top, 40)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("You're all set")
+                            .font(.largeTitle.weight(.heavy))
+                        Text("Here's what you set up. Change any of it later.")
+                            .foregroundStyle(Color.dbMuted)
+                    }
+                    VStack(spacing: 0) {
+                        summaryRow("Profile", value: profileSummary, isDone: true)
+                        Divider()
+                        summaryRow("Budgets", value: budgetSummary, isDone: !groups.isEmpty)
+                        Divider()
+                        summaryRow("Apple Pay", value: OnboardingProgress.applePaySummary(status: applePayStatus, openedSetup: openedApplePaySetup), isDone: applePayStatus.state() != .notSetUp)
+                        Divider()
+                        summaryRow("Friends", value: friendSummary, isDone: !friends.isEmpty)
+                    }
+                    .padding(.horizontal, DBMetrics.cardPadding)
+                    .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
+                    Text("Run this again any time from Settings › Setup guide.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.dbMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            VStack(spacing: 0) {
-                summaryRow("Profile", value: profileSummary, isDone: true)
-                Divider()
-                summaryRow("Budgets", value: budgetSummary, isDone: !groups.isEmpty)
-                Divider()
-                summaryRow("Friends", value: friendSummary, isDone: !friends.isEmpty)
-            }
-            .padding(.horizontal, DBMetrics.cardPadding)
-            .background(Color.dbSurface, in: RoundedRectangle(cornerRadius: DBMetrics.cardRadius, style: .continuous))
-            Text("Run this again any time from Settings › Setup guide.")
-                .font(.footnote)
-                .foregroundStyle(Color.dbMuted)
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
             Button {
                 completed = true
                 dismiss()
@@ -831,6 +959,10 @@ struct OnboardingView: View {
         }
         if step == .budgets {
             createBudgets()
+        }
+        if step == .applePay && offersApplePaySetup {
+            openApplePaySetup()
+            return
         }
         advance()
     }

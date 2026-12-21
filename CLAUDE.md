@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 DebtsBook is an iOS app (SwiftUI + SwiftData) for tracking shared expenses with friends and personal spending with group budgets. All data lives on-device in SwiftData first — no account is required to use the app. An optional Supabase backend layered on top lets a user sign in to back up and sync all of their data (friends, groups, budgets, expenses, activity) to their account, and link up with one other person per friend to keep a shared expense history in sync between both of their devices.
 
-Signed out, the app is personal only: the Friends tab shows a sign-in card and new expenses are "Just me". Friends, shared expenses and shared budgets need an account. Signing out backs up first, then removes friend data from the device (`AccountOwnership.removeFriendData`, no tombstones); signing back in brings it back. A fresh install opens the welcome setup (`OnboardingView`: profile, budgets, friends); Settings › Setup guide reruns it, and Reset App starts it again.
+Signed out, the app is personal only: the Friends tab shows a sign-in card and new expenses are "Just me". Friends, shared expenses and shared budgets need an account. Signing out backs up first, then removes friend data from the device (`AccountOwnership.removeFriendData`, no tombstones); signing back in brings it back. A fresh install opens the welcome setup (`OnboardingView`: profile, budgets, Apple Pay Import, friends); Settings › Setup guide reruns it, and Reset App starts it again.
 
 ## Commands
 

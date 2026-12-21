@@ -963,6 +963,15 @@ struct OnboardingProgressTests {
         #expect(online.done == 2 && online.total == 3)
     }
 
+    @Test func applePaySummaryNeedsAPaymentToCountAsWorking() {
+        let now = Date(timeIntervalSince1970: 100_000_000)
+        let none = ApplePayCaptureStatus()
+        #expect(OnboardingProgress.applePaySummary(status: none, openedSetup: false, now: now) == "Skipped")
+        #expect(OnboardingProgress.applePaySummary(status: none, openedSetup: true, now: now) == "Waiting for a payment")
+        let recent = ApplePayCaptureStatus(lastDate: now.addingTimeInterval(-60), lastMerchant: "Countdown")
+        #expect(OnboardingProgress.applePaySummary(status: recent, openedSetup: false, now: now) == "Working")
+    }
+
     @Test func newBudgetsTakeUnusedColoursFirst() {
         let names = OnboardingProgress.colorNames(forNew: 2, used: ["blue", nil, "green"], existingCount: 3)
         #expect(names == ["orange", "purple"])
