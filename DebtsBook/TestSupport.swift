@@ -25,6 +25,14 @@ enum TestModelContainer {
             configurations: .init(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(PendingExpense(merchant: "Countdown", amount: Decimal(string: "42.50")!, cardName: "Visa"))
+        // Payments left unreviewed for days, and notifications off, for the review reminder.
+        if ProcessInfo.processInfo.arguments.contains("-reviewReminders") {
+            UserDefaults.standard.removeObject(forKey: NotificationService.enabledKey)
+            UserDefaults.standard.removeObject(forKey: NotificationService.pendingReviewKey)
+            let day: TimeInterval = 24 * 60 * 60
+            container.mainContext.insert(PendingExpense(merchant: "Starbucks", amount: Decimal(string: "6.50")!, cardName: "Visa", date: Date().addingTimeInterval(-4 * day)))
+            container.mainContext.insert(PendingExpense(merchant: "Corner Dairy", amount: 3, cardName: "Visa", date: Date().addingTimeInterval(-5 * day)))
+        }
         // Several payments at once: Countdown and Starbucks have history, Corner Dairy doesn't.
         if ProcessInfo.processInfo.arguments.contains("-pendingBatch") {
             let groceries = ExpenseGroup(name: "Groceries")
@@ -47,12 +55,17 @@ enum TestModelContainer {
             container.mainContext.insert(PendingExpense(merchant: "Café de Flore", amount: Decimal(string: "12.50")!, cardName: "Visa", currencyCode: "EUR"))
         }
         // Apple Pay setup status: none by default; -applePayWorking (2 hours ago) or -applePayQuiet (20 days ago).
+        // -applePayNoAmount and -applePayNoMerchant run the capture as a half-linked automation would.
         let arguments = ProcessInfo.processInfo.arguments
         ApplePayCaptureStatus.reset()
         if arguments.contains("-applePayWorking") {
             ApplePayCaptureStatus.recordCapture(merchant: "Countdown", at: Date().addingTimeInterval(-2 * 60 * 60))
         } else if arguments.contains("-applePayQuiet") {
             ApplePayCaptureStatus.recordCapture(merchant: "Countdown", at: Date().addingTimeInterval(-20 * 24 * 60 * 60))
+        } else if arguments.contains("-applePayNoAmount") {
+            ApplePayCapture.log(merchant: "Countdown", amount: nil, card: "Visa", to: container.mainContext)
+        } else if arguments.contains("-applePayNoMerchant") {
+            ApplePayCapture.log(merchant: nil, amount: "$18.40", card: "Visa", to: container.mainContext)
         }
         // History for the pending payment: Countdown logged twice in Groceries, so opening it pre-fills that budget.
         if ProcessInfo.processInfo.arguments.contains("-pendingHistory") {

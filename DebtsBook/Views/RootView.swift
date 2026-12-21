@@ -53,6 +53,7 @@ struct RootView: View {
                 backgroundedAt = Date()
                 hasBeenInBackground = true
                 SyncCoordinator.scheduleBackgroundRefresh()
+                ReviewReminder.appDidEnterBackground(context: modelContext)
             } else if newPhase == .inactive {
                 if hideInSwitcher && !TestModelContainer.isUITesting {
                     PrivacyShield.shared.show()
@@ -64,6 +65,7 @@ struct RootView: View {
                 }
                 backgroundedAt = nil
                 AutoLog.run(in: modelContext)
+                ReviewReminder.refresh(from: modelContext)
                 Task { await SyncCoordinator.syncAll(into: modelContext) }
                 // UI tests open the sheet by backgrounding and reopening the app, so the test
                 // decides when it appears instead of a timer racing a slow simulator.

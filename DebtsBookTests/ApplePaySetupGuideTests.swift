@@ -22,6 +22,12 @@ struct ApplePaySetupGuideTests {
         #expect(!steps.contains { $0.contains("Describe a shortcut") })
     }
 
+    @Test func fixStepsNameTheFieldToLink() {
+        #expect(ApplePaySetupGuide.fixSteps(for: .merchantMissing, iOSMajor: 26).contains { $0.contains("Shortcut Input's Merchant") })
+        #expect(ApplePaySetupGuide.fixSteps(for: .amountMissing, iOSMajor: 27).contains { $0.contains("Transaction's Amount") })
+        #expect(ApplePaySetupGuide.fixSteps(for: .amountUnreadable, iOSMajor: 26).contains { $0.contains("Shortcut Input's Amount") })
+    }
+
     @Test func sentenceMatchesTheWebGuide() throws {
         // The web guide shows the same sentence; keep them identical so copying works either way.
         #expect(ApplePaySetupGuide.describeSentence.contains("\"Log Apple Pay Payment\""))

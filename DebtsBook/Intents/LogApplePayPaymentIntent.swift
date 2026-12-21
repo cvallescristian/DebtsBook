@@ -1,22 +1,19 @@
 import AppIntents
 import SwiftData
 
-private struct InvalidAmountError: Error, CustomLocalizedStringResourceConvertible {
-    let amount: String
-    var localizedStringResource: LocalizedStringResource { "Couldn't read the amount \"\(amount)\"." }
-}
-
 /// Run by a Shortcuts "Transaction" automation after each Apple Pay payment.
+/// Merchant and Amount are optional so a field left unlinked reaches `ApplePayCapture`, which
+/// flags it on the Apple Pay Import screen, instead of Shortcuts stopping with an error.
 struct LogApplePayPaymentIntent: AppIntent {
     static let title: LocalizedStringResource = "Log Apple Pay Payment"
     static let description = IntentDescription("Adds a payment to DebtsBook's pending expenses so you can log it later.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Merchant")
-    var merchant: String
+    var merchant: String?
 
     @Parameter(title: "Amount")
-    var amount: String
+    var amount: String?
 
     @Parameter(title: "Card")
     var card: String?
@@ -30,19 +27,7 @@ struct LogApplePayPaymentIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let value = PendingExpense.parseAmount(amount), value > 0 else {
-            throw InvalidAmountError(amount: amount)
-        }
-        let trimmed = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = trimmed.isEmpty ? "Apple Pay" : trimmed
-        ApplePayCaptureStatus.recordCapture(merchant: name)
-        PendingExpense.add(
-            merchant: name,
-            amount: value,
-            cardName: card,
-            currencyCode: PendingExpense.parseCurrency(amount, home: AppCurrency.code),
-            to: AppModelContainer.shared.mainContext
-        )
+        ApplePayCapture.log(merchant: merchant, amount: amount, card: card, to: AppModelContainer.shared.mainContext)
         return .result()
     }
 }
