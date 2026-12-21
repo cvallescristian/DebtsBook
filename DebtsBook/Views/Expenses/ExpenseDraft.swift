@@ -207,6 +207,16 @@ final class ExpenseDraft {
         filledFrom = title
     }
 
+    /// An equal split with a friend that I paid, keeping the budget and label given (the merchant's usual).
+    func splitEqually(with friendID: PersistentIdentifier, budget: PersistentIdentifier?, label: PersistentIdentifier?) {
+        isPersonal = false
+        self.friendID = friendID
+        paidByMe = true
+        splitType = .equally
+        groupID = budget
+        labelID = budget == nil ? nil : label
+    }
+
     private func applyChoices(from suggestion: ExpenseSuggestion) {
         groupID = suggestion.group?.persistentModelID
         labelID = suggestion.label?.persistentModelID
