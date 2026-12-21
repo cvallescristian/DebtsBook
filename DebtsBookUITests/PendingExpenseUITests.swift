@@ -48,6 +48,8 @@ final class PendingExpenseUITests: XCTestCase {
         XCTAssertTrue(amount.contains("42.5"), "Amount was \(amount)")
         // UI tests run signed out, where expenses are only "Just me".
         XCTAssertFalse(app.buttons["With a friend"].exists)
+        // No past Countdown expenses here, so nothing is filled from history.
+        XCTAssertFalse(app.staticTexts["Filled from your usual Countdown. Change anything."].exists)
     }
 
     func testNewExpenseSignedOutIsJustMe() {
