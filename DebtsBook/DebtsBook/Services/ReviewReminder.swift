@@ -90,7 +90,12 @@ enum ReviewReminder {
         guard isActive else { return }
         let defaults = UserDefaults.standard
         let lastFired = recordFired(now: now, in: defaults)
-        let pending = (try? context.fetch(FetchDescriptor<PendingExpense>())) ?? []
+        var pending = (try? context.fetch(FetchDescriptor<PendingExpense>())) ?? []
+        // Payments that log themselves when the app opens don't need you.
+        if !pending.isEmpty, !AutoLogRules.trusted(defaults).isEmpty {
+            let expenses = (try? context.fetch(FetchDescriptor<Expense>())) ?? []
+            pending.removeAll { AutoLog.willLog($0, expenses: expenses, defaults: defaults) }
+        }
         let plan = isEnabled(in: defaults)
             ? ReviewReminderPlan.make(pendingDates: pending.map(\.date), lastFired: lastFired, now: now)
             : nil

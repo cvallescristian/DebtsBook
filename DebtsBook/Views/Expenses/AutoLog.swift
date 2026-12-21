@@ -15,22 +15,38 @@ enum AutoLog {
         let trusted = AutoLogRules.trusted(defaults)
         guard !trusted.isEmpty else { return 0 }
         let pending = (try? context.fetch(FetchDescriptor<PendingExpense>())) ?? []
-        let candidates = pending.filter { !$0.skipAutoLog && trusted[ExpenseSuggestions.normalize($0.merchant)] != nil }
+        let candidates = pending.filter { isCandidate($0, trusted: trusted) }
         guard !candidates.isEmpty else { return 0 }
         let expenses = (try? context.fetch(FetchDescriptor<Expense>())) ?? []
         let groups = (try? context.fetch(FetchDescriptor<ExpenseGroup>())) ?? []
         var logged = 0
         for payment in candidates {
-            guard let usual = ExpenseSuggestions.usual(for: payment.merchant, in: expenses),
-                  usual.group != nil, usual.friend == nil else { continue }
-            let draft = ExpenseDraft(pending: payment, usual: usual)
-            guard draft.isPersonal, draft.isValid else { continue }
+            guard let draft = draft(for: payment, expenses: expenses, trusted: trusted) else { continue }
             if let expense = saveNewExpense(from: draft, friends: [], groups: groups, replacing: payment, in: context) {
                 expense.isAutoLogged = true
                 logged += 1
             }
         }
         return logged
+    }
+
+    private static func isCandidate(_ payment: PendingExpense, trusted: [String: String]) -> Bool {
+        !payment.skipAutoLog && trusted[ExpenseSuggestions.normalize(payment.merchant)] != nil
+    }
+
+    /// The expense `run` would save for this payment, or nil when it waits for you.
+    private static func draft(for payment: PendingExpense, expenses: [Expense], trusted: [String: String]) -> ExpenseDraft? {
+        guard isCandidate(payment, trusted: trusted),
+              let usual = ExpenseSuggestions.usual(for: payment.merchant, in: expenses),
+              usual.group != nil, usual.friend == nil else { return nil }
+        let draft = ExpenseDraft(pending: payment, usual: usual)
+        return draft.isPersonal && draft.isValid ? draft : nil
+    }
+
+    /// Whether this pending payment gets logged by itself the next time the app opens, so there's
+    /// nothing to ask or remind about.
+    static func willLog(_ payment: PendingExpense, expenses: [Expense], defaults: UserDefaults = .standard) -> Bool {
+        draft(for: payment, expenses: expenses, trusted: AutoLogRules.trusted(defaults)) != nil
     }
 
     /// Puts an auto-logged expense back in Pending, where it waits for you to log it yourself.
