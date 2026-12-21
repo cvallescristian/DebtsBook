@@ -38,13 +38,21 @@ final class ApplePaySetupStatusUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
     }
 
+    /// The setup animation comes first, so the steps can start below the screen or the tab bar.
+    private func scrollTo(_ element: XCUIElement) {
+        for _ in 0..<4 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+    }
+
     func testNotSetUpShowsSteps() {
         launch()
         openApplePayImport()
         XCTAssertTrue(text(containing: "Not set up yet").waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Open Shortcuts"].exists)
         XCTAssertFalse(text(containing: "don't see it").exists)
         screenshot("1 Not set up")
+        scrollTo(app.buttons["Open Shortcuts"])
+        XCTAssertTrue(app.buttons["Open Shortcuts"].exists)
     }
 
     func testWorkingShowsLastCaptureAndCollapsesSteps() {
@@ -101,7 +109,9 @@ final class ApplePaySetupStatusUITests: XCTestCase {
     func testIOS26StepsUseTheTransactionTrigger() {
         launch(["-applePayGuideVersion", "26"])
         openApplePayImport()
-        XCTAssertTrue(text(containing: "choose Transaction").waitForExistence(timeout: 15))
+        let caption = app.staticTexts["applePayDemoCaption"]
+        XCTAssertTrue(caption.waitForExistence(timeout: 15))
+        XCTAssertTrue(caption.label.contains("choose Transaction"))
         XCTAssertFalse(app.buttons["applePayCopySentence"].exists)
         screenshot("5 Setup steps on iOS 26")
     }
@@ -109,14 +119,31 @@ final class ApplePaySetupStatusUITests: XCTestCase {
     func testIOS27OffersTheSentenceToCopy() {
         launch(["-applePayGuideVersion", "27"])
         openApplePayImport()
-        XCTAssertTrue(app.descendants(matching: .any)["applePayDescribeSentence"].waitForExistence(timeout: 15))
-        XCTAssertTrue(text(containing: "Describe a shortcut").exists)
-        let copy = app.buttons["applePayCopySentence"]
-        XCTAssertTrue(copy.exists)
+        XCTAssertTrue(app.staticTexts["applePayDemoCaption"].waitForExistence(timeout: 15))
         screenshot("6 Setup steps on iOS 27")
 
+        let copy = app.buttons["applePayCopySentence"]
+        scrollTo(copy)
+        XCTAssertTrue(app.descendants(matching: .any)["applePayDescribeSentence"].exists)
+        XCTAssertTrue(text(containing: "Describe a shortcut").waitForExistence(timeout: 15))
         copy.tap()
         XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 15))
         screenshot("7 Sentence copied")
+    }
+
+    /// The animation doesn't play by itself in UI tests, so the step buttons move it.
+    func testSetupAnimationStepsThroughTheSetup() {
+        launch(["-applePayGuideVersion", "27"])
+        openApplePayImport()
+        let caption = app.staticTexts["applePayDemoCaption"]
+        XCTAssertTrue(caption.waitForExistence(timeout: 15))
+        XCTAssertTrue(caption.label.hasPrefix("Step 1 of 5"))
+        for step in 2...4 {
+            app.buttons["applePayDemoNext"].tap()
+            let moved = expectation(for: NSPredicate(format: "label BEGINSWITH %@", "Step \(step) of 5"), evaluatedWith: caption)
+            wait(for: [moved], timeout: 15)
+        }
+        XCTAssertTrue(app.buttons["Play"].exists)
+        screenshot("10 Setup animation, linking the fields")
     }
 }

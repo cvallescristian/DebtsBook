@@ -95,7 +95,12 @@ final class PendingExpenseUITests: XCTestCase {
         app.buttons["applePayImportLink"].tap()
 
         XCTAssertTrue(app.navigationBars["Apple Pay Import"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Open Shortcuts"].exists)
+        // The setup animation comes first; the links are under the steps.
+        let openShortcuts = app.buttons["Open Shortcuts"]
+        for _ in 0..<4 where !(openShortcuts.exists && openShortcuts.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(openShortcuts.exists)
         XCTAssertTrue(app.descendants(matching: .any)["Open Full Guide"].exists)
     }
 }
