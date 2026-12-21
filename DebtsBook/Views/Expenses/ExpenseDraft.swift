@@ -49,7 +49,7 @@ final class ExpenseDraft {
             applyQuote(quote, for: code)
         }
         if let usual {
-            applyHistory(usual)
+            applyPendingHistory(usual)
         }
     }
 
@@ -205,6 +205,19 @@ final class ExpenseDraft {
     func applyHistory(_ suggestion: ExpenseSuggestion) {
         applyChoices(from: suggestion)
         filledFrom = title
+    }
+
+    /// For a pending payment: the name you gave this merchant last time ("Weekly shop" rather than
+    /// "COUNTDOWN 1234 AUCKLAND"), plus your usual choices.
+    func applyPendingHistory(_ suggestion: ExpenseSuggestion) {
+        useUsualName(suggestion)
+        applyHistory(suggestion)
+    }
+
+    func useUsualName(_ suggestion: ExpenseSuggestion) {
+        if !suggestion.title.isEmpty {
+            title = suggestion.title
+        }
     }
 
     /// An equal split with a friend that I paid, keeping the budget and label given (the merchant's usual).

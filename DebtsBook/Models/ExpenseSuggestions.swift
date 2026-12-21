@@ -39,11 +39,17 @@ enum ExpenseSuggestions {
         }
     }
 
-    /// How you usually log `title`, from every past expense with that exact title (ignoring case and
-    /// spacing). One past use is enough: a card payment from a shop you logged once is likely the same again.
-    static func usual(for title: String, in expenses: [Expense]) -> ExpenseSuggestion? {
-        let key = normalize(title)
+    /// How you usually log a payment from `merchant`. Expenses logged from that same Wallet merchant come
+    /// first, whatever you renamed them to; otherwise every past expense with that exact title (ignoring
+    /// case and spacing). One past use is enough: a card payment from a shop you logged once is likely the
+    /// same again. The suggestion's title is the name you last gave it.
+    static func usual(for merchant: String, in expenses: [Expense]) -> ExpenseSuggestion? {
+        let key = normalize(merchant)
         guard !key.isEmpty else { return nil }
+        let fromMerchant = expenses.filter { normalize($0.sourceMerchant ?? "") == key }
+        if !fromMerchant.isEmpty {
+            return suggestion(from: fromMerchant)
+        }
         return suggestion(from: expenses.filter { normalize($0.title) == key })
     }
 

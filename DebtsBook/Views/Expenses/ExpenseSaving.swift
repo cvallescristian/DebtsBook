@@ -15,6 +15,9 @@ func saveNewExpense(from draft: ExpenseDraft, friends: [Friend], groups: [Expens
     expense.sharedBudgetID = draft.sharedBudgetToSave(for: friend)
     draft.applyCurrency(to: expense)
     expense.label = group?.sortedLabels.first { $0.persistentModelID == draft.labelID }
+    if let merchant = pending?.merchant.trimmingCharacters(in: .whitespacesAndNewlines), !merchant.isEmpty {
+        expense.sourceMerchant = merchant
+    }
     if expense.friend?.linkedUserID != nil {
         expense.groupDecided = true
         expense.groupNeedsSync = true

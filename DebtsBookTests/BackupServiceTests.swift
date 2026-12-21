@@ -14,7 +14,7 @@ struct BackupServiceTests {
         "ExpenseGroup": ["name", "createdAt", "iconName", "colorName", "fixedLimit", "fixedStart", "currencyCode", "feePercent", "labels"],
         "BudgetLabel": ["name", "colorName", "sortOrder", "group", "expenses"],
         "Budget": ["amount", "period", "group"],
-        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "label", "paidByMe", "splitType", "comment", "customOwedAmount", "foreignAmount", "foreignCurrency", "exchangeRate", "feePercent"],
+        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "label", "paidByMe", "splitType", "comment", "customOwedAmount", "foreignAmount", "foreignCurrency", "exchangeRate", "feePercent", "sourceMerchant"],
         "Activity": ["type", "expenseTitle", "friendName", "amount", "paidByMe", "performedByMe", "date", "expense", "friend"],
     ]
 
