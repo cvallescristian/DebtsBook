@@ -162,7 +162,7 @@ private struct PendingExpenseRow: View {
                 HStack {
                     Text(pending.merchant)
                     Spacer()
-                    Text(pending.amount, format: .currency(code: AppCurrency.code))
+                    Text(pending.amount, format: .currency(code: pending.displayCurrencyCode))
                         .dbNumberStyle()
                 }
                 HStack {

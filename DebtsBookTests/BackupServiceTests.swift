@@ -29,7 +29,7 @@ struct BackupServiceTests {
         "Budget": ["remoteID", "isDirty"],
         "BudgetLabel": ["remoteID", "isDirty", "createdAt"],
         "SyncTombstone": ["table", "remoteID", "date"],
-        "PendingExpense": ["merchant", "amount", "cardName", "date"],
+        "PendingExpense": ["merchant", "amount", "cardName", "date", "currencyCode"],
     ]
 
     private func makeContext() throws -> ModelContext {
