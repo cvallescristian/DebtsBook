@@ -35,6 +35,10 @@ final class PendingHistoryUITests: XCTestCase {
         screenshot("1 Pending payment")
 
         pendingRow.tap()
+        // With history the row offers one-tap choices; the full form is one of them.
+        let editDetails = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Edit details")).firstMatch
+        XCTAssertTrue(editDetails.waitForExistence(timeout: 15))
+        editDetails.tap()
 
         XCTAssertTrue(app.navigationBars["New Expense"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Filled from your usual Countdown. Change anything."].waitForExistence(timeout: 15))
@@ -46,5 +50,25 @@ final class PendingHistoryUITests: XCTestCase {
         XCTAssertTrue(budgetChip("Groceries").isSelected)
         XCTAssertFalse(budgetChip("Fun").isSelected)
         screenshot("2 New Expense filled from history")
+    }
+
+    func testOneTapLogsToTheUsualBudget() {
+        app.buttons["tab.expenses"].tap()
+        let banner = app.buttons["reviewBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        banner.tap()
+        let pendingRow = app.buttons["pendingExpenseRow"].firstMatch
+        XCTAssertTrue(pendingRow.waitForExistence(timeout: 15))
+
+        pendingRow.tap()
+        let logToGroceries = app.buttons["Log to Groceries"]
+        XCTAssertTrue(logToGroceries.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Fun"].exists)
+        screenshot("3 One-tap menu")
+
+        logToGroceries.tap()
+
+        XCTAssertTrue(app.staticTexts["All done"].waitForExistence(timeout: 15))
+        screenshot("4 Logged in one tap")
     }
 }

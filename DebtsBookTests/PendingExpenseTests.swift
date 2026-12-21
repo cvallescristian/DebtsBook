@@ -91,3 +91,56 @@ struct PendingExpenseTests {
         #expect(try context.fetchCount(FetchDescriptor<PendingExpense>()) == 2)
     }
 }
+
+@MainActor
+struct PendingQuickLogTests {
+
+    private func makeContext() throws -> ModelContext {
+        let context = TestModelContainer.shared.mainContext
+        for pending in try context.fetch(FetchDescriptor<PendingExpense>()) {
+            context.delete(pending)
+        }
+        return context
+    }
+
+    @Test func draftFromPendingUsesItsOwnAmountAndTheUsualBudget() {
+        let food = ExpenseGroup(name: "Food")
+        let pending = PendingExpense(merchant: "Countdown", amount: Decimal(string: "54.2")!, date: Date())
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [Expense(title: "Countdown", amount: 80, group: food)])
+        let draft = ExpenseDraft(pending: pending, usual: usual)
+        #expect(draft.title == "Countdown")
+        #expect(draft.amount == Decimal(string: "54.2"))
+        #expect(draft.groupID == food.persistentModelID)
+        #expect(draft.isPersonal)
+        #expect(draft.isValid)
+    }
+
+    @Test func foreignPaymentWithoutARateCantBeLoggedInOneTap() {
+        let pending = PendingExpense(merchant: "Café", amount: 12.5, date: Date(timeIntervalSince1970: 0), currencyCode: "XAF")
+        let draft = ExpenseDraft(pending: pending)
+        #expect(draft.isForeign)
+        #expect(draft.amount == nil)
+        #expect(!draft.isValid)
+    }
+
+    @Test func savingFromAPendingPaymentRemovesIt() throws {
+        let context = try makeContext()
+        let pending = PendingExpense(merchant: "Corner Dairy", amount: 3)
+        context.insert(pending)
+        try context.save()
+        let draft = ExpenseDraft(pending: pending)
+
+        let expense = saveNewExpense(from: draft, friends: [], groups: [], replacing: pending, in: context)
+
+        #expect(expense?.title == "Corner Dairy")
+        #expect(expense?.amount == 3)
+        #expect(try context.fetchCount(FetchDescriptor<PendingExpense>()) == 0)
+        for activity in try context.fetch(FetchDescriptor<Activity>()) where activity.expenseTitle == "Corner Dairy" {
+            context.delete(activity)
+        }
+        if let expense {
+            context.delete(expense)
+        }
+        try context.save()
+    }
+}

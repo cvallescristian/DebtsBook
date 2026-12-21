@@ -25,6 +25,18 @@ enum TestModelContainer {
             configurations: .init(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(PendingExpense(merchant: "Countdown", amount: Decimal(string: "42.50")!, cardName: "Visa"))
+        // Several payments at once: Countdown and Starbucks have history, Corner Dairy doesn't.
+        if ProcessInfo.processInfo.arguments.contains("-pendingBatch") {
+            let groceries = ExpenseGroup(name: "Groceries")
+            let coffee = ExpenseGroup(name: "Coffee")
+            container.mainContext.insert(groceries)
+            container.mainContext.insert(coffee)
+            let lastWeek = Date().addingTimeInterval(-7 * 24 * 60 * 60)
+            container.mainContext.insert(Expense(title: "Countdown", amount: 80, group: groceries, date: lastWeek))
+            container.mainContext.insert(Expense(title: "Starbucks", amount: 6, group: coffee, date: lastWeek))
+            container.mainContext.insert(PendingExpense(merchant: "Starbucks", amount: Decimal(string: "6.50")!, cardName: "Visa", date: Date().addingTimeInterval(-60 * 60)))
+            container.mainContext.insert(PendingExpense(merchant: "Corner Dairy", amount: 3, cardName: "Visa", date: Date().addingTimeInterval(-2 * 60 * 60)))
+        }
         if ProcessInfo.processInfo.arguments.contains("-pendingForeign") {
             container.mainContext.insert(PendingExpense(merchant: "Café de Flore", amount: Decimal(string: "12.50")!, cardName: "Visa", currencyCode: "EUR"))
         }
