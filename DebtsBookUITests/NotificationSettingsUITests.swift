@@ -20,7 +20,7 @@ final class NotificationSettingsUITests: XCTestCase {
         app.buttons["tab.settings"].tap()
         XCTAssertTrue(app.buttons["setupGuideLink"].waitForExistence(timeout: 15))
         // Getting Started sits above Money, so scroll the rest of Settings into view.
-        let applePayImport = app.buttons["Apple Pay Import"]
+        let applePayImport = app.buttons["applePayImportLink"]
         for _ in 0..<4 where !applePayImport.exists {
             app.swipeUp()
         }

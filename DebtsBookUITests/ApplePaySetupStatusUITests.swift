@@ -35,7 +35,7 @@ final class ApplePaySetupStatusUITests: XCTestCase {
     }
 
     private func text(containing value: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", value)).firstMatch
     }
 
     func testNotSetUpShowsSteps() {
