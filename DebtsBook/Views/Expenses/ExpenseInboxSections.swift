@@ -91,7 +91,6 @@ struct ExpenseInboxSections: View {
                             .dbSecondaryButton()
                             .accessibilityIdentifier("undoAutoLog")
                         }
-                        .accessibilityIdentifier("autoLoggedRow")
                     }
                     .dbCardRow()
                 } header: {

@@ -70,7 +70,6 @@ struct ApplePayImportView: View {
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("stopAutoLog")
                 }
-                .accessibilityIdentifier("autoLogRule")
             }
         } header: {
             SectionLabel("Logged automatically")

@@ -70,8 +70,10 @@ final class AutoLogUITests: XCTestCase {
         app.buttons["tab.settings"].tap()
         let link = app.buttons["applePayImportLink"]
         XCTAssertTrue(link.waitForExistence(timeout: 15))
-        // The row can start under the floating tab bar; scroll it clear before tapping.
-        app.swipeUp()
+        // The setup card pushes the row below the fold; scroll until it can be tapped.
+        for _ in 0..<5 where !link.isHittable {
+            app.swipeUp()
+        }
         link.tap()
 
         let stop = app.buttons["stopAutoLog"]
