@@ -68,12 +68,14 @@ final class AutoLogUITests: XCTestCase {
     func testSettingsListsTrustedShops() {
         launch(["-autoLogTrusted"])
         app.buttons["tab.settings"].tap()
+        XCTAssertTrue(app.buttons["securityLink"].waitForExistence(timeout: 15))
+        // The setup card pushes the row below the fold, and List only loads rows near the screen:
+        // scroll until it's there and can be tapped.
         let link = app.buttons["applePayImportLink"]
-        XCTAssertTrue(link.waitForExistence(timeout: 15))
-        // The setup card pushes the row below the fold; scroll until it can be tapped.
-        for _ in 0..<5 where !link.isHittable {
+        for _ in 0..<6 where !(link.exists && link.isHittable) {
             app.swipeUp()
         }
+        XCTAssertTrue(link.waitForExistence(timeout: 15))
         link.tap()
 
         let stop = app.buttons["stopAutoLog"]
