@@ -25,6 +25,7 @@ struct ExpensesView: View {
     @State private var offset = 0
     @State private var showingPeriodPicker = false
     @State private var showingReview = false
+    @State private var router = NotificationRouter.shared
     @State private var showingNewBudget = false
     @State private var showingSetup = false
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
@@ -162,6 +163,15 @@ struct ExpensesView: View {
             }
             .onChange(of: tabReselectCount) {
                 path.removeAll()
+            }
+            // Runs on appear too: a tap that cold-launches the app sets this before the tab exists.
+            .task(id: router.opensReview) {
+                guard router.opensReview else { return }
+                router.opensReview = false
+                // Everything may have been reviewed since the reminder went out.
+                if reviewCount > 0 {
+                    showingReview = true
+                }
             }
             .sheet(isPresented: $showingPeriodPicker) {
                 PeriodPicker(range: range, selected: overview.interval, spendingDates: spendingDates, allowsRangeChange: true, availableFrom: expenses.last?.date) { chosenRange, date in

@@ -25,6 +25,14 @@ enum TestModelContainer {
             configurations: .init(isStoredInMemoryOnly: true)
         )
         container.mainContext.insert(PendingExpense(merchant: "Countdown", amount: Decimal(string: "42.50")!, cardName: "Visa"))
+        // Payments left unreviewed for days, and notifications off, for the review reminder.
+        if ProcessInfo.processInfo.arguments.contains("-reviewReminders") {
+            UserDefaults.standard.removeObject(forKey: NotificationService.enabledKey)
+            UserDefaults.standard.removeObject(forKey: NotificationService.pendingReviewKey)
+            let day: TimeInterval = 24 * 60 * 60
+            container.mainContext.insert(PendingExpense(merchant: "Starbucks", amount: Decimal(string: "6.50")!, cardName: "Visa", date: Date().addingTimeInterval(-4 * day)))
+            container.mainContext.insert(PendingExpense(merchant: "Corner Dairy", amount: 3, cardName: "Visa", date: Date().addingTimeInterval(-5 * day)))
+        }
         // Several payments at once: Countdown and Starbucks have history, Corner Dairy doesn't.
         if ProcessInfo.processInfo.arguments.contains("-pendingBatch") {
             let groceries = ExpenseGroup(name: "Groceries")

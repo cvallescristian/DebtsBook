@@ -115,6 +115,9 @@ struct MainTabView: View {
             showingFriendRequests = true
         case .activity:
             openActivity()
+        case .pendingReview:
+            selectedTab = .expenses
+            router.opensReview = true
         case .expense(let remoteID):
             if let expense = expense(remoteID: remoteID) {
                 notifiedExpense = expense
