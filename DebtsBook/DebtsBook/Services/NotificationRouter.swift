@@ -9,6 +9,8 @@ nonisolated enum NotificationRoute: Equatable {
     case friend(connectionID: UUID)
     case friendRequests
     case activity
+    /// The Review sheet, from the weekly reminder about pending payments (sent on this device).
+    case pendingReview
 
     init(userInfo: [AnyHashable: Any]) {
         let type = userInfo["type"] as? String
@@ -36,6 +38,8 @@ nonisolated enum NotificationRoute: Equatable {
         case "friendRequest":
             // Opens the requests sheet: accepting is always an explicit tap there.
             self = .friendRequests
+        case ReviewReminder.routeType:
+            self = .pendingReview
         default:
             // "deleted" has no expense left to open; unknown types fall back to the log too.
             self = .activity
@@ -51,6 +55,8 @@ final class NotificationRouter {
     var pendingRoute: NotificationRoute?
     /// A friend page the Friends tab should open, cleared by FriendView once it has.
     var friendToOpen: Friend?
+    /// Asks the Expenses tab to open the Review sheet, cleared by ExpensesView once it has.
+    var opensReview = false
 
     private init() {}
 }

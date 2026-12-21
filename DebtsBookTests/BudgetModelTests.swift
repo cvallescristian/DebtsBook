@@ -993,6 +993,6 @@ struct SecuritySettingsTests {
         #expect(NotificationSummary.text(enabled: false, defaults: defaults) == "Off")
         #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "On")
         defaults.set(false, forKey: NotificationService.remindersKey)
-        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "5 of 6 on")
+        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "6 of 7 on")
     }
 }

@@ -36,6 +36,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     static let friendRequestsKey = "notifyFriendRequests"
     static let remindersKey = "notifyReminders"
     static let budgetsKey = "notifyBudgets"
+    /// ReviewReminder is scheduled on this device, so this switch has no server column.
+    static let pendingReviewKey = "notifyPendingReview"
     private static let tokenKey = "apnsDeviceToken"
 
     private let client = SupabaseManager.shared.client
