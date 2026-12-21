@@ -19,6 +19,11 @@ class PendingExpense {
 
     /// Shortcuts passes the amount as formatted text ("$12.50", "NZ$1,234.50", "12,50 €").
     /// The last "." or "," is the decimal separator when two or fewer digits follow it.
+    /// True when a Shortcuts run passed no amount at all (an extra Wallet automation run).
+    static func isBlankAmount(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     static func parseAmount(_ text: String) -> Decimal? {
         let kept = text.filter { $0.isNumber || $0 == "." || $0 == "," }
         guard kept.contains(where: \.isNumber) else { return nil }

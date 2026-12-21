@@ -27,6 +27,16 @@ struct PendingExpenseTests {
         #expect(PendingExpense.parseAmount(text) == expected)
     }
 
+    @Test(arguments: ["", " ", "\n"])
+    func treatsEmptyAmountAsBlank(text: String) {
+        #expect(PendingExpense.isBlankAmount(text))
+    }
+
+    @Test(arguments: ["$12.50", "free", "$"])
+    func treatsAnyTextAsNotBlank(text: String) {
+        #expect(!PendingExpense.isBlankAmount(text))
+    }
+
     @Test func rejectsTextWithoutDigits() {
         #expect(PendingExpense.parseAmount("") == nil)
         #expect(PendingExpense.parseAmount("free") == nil)

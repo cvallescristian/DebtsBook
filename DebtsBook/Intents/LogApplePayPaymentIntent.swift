@@ -30,6 +30,11 @@ struct LogApplePayPaymentIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // Wallet sometimes runs the automation an extra time with no amount, next to the real run.
+        // Skip that run quietly instead of showing an error notification.
+        if PendingExpense.isBlankAmount(amount) {
+            return .result()
+        }
         guard let value = PendingExpense.parseAmount(amount), value > 0 else {
             throw InvalidAmountError(amount: amount)
         }
