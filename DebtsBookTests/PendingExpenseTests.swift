@@ -92,6 +92,84 @@ struct PendingExpenseTests {
     }
 }
 
+/// Runs of the Shortcuts action, including half-linked automations.
+@MainActor
+struct ApplePayCaptureTests {
+
+    private let now = Date()
+
+    private func makeContext() throws -> ModelContext {
+        let context = TestModelContainer.shared.mainContext
+        for pending in try context.fetch(FetchDescriptor<PendingExpense>()) {
+            context.delete(pending)
+        }
+        return context
+    }
+
+    private func makeDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "ApplePayCaptureTests.\(UUID().uuidString)")!
+    }
+
+    @Test func completeRunIsSavedWithoutAProblem() throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        #expect(ApplePayCapture.log(merchant: " Countdown ", amount: "$12.50", card: "Visa", at: now, defaults: store, to: context))
+        let saved = try context.fetch(FetchDescriptor<PendingExpense>())
+        #expect(saved.first?.merchant == "Countdown")
+        #expect(saved.first?.amount == Decimal(string: "12.50"))
+        #expect(ApplePayCaptureStatus.load(from: store) == ApplePayCaptureStatus(lastDate: now, lastMerchant: "Countdown"))
+    }
+
+    @Test(arguments: [nil, "", " "] as [String?])
+    func missingMerchantStillSavesThePayment(merchant: String?) throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        #expect(ApplePayCapture.log(merchant: merchant, amount: "$12.50", card: nil, at: now, defaults: store, to: context))
+        #expect(try context.fetch(FetchDescriptor<PendingExpense>()).first?.merchant == "Apple Pay")
+        #expect(ApplePayCaptureStatus.load(from: store).problem == .merchantMissing)
+    }
+
+    @Test(arguments: [nil, "", "\n"] as [String?])
+    func missingAmountIsFlaggedBeforeAnyPaymentArrived(amount: String?) throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        #expect(!ApplePayCapture.log(merchant: "Countdown", amount: amount, card: nil, at: now, defaults: store, to: context))
+        #expect(try context.fetchCount(FetchDescriptor<PendingExpense>()) == 0)
+        #expect(ApplePayCaptureStatus.load(from: store).problem == .amountMissing)
+    }
+
+    @Test func extraEmptyRunIsIgnoredWhilePaymentsArrive() throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        ApplePayCapture.log(merchant: "Countdown", amount: "$12.50", card: nil, at: now, defaults: store, to: context)
+        ApplePayCapture.log(merchant: nil, amount: "", card: nil, at: now.addingTimeInterval(5), defaults: store, to: context)
+        #expect(try context.fetchCount(FetchDescriptor<PendingExpense>()) == 1)
+        #expect(ApplePayCaptureStatus.load(from: store).problem == nil)
+    }
+
+    @Test func amountWithoutDigitsIsFlagged() throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        #expect(!ApplePayCapture.log(merchant: "Countdown", amount: "Countdown", card: nil, at: now, defaults: store, to: context))
+        #expect(ApplePayCaptureStatus.load(from: store).problem == .amountUnreadable)
+    }
+
+    @Test func zeroAmountIsIgnored() throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        #expect(!ApplePayCapture.log(merchant: "Bus", amount: "$0.00", card: nil, at: now, defaults: store, to: context))
+        #expect(ApplePayCaptureStatus.load(from: store) == ApplePayCaptureStatus())
+    }
+
+    @Test func nextCompletePaymentClearsTheProblem() throws {
+        let context = try makeContext()
+        let store = makeDefaults()
+        ApplePayCapture.log(merchant: nil, amount: "$12.50", card: nil, at: now, defaults: store, to: context)
+        ApplePayCapture.log(merchant: "Countdown", amount: "$8.00", card: nil, at: now.addingTimeInterval(60), defaults: store, to: context)
+        #expect(ApplePayCaptureStatus.load(from: store).problem == nil)
+    }
+}
+
 @MainActor
 struct PendingQuickLogTests {
 

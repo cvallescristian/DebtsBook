@@ -33,6 +33,25 @@ enum ApplePaySetupGuide {
         ]
     }
 
+    /// What went wrong, in the words of the Apple Pay Import screen.
+    static func explanation(for problem: ApplePayCaptureStatus.Problem) -> String {
+        switch problem {
+        case .amountMissing: "The automation ran, but DebtsBook didn't get an amount, so nothing was saved."
+        case .amountUnreadable: "The automation ran, but the Amount it sent wasn't a number, so nothing was saved."
+        case .merchantMissing: "Your last payment was saved as \"\(ApplePayCapture.unknownMerchant)\" because it came without a merchant name."
+        }
+    }
+
+    static func fixSteps(for problem: ApplePayCaptureStatus.Problem, iOSMajor: Int) -> [String] {
+        let field = problem == .merchantMissing ? "Merchant" : "Amount"
+        let source = usesDescribeBox(iOSMajor: iOSMajor) ? "the Transaction" : "Shortcut Input"
+        return [
+            "In Shortcuts, open Automation and edit the one that runs Log Apple Pay Payment.",
+            "Tap \(field) and link it to \(source)'s \(field).",
+            "Pay with Apple Pay. This message goes away when a payment arrives complete.",
+        ]
+    }
+
     /// This device's iOS version, or the UI test override.
     static func currentIOSMajor(defaults: UserDefaults = .standard) -> Int {
         if TestModelContainer.isUITesting, defaults.integer(forKey: versionOverrideKey) > 0 {
