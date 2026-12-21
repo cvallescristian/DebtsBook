@@ -63,7 +63,7 @@ struct ExpenseNewView: View {
                 if let pending, !appliedHistory {
                     appliedHistory = true
                     if let usual = ExpenseSuggestions.usual(for: pending.merchant, in: expenses) {
-                        draft.applyHistory(usual)
+                        draft.applyPendingHistory(usual)
                     }
                 }
             }
