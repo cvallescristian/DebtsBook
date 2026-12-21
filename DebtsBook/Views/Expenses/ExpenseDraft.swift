@@ -37,6 +37,22 @@ final class ExpenseDraft {
 
     init() {}
 
+    /// A new expense from a pending card payment: its title, amount, currency and date, plus how
+    /// you usually log that merchant. A foreign payment uses the last saved rate, if there is one.
+    init(pending: PendingExpense, usual: ExpenseSuggestion? = nil) {
+        title = pending.merchant
+        amountText = Self.text(for: pending.amount)
+        date = pending.date
+        useCurrency(pending.currencyCode)
+        currencyChosen = true
+        if let code = currencyCode, let quote = ExchangeRateService.shared.cachedQuote(from: code, to: AppCurrency.code, on: date) {
+            applyQuote(quote, for: code)
+        }
+        if let usual {
+            applyHistory(usual)
+        }
+    }
+
     init(expense: Expense) {
         title = expense.title
         amountText = Self.text(for: expense.amount)

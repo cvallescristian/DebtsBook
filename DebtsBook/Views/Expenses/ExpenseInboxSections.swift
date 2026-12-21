@@ -9,6 +9,7 @@ struct ExpenseInboxSections: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query(sort: \PendingExpense.date, order: .reverse) private var pendingExpenses: [PendingExpense]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
+    @Query(sort: \Friend.name) private var friends: [Friend]
     @AppStorage(ApplePayCaptureStatus.firstCaptureSeenKey) private var firstCaptureSeen = false
 
     /// The first payment the automation delivered: say the setup works, once.
@@ -29,35 +30,39 @@ struct ExpenseInboxSections: View {
                             firstCaptureSeen = true
                         }
                     }
+                    let usuals = usualChoices()
+                    if suggestedCount(usuals) >= 2 {
+                        Button("Log \(suggestedCount(usuals)) as usual", systemImage: "checkmark.circle") {
+                            logAllSuggested(usuals)
+                        }
+                        .accessibilityIdentifier("logAllSuggested")
+                        .dbCardRow()
+                    }
                     ForEach(pendingExpenses) { pending in
-                        Button {
-                            loggingPending = pending
-                        } label: {
-                            PendingExpenseRow(pending: pending)
-                        }
-                        .tint(.primary)
-                        .accessibilityIdentifier("pendingExpenseRow")
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                DataStore.delete(pending, from: modelContext)
-                            } label: {
-                                Label("Dismiss", systemImage: "xmark")
+                        pendingRow(pending, usual: usuals[pending.persistentModelID])
+                            .tint(.primary)
+                            .accessibilityIdentifier("pendingExpenseRow")
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    DataStore.delete(pending, from: modelContext)
+                                } label: {
+                                    Label("Dismiss", systemImage: "xmark")
+                                }
                             }
-                        }
-                        .swipeActions(edge: .leading) {
-                            Button {
-                                loggingPending = pending
-                            } label: {
-                                Label("Log", systemImage: "square.and.pencil")
+                            .swipeActions(edge: .leading) {
+                                Button {
+                                    loggingPending = pending
+                                } label: {
+                                    Label("Log", systemImage: "square.and.pencil")
+                                }
+                                .tint(Color.dbAccent)
                             }
-                            .tint(Color.dbAccent)
-                        }
                     }
                     .dbCardRow()
                 } header: {
                     SectionLabel("Pending · \(pendingExpenses.count)")
                 } footer: {
-                    Text("Tap to log as an expense, or swipe to dismiss.")
+                    Text("Tap to log it, or swipe to dismiss.")
                 }
             }
 
@@ -89,6 +94,105 @@ struct ExpenseInboxSections: View {
             }
         }
     }
+
+    // MARK: - One-tap logging
+
+    /// How each pending payment's merchant is usually logged, read once per redraw.
+    private func usualChoices() -> [PersistentIdentifier: ExpenseSuggestion] {
+        var result: [PersistentIdentifier: ExpenseSuggestion] = [:]
+        for pending in pendingExpenses {
+            result[pending.persistentModelID] = ExpenseSuggestions.usual(for: pending.merchant, in: expenses)
+        }
+        return result
+    }
+
+    /// The expense one tap would save; nil when it needs the full form (a foreign payment with
+    /// no saved rate, or a friend who's gone).
+    private func quickDraft(_ pending: PendingExpense, usual: ExpenseSuggestion?, budget: BudgetChoice = .usual) -> ExpenseDraft? {
+        let draft = ExpenseDraft(pending: pending, usual: budget == .usual ? usual : nil)
+        if case .group(let id) = budget {
+            draft.groupID = id
+        }
+        return draft.isValid ? draft : nil
+    }
+
+    /// Payments whose usual choice includes a budget: the ones "Log all" files.
+    private func suggestedCount(_ usuals: [PersistentIdentifier: ExpenseSuggestion]) -> Int {
+        pendingExpenses.filter { pending in
+            guard let usual = usuals[pending.persistentModelID], usual.group != nil else { return false }
+            return quickDraft(pending, usual: usual) != nil
+        }.count
+    }
+
+    private func logAllSuggested(_ usuals: [PersistentIdentifier: ExpenseSuggestion]) {
+        for pending in pendingExpenses {
+            guard let usual = usuals[pending.persistentModelID], usual.group != nil,
+                  let draft = quickDraft(pending, usual: usual) else { continue }
+            saveNewExpense(from: draft, friends: friends, groups: groups, replacing: pending, in: modelContext)
+        }
+    }
+
+    private func log(_ pending: PendingExpense, usual: ExpenseSuggestion?, budget: BudgetChoice) {
+        guard let draft = quickDraft(pending, usual: usual, budget: budget) else {
+            loggingPending = pending
+            return
+        }
+        saveNewExpense(from: draft, friends: friends, groups: groups, replacing: pending, in: modelContext)
+    }
+
+    /// A menu of one-tap choices when there's something to choose; otherwise tapping opens the form.
+    @ViewBuilder
+    private func pendingRow(_ pending: PendingExpense, usual: ExpenseSuggestion?) -> some View {
+        let canQuickLog = quickDraft(pending, usual: nil, budget: .none) != nil
+        if canQuickLog && (usual != nil || !groups.isEmpty) {
+            Menu {
+                if let usual, quickDraft(pending, usual: usual) != nil {
+                    Button(Self.usualTitle(usual), systemImage: "checkmark.circle") {
+                        log(pending, usual: usual, budget: .usual)
+                    }
+                }
+                Section("Just me") {
+                    ForEach(groups) { group in
+                        Button(group.name) {
+                            log(pending, usual: usual, budget: .group(group.persistentModelID))
+                        }
+                    }
+                    Button("No budget") {
+                        log(pending, usual: usual, budget: .none)
+                    }
+                }
+                Button("Edit details…", systemImage: "square.and.pencil") {
+                    loggingPending = pending
+                }
+            } label: {
+                PendingExpenseRow(pending: pending)
+            }
+        } else {
+            Button {
+                loggingPending = pending
+            } label: {
+                PendingExpenseRow(pending: pending)
+            }
+        }
+    }
+
+    static func usualTitle(_ usual: ExpenseSuggestion) -> String {
+        var place = usual.group?.name ?? ""
+        if let label = usual.label {
+            place += " › \(label.name)"
+        }
+        if let friend = usual.friend, AuthService.shared.isSignedIn {
+            return place.isEmpty ? "Log with \(friend.name)" : "Log to \(place) with \(friend.name)"
+        }
+        return place.isEmpty ? "Log as usual" : "Log to \(place)"
+    }
+}
+
+/// Where a one-tap log goes: how you usually log the merchant, a budget just for you, or no budget.
+private enum BudgetChoice: Equatable {
+    case usual
+    case group(PersistentIdentifier)
+    case none
 }
 
 /// Shown above the first captured payment until the person closes it.
