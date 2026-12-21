@@ -71,6 +71,19 @@ enum TestModelContainer {
             shop.sourceMerchant = "Countdown"
             container.mainContext.insert(shop)
         }
+        // Auto-log: none by default. -autoLogHistory logs Countdown 3 times in Groceries (enough for the
+        // offer); -autoLogTrusted also trusts Countdown, so the pending Countdown is logged on launch.
+        AutoLogRules.reset()
+        if arguments.contains("-autoLogHistory") || arguments.contains("-autoLogTrusted") {
+            let groceries = ExpenseGroup(name: "Groceries")
+            container.mainContext.insert(groceries)
+            for daysAgo in [7.0, 14, 21] {
+                container.mainContext.insert(Expense(title: "Countdown", amount: 80, group: groceries, date: Date().addingTimeInterval(-daysAgo * 24 * 60 * 60)))
+            }
+        }
+        if arguments.contains("-autoLogTrusted") {
+            AutoLogRules.trust("Countdown")
+        }
         if ProcessInfo.processInfo.arguments.contains("-accountSwitch") {
             let friend = Friend(name: "Sam")
             container.mainContext.insert(friend)

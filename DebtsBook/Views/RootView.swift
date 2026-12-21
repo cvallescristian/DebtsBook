@@ -63,6 +63,7 @@ struct RootView: View {
                     isUnlocked = false
                 }
                 backgroundedAt = nil
+                AutoLog.run(in: modelContext)
                 Task { await SyncCoordinator.syncAll(into: modelContext) }
                 // UI tests open the sheet by backgrounding and reopening the app, so the test
                 // decides when it appears instead of a timer racing a slow simulator.

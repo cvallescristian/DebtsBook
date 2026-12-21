@@ -12,6 +12,8 @@ class PendingExpense {
     /// The currency the payment was made in when it isn't the home one (ISO code, e.g. "EUR");
     /// nil is the home currency. `amount` is then in this currency, not converted.
     var currencyCode: String?
+    /// Put back with Undo after it was logged automatically: wait for you instead of logging it again.
+    var skipAutoLog: Bool = false
 
     init(merchant: String, amount: Decimal, cardName: String? = nil, date: Date = Date(), currencyCode: String? = nil) {
         self.merchant = merchant
