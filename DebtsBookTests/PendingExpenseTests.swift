@@ -268,6 +268,92 @@ struct PendingQuickLogTests {
 }
 
 @MainActor
+struct AutoLogTests {
+
+    private func makeDefaults() -> UserDefaults {
+        let defaults = UserDefaults(suiteName: "AutoLogTests")!
+        AutoLogRules.reset(defaults)
+        return defaults
+    }
+
+    private func history(_ count: Int, in group: ExpenseGroup?, friend: Friend? = nil) -> [Expense] {
+        (0..<count).map { Expense(title: "AutoTest Mart", amount: 20, friend: friend, group: group, date: Date().addingTimeInterval(Double(-$0 - 1) * 86_400)) }
+    }
+
+    @Test func offersAfterThreeUsesInABudget() {
+        let defaults = makeDefaults()
+        let food = ExpenseGroup(name: "Food")
+        let twice = ExpenseSuggestions.usual(for: "AutoTest Mart", in: history(2, in: food))
+        let thrice = ExpenseSuggestions.usual(for: "AutoTest Mart", in: history(3, in: food))
+        let noBudget = ExpenseSuggestions.usual(for: "AutoTest Mart", in: history(3, in: nil))
+        let shared = ExpenseSuggestions.usual(for: "AutoTest Mart", in: history(3, in: food, friend: Friend(name: "Ana")))
+        #expect(!AutoLogRules.shouldOffer(merchant: "AutoTest Mart", usual: twice, defaults: defaults))
+        #expect(AutoLogRules.shouldOffer(merchant: "AutoTest Mart", usual: thrice, defaults: defaults))
+        #expect(!AutoLogRules.shouldOffer(merchant: "AutoTest Mart", usual: noBudget, defaults: defaults))
+        #expect(!AutoLogRules.shouldOffer(merchant: "AutoTest Mart", usual: shared, defaults: defaults))
+
+        AutoLogRules.decline("autotest  mart", defaults: defaults)
+        #expect(!AutoLogRules.shouldOffer(merchant: "AutoTest Mart", usual: thrice, defaults: defaults))
+    }
+
+    @Test func stoppingAShopRemovesItAndDoesntOfferAgain() {
+        let defaults = makeDefaults()
+        AutoLogRules.trust(" AutoTest Mart ", defaults: defaults)
+        #expect(AutoLogRules.trusted(defaults) == ["autotest mart": "AutoTest Mart"])
+        AutoLogRules.stopTrusting("AutoTest Mart", defaults: defaults)
+        #expect(AutoLogRules.trusted(defaults).isEmpty)
+        #expect(AutoLogRules.isDeclined("AutoTest Mart", defaults: defaults))
+    }
+
+    @Test func runLogsTrustedShopsAndUndoPutsItBack() throws {
+        let defaults = makeDefaults()
+        let context = TestModelContainer.shared.mainContext
+        let food = ExpenseGroup(name: "AutoTest Food")
+        context.insert(food)
+        let past = history(3, in: food)
+        past.forEach { context.insert($0) }
+        let trusted = PendingExpense(merchant: "AutoTest Mart", amount: 12)
+        let other = PendingExpense(merchant: "AutoTest Other", amount: 5)
+        context.insert(trusted)
+        context.insert(other)
+        try context.save()
+
+        #expect(AutoLog.run(in: context, defaults: defaults) == 0)
+        AutoLogRules.trust("AutoTest Mart", defaults: defaults)
+        #expect(AutoLog.run(in: context, defaults: defaults) == 1)
+
+        let logged = try #require(try context.fetch(FetchDescriptor<Expense>()).first { $0.isAutoLogged && $0.title == "AutoTest Mart" })
+        #expect(logged.amount == 12)
+        #expect(logged.group?.name == "AutoTest Food")
+        #expect(logged.sourceMerchant == "AutoTest Mart")
+        #expect(AutoLog.recent([logged]).count == 1)
+        #expect(AutoLog.recent([logged], now: Date().addingTimeInterval(4 * 86_400)).isEmpty)
+        let pendingMerchants = try context.fetch(FetchDescriptor<PendingExpense>()).map(\.merchant)
+        #expect(pendingMerchants.contains("AutoTest Other"))
+        #expect(!pendingMerchants.contains("AutoTest Mart"))
+
+        AutoLog.undo(logged, in: context)
+        let back = try #require(try context.fetch(FetchDescriptor<PendingExpense>()).first { $0.merchant == "AutoTest Mart" })
+        #expect(back.amount == 12)
+        #expect(back.skipAutoLog)
+        // Put back by Undo: it waits for you instead of being logged again.
+        #expect(AutoLog.run(in: context, defaults: defaults) == 0)
+
+        for pending in try context.fetch(FetchDescriptor<PendingExpense>()) where pending.merchant.hasPrefix("AutoTest") {
+            context.delete(pending)
+        }
+        for activity in try context.fetch(FetchDescriptor<Activity>()) where activity.expenseTitle == "AutoTest Mart" {
+            context.delete(activity)
+        }
+        for expense in try context.fetch(FetchDescriptor<Expense>()) where expense.title == "AutoTest Mart" {
+            context.delete(expense)
+        }
+        context.delete(food)
+        try context.save()
+    }
+}
+
+@MainActor
 struct ExpenseRefundTests {
 
     private let now = Date()

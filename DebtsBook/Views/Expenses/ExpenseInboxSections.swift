@@ -13,6 +13,8 @@ struct ExpenseInboxSections: View {
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query(sort: \Friend.name) private var friends: [Friend]
     @AppStorage(ApplePayCaptureStatus.firstCaptureSeenKey) private var firstCaptureSeen = false
+    /// Bumped after an auto-log answer so the offer, kept in UserDefaults, redraws.
+    @State private var rulesVersion = 0
 
     /// The first payment the automation delivered: say the setup works, once.
     private var showsFirstCaptureNote: Bool {
@@ -40,6 +42,17 @@ struct ExpenseInboxSections: View {
                         .accessibilityIdentifier("logAllSuggested")
                         .dbCardRow()
                     }
+                    if let offer = autoLogOffer(usuals) {
+                        AutoLogOfferRow(merchant: offer.pending.merchant, budget: offer.usual.group?.name ?? "", count: offer.usual.count) {
+                            AutoLogRules.trust(offer.pending.merchant)
+                            AutoLog.run(in: modelContext)
+                            rulesVersion += 1
+                        } onDecline: {
+                            AutoLogRules.decline(offer.pending.merchant)
+                            rulesVersion += 1
+                        }
+                        .dbCardRow()
+                    }
                     ForEach(pendingExpenses) { pending in
                         pendingRow(pending, usual: usuals[pending.persistentModelID])
                             .tint(.primary)
@@ -65,6 +78,27 @@ struct ExpenseInboxSections: View {
                     SectionLabel("Pending · \(pendingExpenses.count)")
                 } footer: {
                     Text("Tap to log it, or swipe to dismiss.")
+                }
+            }
+
+            let autoLogged = AutoLog.recent(expenses)
+            if !autoLogged.isEmpty {
+                Section {
+                    ForEach(autoLogged) { expense in
+                        HStack(spacing: DBMetrics.rowSpacing) {
+                            ExpenseRow(expense: expense, showsDate: false)
+                            Button("Undo", systemImage: "arrow.uturn.backward") {
+                                AutoLog.undo(expense, in: modelContext)
+                            }
+                            .dbSecondaryButton()
+                            .accessibilityIdentifier("undoAutoLog")
+                        }
+                    }
+                    .dbCardRow()
+                } header: {
+                    SectionLabel("Logged automatically · \(autoLogged.count)")
+                } footer: {
+                    Text("Logged the way you usually log these shops. Undo puts one back in Pending. Manage shops in Settings › Apple Pay Import.")
                 }
             }
 
@@ -106,6 +140,18 @@ struct ExpenseInboxSections: View {
             result[pending.persistentModelID] = ExpenseSuggestions.usual(for: pending.merchant, in: expenses)
         }
         return result
+    }
+
+    /// The first pending payment whose shop could be logged automatically from now on.
+    private func autoLogOffer(_ usuals: [PersistentIdentifier: ExpenseSuggestion]) -> (pending: PendingExpense, usual: ExpenseSuggestion)? {
+        _ = rulesVersion
+        for pending in pendingExpenses {
+            if let usual = usuals[pending.persistentModelID], AutoLogRules.shouldOffer(merchant: pending.merchant, usual: usual),
+               quickDraft(pending, usual: usual) != nil {
+                return (pending, usual)
+            }
+        }
+        return nil
     }
 
     /// The expense one tap would save; nil when it needs the full form (a foreign payment with
@@ -329,5 +375,35 @@ private struct PendingExpenseRow: View {
         let date = pending.date.formatted(date: .abbreviated, time: .shortened)
         guard let card = pending.cardName, !card.isEmpty else { return date }
         return "\(card) · \(date)"
+    }
+}
+
+/// "Always log Countdown to Groceries automatically?" once a shop is always logged the same way.
+private struct AutoLogOfferRow: View {
+    let merchant: String
+    let budget: String
+    let count: Int
+    let onAccept: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Always log \(merchant) to \(budget) automatically?", systemImage: "bolt.fill")
+                .font(.subheadline.weight(.semibold))
+            Text("You've logged it there \(count) times. Each one shows here for a few days with Undo, and you can stop anytime in Settings.")
+                .font(.footnote)
+                .foregroundStyle(Color.dbMuted)
+            HStack {
+                Button("Always", systemImage: "bolt.fill", action: onAccept)
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("autoLogAlways")
+                Button("Not now", systemImage: "xmark", action: onDecline)
+                    .dbSecondaryButton()
+                    .accessibilityIdentifier("autoLogNotNow")
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("autoLogOffer")
     }
 }

@@ -16,10 +16,14 @@ struct ApplePayImportView: View {
     @State private var status = ApplePayCaptureStatus.load()
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsSteps = false
+    @State private var autoLogged = AutoLogRules.trusted()
 
     var body: some View {
         Form {
             statusSection
+            if !autoLogged.isEmpty {
+                autoLogSection
+            }
             if let problem = status.problem {
                 fixSection(problem)
             } else if status.state() == .quiet {
@@ -69,6 +73,32 @@ struct ApplePayImportView: View {
             if problem == .amountMissing {
                 Text("Tapped ▶︎ in Shortcuts to test? That runs without a payment, so you can ignore this.")
             }
+        }
+        .dbCardRow()
+    }
+
+    /// Shops logged without review; offered in To review once a shop is always logged the same way.
+    private var autoLogSection: some View {
+        Section {
+            ForEach(autoLogged.sorted { $0.value.localizedCaseInsensitiveCompare($1.value) == .orderedAscending }, id: \.key) { entry in
+                let merchant = entry.value
+                HStack {
+                    Label(merchant, systemImage: "bolt.fill")
+                    Spacer()
+                    Button(role: .destructive) {
+                        AutoLogRules.stopTrusting(merchant)
+                        autoLogged = AutoLogRules.trusted()
+                    } label: {
+                        DestructiveLabel("Stop", systemImage: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("stopAutoLog")
+                }
+            }
+        } header: {
+            SectionLabel("Logged automatically")
+        } footer: {
+            Text("Payments from these shops are logged the way you usually log them, and show in To review for a few days with Undo.")
         }
         .dbCardRow()
     }

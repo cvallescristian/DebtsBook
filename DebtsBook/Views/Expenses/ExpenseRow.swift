@@ -56,6 +56,11 @@ struct ExpenseRow: View {
                         .foregroundStyle(Color.dbMuted)
                         .lineLimit(1)
                 }
+                if expense.isAutoLogged {
+                    Image(systemName: "bolt.fill")
+                        .foregroundStyle(Color.dbMuted)
+                        .accessibilityLabel("Logged automatically")
+                }
                 SyncIcon(item: expense)
                 Spacer()
                 if let paid = expense.foreignAmountText {

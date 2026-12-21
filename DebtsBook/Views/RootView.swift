@@ -65,6 +65,7 @@ struct RootView: View {
                     isUnlocked = false
                 }
                 backgroundedAt = nil
+                AutoLog.run(in: modelContext)
                 ReviewReminder.refresh(from: modelContext)
                 Task { await PaymentNotification.removeOutdated(context: modelContext) }
                 Task { await SyncCoordinator.syncAll(into: modelContext) }

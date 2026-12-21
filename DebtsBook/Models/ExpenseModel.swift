@@ -46,6 +46,8 @@ class Expense {
     /// payment, so the next payment there matches even after you renamed this expense. Device and local
     /// backup only: it isn't synced.
     var sourceMerchant: String?
+    /// Logged without review from a shop you trusted (`AutoLog`); To review offers Undo for a few days.
+    var isAutoLogged: Bool = false
 
     init(title: String, amount: Decimal, friend: Friend? = nil, group: ExpenseGroup? = nil, paidByMe: Bool = true, splitType: SplitType = .equally, date: Date = Date(), comment: String? = nil) {
         self.title = title
