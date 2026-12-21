@@ -33,9 +33,11 @@ struct LogApplePayPaymentIntent: AppIntent {
         guard let value = PendingExpense.parseAmount(amount), value > 0 else {
             throw InvalidAmountError(amount: amount)
         }
-        let name = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "Apple Pay" : trimmed
+        ApplePayCaptureStatus.recordCapture(merchant: name)
         PendingExpense.add(
-            merchant: name.isEmpty ? "Apple Pay" : name,
+            merchant: name,
             amount: value,
             cardName: card,
             to: AppModelContainer.shared.mainContext

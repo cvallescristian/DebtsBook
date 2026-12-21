@@ -9,6 +9,12 @@ struct ExpenseInboxSections: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query(sort: \PendingExpense.date, order: .reverse) private var pendingExpenses: [PendingExpense]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
+    @AppStorage(ApplePayCaptureStatus.firstCaptureSeenKey) private var firstCaptureSeen = false
+
+    /// The first payment the automation delivered: say the setup works, once.
+    private var showsFirstCaptureNote: Bool {
+        !firstCaptureSeen && ApplePayCaptureStatus.load().lastDate != nil
+    }
 
     private var toCategorize: [Expense] {
         expenses.filter(\.needsCategorizing)
@@ -18,6 +24,11 @@ struct ExpenseInboxSections: View {
         Group {
             if !pendingExpenses.isEmpty {
                 Section {
+                    if showsFirstCaptureNote {
+                        FirstCaptureNote {
+                            firstCaptureSeen = true
+                        }
+                    }
                     ForEach(pendingExpenses) { pending in
                         Button {
                             loggingPending = pending
@@ -76,6 +87,32 @@ struct ExpenseInboxSections: View {
                     Text("Tap to pick a budget so your share counts in Expenses, or swipe to skip.")
                 }
             }
+        }
+    }
+}
+
+/// Shown above the first captured payment until the person closes it.
+private struct FirstCaptureNote: View {
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title3)
+                .foregroundStyle(Color.dbPositive)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Apple Pay Import works!")
+                    .font(.subheadline.weight(.semibold))
+                Text("Each Apple Pay payment you make will show up here, ready to log.")
+                    .font(.caption)
+                    .foregroundStyle(Color.dbMuted)
+            }
+            Spacer(minLength: 0)
+            Button("Got it", systemImage: "xmark", action: onClose)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(Color.dbMuted)
+                .accessibilityIdentifier("firstCaptureNoteClose")
         }
     }
 }
