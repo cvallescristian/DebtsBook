@@ -110,6 +110,9 @@ struct ExpenseInboxSections: View {
     /// no saved rate, or a friend who's gone).
     private func quickDraft(_ pending: PendingExpense, usual: ExpenseSuggestion?, budget: BudgetChoice = .usual) -> ExpenseDraft? {
         let draft = ExpenseDraft(pending: pending, usual: budget == .usual ? usual : nil)
+        if let usual {
+            draft.useUsualName(usual)
+        }
         switch budget {
         case .usual, .none:
             break

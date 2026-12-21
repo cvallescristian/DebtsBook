@@ -56,6 +56,8 @@ private struct BackupExpense: Codable {
     var foreignCurrency: String?
     var exchangeRate: Decimal?
     var feePercent: Decimal?
+    /// The Wallet merchant it was logged from; absent in older backups.
+    var sourceMerchant: String?
 }
 
 private struct BackupActivity: Codable {
@@ -135,7 +137,8 @@ enum BackupService {
                 foreignAmount: expense.foreignAmount,
                 foreignCurrency: expense.foreignCurrency,
                 exchangeRate: expense.exchangeRate,
-                feePercent: expense.feePercent
+                feePercent: expense.feePercent,
+                sourceMerchant: expense.sourceMerchant
             )
         }
         let backupActivities = activities.map { activity in
@@ -252,6 +255,7 @@ enum BackupService {
             expense.foreignCurrency = backupExpense.foreignCurrency
             expense.exchangeRate = backupExpense.exchangeRate
             expense.feePercent = backupExpense.feePercent
+            expense.sourceMerchant = backupExpense.sourceMerchant
             expense.label = backupExpense.labelID.flatMap { labelsByID[$0] }
             context.insert(expense)
             expensesByID[backupExpense.id] = expense

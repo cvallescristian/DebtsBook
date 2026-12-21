@@ -42,6 +42,10 @@ class Expense {
     var foreignCurrency: String?
     var exchangeRate: Decimal?
     var feePercent: Decimal?
+    /// The Wallet merchant name ("COUNTDOWN 1234 AUCKLAND") when this was logged from a pending Apple Pay
+    /// payment, so the next payment there matches even after you renamed this expense. Device and local
+    /// backup only: it isn't synced.
+    var sourceMerchant: String?
 
     init(title: String, amount: Decimal, friend: Friend? = nil, group: ExpenseGroup? = nil, paidByMe: Bool = true, splitType: SplitType = .equally, date: Date = Date(), comment: String? = nil) {
         self.title = title
