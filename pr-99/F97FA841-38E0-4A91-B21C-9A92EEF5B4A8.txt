@@ -1,4 +1,0 @@
-Query chain:
- →Find: Target Application 'Cristian.DebtsBook'
-  ↪︎Find: Descendants matching type Button
-    ↪︎Find: Elements matching predicate '"applePayImportLink" IN identifiers'

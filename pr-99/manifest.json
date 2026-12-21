@@ -5,11 +5,11 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "3E2C964D-AAEB-466A-91B5-B2FA5F08540F.png",
+        "exportedFileName" : "AA0F21D5-98C2-4A64-B403-40DCA8126CDD.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "4 First capture note_0_2F66FE7F-7C3B-4CCF-A89E-3769A0C829B1.png",
-        "timestamp" : 1797894026.11
+        "suggestedHumanReadableName" : "4 First capture note_0_EF743FCB-5ACE-4879-B3F6-B0136D2E3715.png",
+        "timestamp" : 1797896812.246
       }
     ],
     "testIdentifier" : "ApplePaySetupStatusUITests/testFirstCaptureNoteShowsOnceUntilClosed()",
@@ -21,11 +21,11 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "C489BECB-D6AB-42A9-A0D4-3984890F6FE8.png",
+        "exportedFileName" : "2FBB1F74-05B9-48EE-A7CF-B85E86ECF7E9.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "5 Setup steps on iOS 26_0_6C684F15-95A2-4E83-8DEC-80F76D94CA6E.png",
-        "timestamp" : 1797894048.929
+        "suggestedHumanReadableName" : "5 Setup steps on iOS 26_0_91496F76-1C75-4DEE-8A83-2C1F8DDFC7CB.png",
+        "timestamp" : 1797896830.863
       }
     ],
     "testIdentifier" : "ApplePaySetupStatusUITests/testIOS26StepsUseTheTransactionTrigger()",
@@ -37,21 +37,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "F69E6B32-2550-4899-9A95-4D7BACBDD3F8.png",
+        "exportedFileName" : "F9B74B4A-9375-4E58-BA26-89970596408C.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "7 Sentence copied_0_348F31FE-736F-444C-A363-655BEEB07213.png",
-        "timestamp" : 1797894068.32
+        "suggestedHumanReadableName" : "7 Sentence copied_0_AA91ED19-B2DD-453C-9D45-FE4097A5FE64.png",
+        "timestamp" : 1797896847.478
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "7422B28E-EF0D-4FFD-8BF8-4FE7F64ED2B8.png",
+        "exportedFileName" : "0F05C8A5-58F8-48DD-8032-FF25E3ECC94E.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "6 Setup steps on iOS 27_0_1CBB6032-150B-4804-B96C-052C0B487F13.png",
-        "timestamp" : 1797894066.397
+        "suggestedHumanReadableName" : "6 Setup steps on iOS 27_0_80800C58-E4D1-4AC2-8CA8-D9B1FD435742.png",
+        "timestamp" : 1797896845.763
       }
     ],
     "testIdentifier" : "ApplePaySetupStatusUITests/testIOS27OffersTheSentenceToCopy()",
@@ -63,11 +63,11 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "BAE64DFF-B361-4EB9-B528-ABDE26A28B49.png",
+        "exportedFileName" : "927D16EE-6C6D-466A-B0C5-1076E88CA708.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Not set up_0_7EBBEB0E-D0D4-4474-B727-4D0CD79B412B.png",
-        "timestamp" : 1797894086.307
+        "suggestedHumanReadableName" : "1 Not set up_0_28B379BC-E13D-42EF-8F12-D9ABB4DA8148.png",
+        "timestamp" : 1797896865.807
       }
     ],
     "testIdentifier" : "ApplePaySetupStatusUITests/testNotSetUpShowsSteps()",
@@ -79,11 +79,11 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "F0583BE6-29D2-4D67-854A-64ED4A3BA637.png",
+        "exportedFileName" : "5726FD0D-F853-4220-BD74-DD8CA5EC95D3.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "3 Quiet_0_338CC05B-59CD-4025-AC8D-E41F5F3DF89E.png",
-        "timestamp" : 1797894173.81
+        "suggestedHumanReadableName" : "3 Quiet_0_87E72608-E3C0-4AF5-A1E7-C82F8E0CD389.png",
+        "timestamp" : 1797896885.459
       }
     ],
     "testIdentifier" : "ApplePaySetupStatusUITests/testQuietShowsTroubleshooting()",
@@ -95,11 +95,43 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "67730821-305C-4C82-9D52-13AC329CD641.png",
+        "exportedFileName" : "5DB84B0B-6490-4221-A024-65645C96CA79.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 Working_0_E90D037C-822E-4B1C-B9D5-81218AAF857D.png",
-        "timestamp" : 1797894199.047
+        "suggestedHumanReadableName" : "8 Amount not linked_0_41FA2B3A-5E84-4E0E-BF3C-23067E6F5051.png",
+        "timestamp" : 1797896901.895
+      }
+    ],
+    "testIdentifier" : "ApplePaySetupStatusUITests/testUnlinkedAmountShowsHowToFixIt()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ApplePaySetupStatusUITests/testUnlinkedAmountShowsHowToFixIt"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "3FEB2B81-5A67-466D-9525-1C05858EF50C.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "9 Merchant not linked_0_7EEEA19B-0441-4BCD-B676-8A26AAD1EA4C.png",
+        "timestamp" : 1797896917.774
+      }
+    ],
+    "testIdentifier" : "ApplePaySetupStatusUITests/testUnlinkedMerchantStillCapturesAndShowsHowToFixIt()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ApplePaySetupStatusUITests/testUnlinkedMerchantStillCapturesAndShowsHowToFixIt"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "193C824D-CC70-42D1-9E4A-8DB50AF009F6.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 Working_0_89E9E3B3-9C04-4318-B3A5-13CAFEB0B367.png",
+        "timestamp" : 1797896963.394
       }
     ],
     "testIdentifier" : "ApplePaySetupStatusUITests/testWorkingShowsLastCaptureAndCollapsesSteps()",
@@ -111,21 +143,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "432420CB-25F5-4F5D-B50E-2DFFEDE563FB.png",
+        "exportedFileName" : "FE4C341F-1C37-4691-9547-C08D2EF2DBF6.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 Logged automatically, with Undo_0_E98A2883-7D0B-4E89-88EC-72AAF4AA5BE0.png",
-        "timestamp" : 1797894216.008
+        "suggestedHumanReadableName" : "2 Logged automatically, with Undo_0_AE458AC2-E325-4548-BAC6-29E7A2711D59.png",
+        "timestamp" : 1797896988.206
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "5C2A1A3D-458B-49F8-B427-23FCDF2A9EEC.png",
+        "exportedFileName" : "7D175604-5E0B-4C85-912A-298FA0872ACC.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Offer to log Countdown automatically_0_8AB7C788-89B1-4DA1-B2AC-E9B8970F1E27.png",
-        "timestamp" : 1797894212.407
+        "suggestedHumanReadableName" : "1 Offer to log Countdown automatically_0_4F119B92-3F8E-49E6-8410-63B666EA8E5B.png",
+        "timestamp" : 1797896984.452
       }
     ],
     "testIdentifier" : "AutoLogUITests/testOfferThenLogAutomatically()",
@@ -137,381 +169,11 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "BAE903D3-9DA5-4FB3-AABE-BCFD7669F24F.txt",
+        "exportedFileName" : "92E54AE9-0868-4F68-9621-18064AD92344.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "App UI hierarchy for Cristian_0_E0176F17-96B1-4108-B0B5-22518298116B.DebtsBook",
-        "timestamp" : 1797894240.71
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "1550BF93-FCCD-41C9-8190-5E6A71D813A5",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "UI Snapshot 2026-12-21 at 11.04.00 PM",
-        "timestamp" : 1797894240.71
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "3AA89845-2616-4F8A-92D7-2D9C076653F8.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_E0AF0CF9-5D48-4F6B-B4C9-87579F66D3B6.txt",
-        "timestamp" : 1797894240.421
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "72E53E11-2996-4E5F-BB12-FFB72D5B2BAF.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_D42B0939-274D-492B-893D-DC42A2FEAE8E.txt",
-        "timestamp" : 1797894239.328
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "5351DD98-A7C2-4621-9DF4-3937E0A9C5AE.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_7A040FFE-0748-4658-BF66-983AEA620E9B.txt",
-        "timestamp" : 1797894238.227
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "E1AA8625-C6AA-4C1A-9B13-FE67E4506662.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_AB9BACB8-E92B-4040-8218-C1AD35E30417.txt",
-        "timestamp" : 1797894237.181
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "A6E168DE-616C-41DF-9FA7-9F9B5CDBC253.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_C5F2735D-B5FD-4BE8-93CC-7C0EB5DBEDAA.txt",
-        "timestamp" : 1797894236.175
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "261A316B-F220-42B0-8BD4-8C3900042C8B.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_EC6E2BA3-2394-499E-A1ED-C720B4D81AD2.txt",
-        "timestamp" : 1797894235.152
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "73FCEB5E-8FE8-45CC-B788-5A310B8AF11F.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_0EB0BC13-4752-492F-AD40-4640642AA9F9.txt",
-        "timestamp" : 1797894234.271
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "23514959-1D90-4D11-94FA-C3C0EE66AA4F.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_66AF528D-1BE0-41A5-9B12-76E017ACC013.txt",
-        "timestamp" : 1797894233.321
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "50281B93-18DB-49C7-A51B-1A44D01734D6.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_01BB3A14-D5C5-41CF-AF7F-7614C2D3CEAB.txt",
-        "timestamp" : 1797894232.226
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "AC2DAB58-9D51-4C58-9C1F-56E7E68145F9.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_6DE7D155-E4F3-4F11-98E3-004B66662ACB.txt",
-        "timestamp" : 1797894231.228
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "DDC24199-FFC7-424F-B8D3-F6EAE3F84EBA.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_CDCEBEE3-8C7D-466E-A6F5-1BFF2EB09B7C.txt",
-        "timestamp" : 1797894230.199
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "61E54619-790D-4FE2-B089-DD9A08ECDA33.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_CA71D5DB-EB10-4D8B-B608-79E3CFFFC4AD.txt",
-        "timestamp" : 1797894229.173
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "DD8320EF-981A-4DEF-A6AE-332BF3B3536E.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_59F241CF-9508-4537-BBAC-B9804141C163.txt",
-        "timestamp" : 1797894228.277
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "D1D61BC1-908D-464E-BB6F-1DAF534E11A2.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_44351B1B-EA3C-4A10-9ECA-BEE6506922FD.txt",
-        "timestamp" : 1797894227.197
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "54B303CD-B5AD-4533-A24D-4C17492CA505.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_1C1ED052-D7A0-4CE9-AF3B-EBD7D896EF93.txt",
-        "timestamp" : 1797894226.231
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "94735D5F-60B2-4E85-840D-D79E4E4E8333",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Synthesized Event 2026-12-21 at 11.03.43 PM",
-        "timestamp" : 1797894223.718
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "EBF452CA-8032-4960-B7E8-5C46D8CF08E9.mp4",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "Screen Recording 2026-12-21 at 11.03.36 PM.mp4",
-        "timestamp" : 1797894216.324
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "C32D9604-A237-47A9-8F96-877DD2328418.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "App UI hierarchy for Cristian_0_2C601036-8CFE-47C4-A707-B927D097C0F0.DebtsBook",
-        "timestamp" : 1797894266.924
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "EF69D4F7-F60B-4578-92D6-F33442E0EADC",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "UI Snapshot 2026-12-21 at 11.04.26 PM",
-        "timestamp" : 1797894266.924
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "71BDF5D1-B1F9-4712-B62A-81BC598813D7.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_F055E046-AFBE-475A-9370-DDAB1C62DACF.txt",
-        "timestamp" : 1797894266.753
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "D6A35EFF-F202-4181-B98A-AD884DC405ED.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_1C722D1E-B5FF-47B6-87A8-DB51363B4D53.txt",
-        "timestamp" : 1797894265.993
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "09D3EA3C-CFFE-4E64-9A10-2A67C9CD4009.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_76FEA3F7-FE5E-4F5B-B0DC-42F4F017F643.txt",
-        "timestamp" : 1797894264.826
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "E1F971D4-B8F7-4C1F-A9C7-3598B4033A11.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_FAEC78D2-E3DA-44A2-B244-1D2954D6A2CA.txt",
-        "timestamp" : 1797894263.805
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "7E9688A8-C33F-46CC-8152-4E6DBD01F982.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_BE5E8670-8569-4DAD-97E1-31FDEBAA97EE.txt",
-        "timestamp" : 1797894262.822
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "07756A82-7FDD-41F2-8CAB-EDF794300D3C.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_63CBA2FB-E3DC-46C1-B3EA-C609A57DFF3D.txt",
-        "timestamp" : 1797894261.73
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "7B657C0A-7AF1-4156-A54C-61DA92524F3F.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_09B36A2E-2AFB-4CE8-ACA7-6FECA2161DC6.txt",
-        "timestamp" : 1797894260.748
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "E0494A43-74F1-4429-8CC8-3ED568FF5A7A.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_B32A33D5-C1E6-4176-A903-7EA14A13814D.txt",
-        "timestamp" : 1797894259.849
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "F97FA841-38E0-4A91-B21C-9A92EEF5B4A8.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_AADF77AC-CAE7-426A-9917-424032CF2E9E.txt",
-        "timestamp" : 1797894258.821
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "5BC890AC-79B4-41D1-B36F-4E63ABCCCDCF.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_82ED43E6-F2CE-491B-8685-EF0808411A72.txt",
-        "timestamp" : 1797894257.833
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "4A288CAD-0793-4B8B-BC96-B2DAC63F8332.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_2D5DA8B9-E4D6-423D-BE85-18E090339557.txt",
-        "timestamp" : 1797894256.815
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "CF503839-9910-425F-87F3-5AEAFBF1E246.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_91B38463-8ABB-4A5C-A395-C7623DDAC0E9.txt",
-        "timestamp" : 1797894255.801
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "387B2D69-79B1-4A4B-94CF-555EA643C953.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_3218E36F-C45C-4818-9DB5-9A020116909B.txt",
-        "timestamp" : 1797894254.815
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "284D2754-C5B8-4149-AF9B-1E611DF9B885.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_126931FB-9A65-494B-A291-B05F8C219ECD.txt",
-        "timestamp" : 1797894253.964
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "63D33AC8-2747-40E8-B511-6B67685F49E7.txt",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Debug description for `\"applePayImportLink\" Button`_0_CE26CC05-A907-4DEE-A2AC-68238A43718B.txt",
-        "timestamp" : 1797894252.831
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "C2C7BE5C-56EC-4B31-B686-444D9CB1A9EA",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Synthesized Event 2026-12-21 at 11.04.10 PM",
-        "timestamp" : 1797894250.369
-      },
-      {
-        "configurationName" : "Test Scheme Action",
-        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
-        "deviceName" : "iPhone 17",
-        "exportedFileName" : "C64590D4-A6BE-43C1-9D8E-48B64782F558.mp4",
-        "isAssociatedWithFailure" : false,
-        "repetitionNumber" : 2,
-        "suggestedHumanReadableName" : "Screen Recording 2026-12-21 at 11.04.02 PM.mp4",
-        "timestamp" : 1797894242.085
+        "suggestedHumanReadableName" : "5 Shops logged automatically in Settings_0_1A10BE11-18C4-46F9-BC9F-133A68735582.png",
+        "timestamp" : 1797897007.698
       }
     ],
     "testIdentifier" : "AutoLogUITests/testSettingsListsTrustedShops()",
@@ -523,21 +185,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "8E5ECC13-860D-4554-8062-0D058BEA330B.png",
+        "exportedFileName" : "4014A67B-1468-48B2-99D8-F1B3886C6500.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "4 Undo puts it back in Pending_0_96ECAF76-381A-4E34-9F0D-36BCBEFE6125.png",
-        "timestamp" : 1797894281.883
+        "suggestedHumanReadableName" : "4 Undo puts it back in Pending_0_8330A686-8902-4A3E-B23B-61C4BAA9E915.png",
+        "timestamp" : 1797897022.094
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "85988ACD-2772-483C-B6F3-D7D2C98E10F6.png",
+        "exportedFileName" : "5EEDAEA6-C058-4BD3-A4D4-5E017DC4235F.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "3 Expenses tab after a payment was logged automatically_0_FE8DB83D-76C8-44E4-AC32-15D0F21EAF7B.png",
-        "timestamp" : 1797894277.583
+        "suggestedHumanReadableName" : "3 Expenses tab after a payment was logged automatically_0_24758C8B-C63E-4C0A-9988-BDE4FB435463.png",
+        "timestamp" : 1797897018.214
       }
     ],
     "testIdentifier" : "AutoLogUITests/testTrustedShopIsLoggedAndUndoPutsItBack()",
@@ -549,21 +211,77 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "0F66D4FF-8989-43AC-A619-52FBFFA63413.png",
+        "exportedFileName" : "99BF9E32-5657-432A-8C3E-6CC8C4585B64.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 Only the new shop is left_0_BA60F2E8-4790-44D3-8A78-37D738E5A341.png",
-        "timestamp" : 1797894340.249
+        "suggestedHumanReadableName" : "5 All set_0_A808F1DD-D9E9-44CC-98C6-D4893B18D725.png",
+        "timestamp" : 1797897064.629
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "B92536E4-E83F-454B-B884-EE080D17C79F.png",
+        "exportedFileName" : "81A1589E-8498-40C9-8A12-B98ECD1FFF62.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Three payments, two with history_0_420961E2-1BD5-4D43-AF62-BE23E4593A72.png",
-        "timestamp" : 1797894335.491
+        "suggestedHumanReadableName" : "4 After the steps_0_EB9301DB-A03F-486B-ABB1-748AB9FAE352.png",
+        "timestamp" : 1797897062.155
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "C3986824-F48E-4747-BB85-BFBA6541C390.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "3 Setup steps_0_FB22F16F-E657-4163-BFDD-203505E5A6DF.png",
+        "timestamp" : 1797897059.463
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "67886FE1-61AA-4DAA-B4E5-461FD453A842.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 Apple Pay step_0_968A015C-D0A4-4034-94AF-014E156A907B.png",
+        "timestamp" : 1797897057.543
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "3AF51240-12CA-46B0-AE83-F5E530F09592.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "1 Welcome_0_F5842F14-025A-4E73-9936-748EF7E42FE1.png",
+        "timestamp" : 1797897049.882
+      }
+    ],
+    "testIdentifier" : "OnboardingUITests/testApplePaySetupOpensTheSteps()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/OnboardingUITests/testApplePaySetupOpensTheSteps"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "AE63B0E4-A882-4A97-9E5C-85707ED59380.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 Only the new shop is left_0_9363E3A0-537F-4D3D-AC4E-BD21801B55BA.png",
+        "timestamp" : 1797897101.463
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "C1F9BFAA-8A58-4F86-92A0-D14658BCB680.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "1 Three payments, two with history_0_3D1F06DA-A9B7-4758-861D-EE584822B476.png",
+        "timestamp" : 1797897098.424
       }
     ],
     "testIdentifier" : "PendingBatchUITests/testLogAllFilesTheOnesWithHistory()",
@@ -575,21 +293,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "F779ED95-F416-4399-BDF3-2970E3E8C287.png",
+        "exportedFileName" : "86C4353C-0109-459B-BBA8-F368EB29DDAE.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 New Expense in euros_0_FE60E938-9096-4890-B9D1-E4EF8BC11783.png",
-        "timestamp" : 1797894459.423
+        "suggestedHumanReadableName" : "2 New Expense in euros_0_D2625A96-35D2-4C1D-A99F-CD7959FF3065.png",
+        "timestamp" : 1797897195.327
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "2DE6ECFA-6FF7-463C-AC7C-1B14A1DD89B3.png",
+        "exportedFileName" : "C0551DBA-43B7-47A3-B4A9-DECA11284C29.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Foreign payment in Pending_0_445F0324-357A-450D-A967-7AF1D28E811C.png",
-        "timestamp" : 1797894454.58
+        "suggestedHumanReadableName" : "1 Foreign payment in Pending_0_313D8D3E-96CD-4080-ABF9-F75DBC5D8598.png",
+        "timestamp" : 1797897191.787
       }
     ],
     "testIdentifier" : "PendingForeignUITests/testForeignPaymentOpensInItsCurrency()",
@@ -601,21 +319,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "73FC214F-1D59-4F14-A2F6-2CE9754D2CB9.png",
+        "exportedFileName" : "85EE0A1B-9EFC-45B2-A0AB-3252EE360E64.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "4 Logged in one tap_0_8DAEF07D-73BD-4509-A0AB-FEA2BCA0A5AC.png",
-        "timestamp" : 1797894479.382
+        "suggestedHumanReadableName" : "4 Logged in one tap_0_6957D165-7037-43C1-92F6-980D0BD49E68.png",
+        "timestamp" : 1797897211.862
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "EBE2CE57-6E56-4341-98AF-2DABD1C606EA.png",
+        "exportedFileName" : "93C69B2C-362D-4A07-8792-C13A502F77B3.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "3 One-tap menu_0_7FF56784-940F-4D09-8B04-F52F87AD315D.png",
-        "timestamp" : 1797894475.485
+        "suggestedHumanReadableName" : "3 One-tap menu_0_F788DD72-DF52-4956-B3DB-28245D634321.png",
+        "timestamp" : 1797897208.443
       }
     ],
     "testIdentifier" : "PendingHistoryUITests/testOneTapLogsToTheUsualBudget()",
@@ -627,21 +345,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "5545C384-5933-4EBA-A40F-98D76D267011.png",
+        "exportedFileName" : "6D4BFA19-7753-494E-809B-04CFD38D0AC7.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 New Expense filled from history_0_ADD943A6-F2BD-4AA2-A402-04BD8F25BDC2.png",
-        "timestamp" : 1797894504.211
+        "suggestedHumanReadableName" : "2 New Expense filled from history_0_FC1A8B5C-836A-4FC6-A47E-68A473DFB0BE.png",
+        "timestamp" : 1797897231.204
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "CC1BED18-811B-49D5-8D9A-43BBA450E485.png",
+        "exportedFileName" : "5473469F-56B2-48F7-A709-C043884AFA71.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Pending payment_0_9888F0D9-89D6-46F5-A669-1D460C8C06EA.png",
-        "timestamp" : 1797894493.126
+        "suggestedHumanReadableName" : "1 Pending payment_0_B24960F1-8B2F-47FD-BE0E-2FDDDE328FCD.png",
+        "timestamp" : 1797897221.571
       }
     ],
     "testIdentifier" : "PendingHistoryUITests/testPendingPaymentStartsWithUsualBudget()",
@@ -653,11 +371,47 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "BECB55E0-67FB-49F1-85A6-1894F4E22B10.png",
+        "exportedFileName" : "238E45E2-0E4C-4409-93C3-7B267AFFBAE0.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "3 Logged as Weekly shop_0_F2FC573F-FDDF-4022-ABED-1CAC5289993A.png",
-        "timestamp" : 1797894543.193
+        "suggestedHumanReadableName" : "3 Countdown is now 37_0_B10A55C3-18A4-4315-8961-267F0F81136C.50",
+        "timestamp" : 1797897264.236
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "705A4F92-99DC-4C20-99EB-E055E85261B7.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 Confirm the refund_0_CA59A3CF-2078-4E2B-93AC-17660E3928E0.png",
+        "timestamp" : 1797897253.626
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "0344A10C-6B5C-4789-AACF-DF6FF6EB586A.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "1 It was a refund in the menu_0_E7C5359F-780E-4841-9838-1D94B317B91A.png",
+        "timestamp" : 1797897249.294
+      }
+    ],
+    "testIdentifier" : "PendingRefundUITests/testRefundComesOffTheOriginalExpense()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/PendingRefundUITests/testRefundComesOffTheOriginalExpense"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "418B9076-425C-4947-8721-41996E81E70C.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "3 Logged as Weekly shop_0_1311FE0F-99AF-446B-8EFE-0448A60E613F.png",
+        "timestamp" : 1797897314.947
       }
     ],
     "testIdentifier" : "PendingRenamedUITests/testOneTapLogsUnderYourName()",
@@ -669,21 +423,21 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "3D86210F-812C-476B-9DEF-177C0E9FFAD9.png",
+        "exportedFileName" : "40E7DE0F-2452-4D61-A396-C6ED5E415FC5.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 New Expense uses your name for it_0_22276AE1-9967-43E4-83CF-F82A3E7F180B.png",
-        "timestamp" : 1797894593.913
+        "suggestedHumanReadableName" : "2 New Expense uses your name for it_0_962BC4A8-9F0C-45F9-AD8E-67E9461BA911.png",
+        "timestamp" : 1797897344.496
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "FFAA10EE-419D-40D0-9AB4-5F7E8C686977.png",
+        "exportedFileName" : "367A9852-00E9-4B1C-9B46-54F48B3C2EC4.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Countdown still matches your Groceries budget_0_149C4352-07CE-4169-B49C-7C9D8B7E613E.png",
-        "timestamp" : 1797894588.066
+        "suggestedHumanReadableName" : "1 Countdown still matches your Groceries budget_0_2DE7FB6C-D747-4033-8F81-65DC030ECBF6.png",
+        "timestamp" : 1797897339.065
       }
     ],
     "testIdentifier" : "PendingRenamedUITests/testRenamedMerchantStillMatches()",
@@ -695,24 +449,60 @@
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "A071A42C-2EB2-4B11-9CE7-C52E82DAF8AE.png",
+        "exportedFileName" : "661F1D12-4AAB-4639-89FF-AE7BEE25CAE1.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "2 Logged as a split with Alex_0_15F01993-80F0-4BCA-B967-67A5D2189E76.png",
-        "timestamp" : 1797894622.683
+        "suggestedHumanReadableName" : "2 Logged as a split with Alex_0_73E257A8-D7DB-44FE-8B96-F0871FAB099D.png",
+        "timestamp" : 1797897379.071
       },
       {
         "configurationName" : "Test Scheme Action",
         "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
         "deviceName" : "iPhone 17",
-        "exportedFileName" : "9074BB30-D2A4-41FA-9926-9D955E75A87F.png",
+        "exportedFileName" : "D5CF4382-5BB1-481F-91FE-FA57F56434E5.png",
         "isAssociatedWithFailure" : false,
         "repetitionNumber" : 1,
-        "suggestedHumanReadableName" : "1 Split with a friend in the menu_0_613BDB55-759A-463F-9A44-169DA0F6DBBD.png",
-        "timestamp" : 1797894613.655
+        "suggestedHumanReadableName" : "1 Split with a friend in the menu_0_1D1C97C3-278D-4E48-8D72-6FFB60CDCED2.png",
+        "timestamp" : 1797897369.006
       }
     ],
     "testIdentifier" : "PendingSplitUITests/testSplitWithAFriendInOneTap()",
     "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/PendingSplitUITests/testSplitWithAFriendInOneTap"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "5716DD29-9A1B-4DA8-9691-CF91299B8C6D.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "3 Opens the payments to review_0_7A944852-E0EB-4FC0-A19E-B47ED8869EAC.png",
+        "timestamp" : 1797897405.076
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "6D364AE7-8172-4A34-AEFC-C2D9D2460B0D.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "2 Reminder_0_0DACF23F-5386-4E52-A3BF-9DFC9AEBE287.png",
+        "timestamp" : 1797897400.178
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "2842ADE0-EA39-4B18-B79F-3874B9EB5ECE",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "1DFA4DBB-CBA5-4A4C-BFB3-0F634C845024.png",
+        "isAssociatedWithFailure" : false,
+        "repetitionNumber" : 1,
+        "suggestedHumanReadableName" : "1 Payment reminder in Notifications_0_595A9635-F565-4637-B8B3-6D390120F55A.png",
+        "timestamp" : 1797897395.945
+      }
+    ],
+    "testIdentifier" : "ReviewReminderUITests/testReminderOpensTheReview()",
+    "testIdentifierURL" : "test://com.apple.xcode/DebtsBook/DebtsBookUITests/ReviewReminderUITests/testReminderOpensTheReview"
   }
 ]
