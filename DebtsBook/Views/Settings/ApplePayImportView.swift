@@ -167,6 +167,7 @@ struct ApplePayImportView: View {
 
     @ViewBuilder
     private var stepRows: some View {
+        ApplePaySetupDemoView(iOSMajor: iOSMajor)
         if ApplePaySetupGuide.usesDescribeBox(iOSMajor: iOSMajor) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(ApplePaySetupGuide.describeSentence)

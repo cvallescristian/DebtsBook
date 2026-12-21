@@ -1,7 +1,8 @@
 import Foundation
 
 /// The in-app setup steps for the Shortcuts automation, per iOS version. Keep in step with the
-/// web guide (docs/apple-pay/index.html), which has the full detail.
+/// web guide (docs/apple-pay/index.html), which has the full detail, and with the animation's scenes
+/// (ApplePaySetupDemo), one per step.
 enum ApplePaySetupGuide {
     /// What people paste into Shortcuts' "Describe a shortcut" box on iOS 27 and later.
     static let describeSentence = "When I pay with Apple Pay using any card, run the DebtsBook action \"Log Apple Pay Payment\" immediately."
