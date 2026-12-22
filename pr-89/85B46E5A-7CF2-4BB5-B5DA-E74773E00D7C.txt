@@ -1,0 +1,87 @@
+Application, 0x11573f340, pid: 22335, label: 'DebtsBook' <App element pid: 22335>
+  Window (Main), 0x11573f700, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4399369216.3>
+    Other, 0x11573f840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418611712.4>
+      Other, 0x11573f980, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4419421440.5>
+        Other, 0x11573fac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4399367168.6>
+          Other, 0x11573fc00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417966912.7>
+            Other, 0x11573fd40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418623616.8>
+              Other, 0x11573fe80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418615296.13>
+                Other, 0x1157f8c80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417592768.22>
+                  Other, 0x1157fa6c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4399370240.25>
+                    Other, 0x1157fa800, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418062528.27>
+                      Other, 0x1157fa940, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418061184.29>
+                        Other, 0x1157faa80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417524096.34>
+                          NavigationBar, 0x1157fabc0, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'Expenses' <AX element pid: 22335, elementOrHash.elementID: 4419065088.42>
+                            Other, 0x1157fad00, {{20.0, 66.0}, {149.7, 36.0}}, identifier: 'chevron.left', label: 'Previous Week' <AX element pid: 22335, elementOrHash.elementID: 4689741056.98>
+                              Other, 0x1157fae40, {{20.0, 66.0}, {149.7, 36.0}} <AX element pid: 22335, elementOrHash.elementID: 4417999232.100>
+                                Button, 0x1157faf80, {{20.0, 66.0}, {20.0, 36.0}}, identifier: 'chevron.left', label: 'Previous Week', Disabled <AX element pid: 22335, elementOrHash.elementID: 4417997440.102>
+                                Button, 0x1157fb0c0, {{40.0, 66.0}, {109.7, 36.0}}, identifier: 'periodButton', label: 'This week' <AX element pid: 22335, elementOrHash.elementID: 4417997888.103>
+                                Button, 0x1157fb200, {{149.7, 66.0}, {20.0, 36.0}}, identifier: 'chevron.right', label: 'Next Week', Disabled <AX element pid: 22335, elementOrHash.elementID: 4417998336.104>
+                            Other, 0x1157fb340, {{346.0, 66.0}, {36.0, 36.0}}, identifier: 'clock.arrow.circlepath', label: 'Activity' <AX element pid: 22335, elementOrHash.elementID: 4689742336.99>
+                              Other, 0x1157fb480, {{346.0, 66.0}, {36.0, 36.0}} <AX element pid: 22335, elementOrHash.elementID: 4417996544.101>
+                                Button, 0x1157fb5c0, {{349.0, 66.0}, {30.0, 36.0}}, identifier: 'clock.arrow.circlepath', label: 'Activity' <AX element pid: 22335, elementOrHash.elementID: 4417995200.105>
+                            StaticText, 0x1157fb700, {{16.0, 119.7}, {151.7, 40.7}}, label: 'Expenses' <AX element pid: 22335, elementOrHash.elementID: 4399634560.65>
+                          Other, 0x1157fb840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417526784.43>
+                            Other, 0x1157f8140, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417977216.47>
+                              Other, 0x1157f9400, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4399633664.52>
+                                Other, 0x1157f8280, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418064320.55>
+                                  CollectionView, 0x1157f83c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4689756160.57>
+                                    Other, 0x1157f88c0, {{-16.0, -1580.0}, {434.0, 1946.7}} <AX element pid: 22335, elementOrHash.elementID: 4502812672.58>
+                                    Other, 0x1157f8a00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417964672.106>
+                                      Other, 0x1157f8b40, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 22335, elementOrHash.elementID: 4418034688.108>
+                                    Other, 0x1157f8780, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4417962880.107>
+                                    Cell, 0x1157f9cc0, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4689743616.60>
+                                      Other, 0x1157f8f00, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4691079680.66>
+                                        Other, 0x1157f9040, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4399638144.72>
+                                          Other, 0x1157f9180, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4418069248.78>
+                                      Other, 0x1157f92c0, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4418027520.67>
+                                        Other, 0x1157f9540, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4398846464.73>
+                                          Other, 0x1157f9680, {{16.0, 168.0}, {370.0, 140.7}} <AX element pid: 22335, elementOrHash.elementID: 4418074176.79>
+                                            Button, 0x1157f97c0, {{16.0, 168.0}, {370.0, 140.7}}, identifier: 'budgetSummaryCard', label: 'Spent this week, NZ$0.00, Create your budget' <AX element pid: 22335, elementOrHash.elementID: 4418073728.84>
+                                              StaticText, 0x1157f9900, {{32.0, 184.0}, {109.0, 18.0}}, label: 'Spent this week' <AX element pid: 22335, elementOrHash.elementID: 4418069696.87>
+                                              Image, 0x1157f9a40, {{361.0, 186.3}, {8.0, 13.7}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 22335, elementOrHash.elementID: 4418070144.88>
+                                              StaticText, 0x1157f9b80, {{32.0, 208.0}, {149.0, 40.7}}, label: 'NZ$0.00' <AX element pid: 22335, elementOrHash.elementID: 4418071488.89>
+                                              Image, 0x1157f9e00, {{48.0, 267.7}, {16.0, 16.0}}, identifier: 'plus', label: 'Add' <AX element pid: 22335, elementOrHash.elementID: 4418072832.90>
+                                              StaticText, 0x1157fb980, {{48.0, 266.7}, {174.7, 18.0}}, label: 'Create your budget' <AX element pid: 22335, elementOrHash.elementID: 4418073280.91>
+                                    Cell, 0x1157fbe80, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4689744896.61>
+                                      Other, 0x1157f9f40, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4691082240.68>
+                                        Other, 0x1157fa1c0, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4399639040.74>
+                                          Other, 0x1157fa300, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4418074624.80>
+                                      Other, 0x1157fa440, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4418028416.69>
+                                        Other, 0x1157fa580, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4398848000.75>
+                                          Other, 0x11559be80, {{16.0, 308.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4418093952.81>
+                                            Button, 0x115599f40, {{16.0, 308.7}, {370.0, 52.0}}, identifier: 'reviewBanner', label: '1 to review' <AX element pid: 22335, elementOrHash.elementID: 4418093504.85>
+                                              Image, 0x115701900, {{30.7, 328.3}, {22.7, 16.7}}, identifier: 'tray.full', label: 'Inbox Full' <AX element pid: 22335, elementOrHash.elementID: 4418075520.92>
+                                              StaticText, 0x115703200, {{30.7, 327.7}, {115.7, 18.0}}, label: '1 to review' <AX element pid: 22335, elementOrHash.elementID: 4418075968.93>
+                                              Image, 0x115700000, {{363.3, 330.0}, {7.7, 13.3}}, identifier: 'chevron.right', label: 'Forward' <AX element pid: 22335, elementOrHash.elementID: 4417977664.94>
+                                    Other, 0x115700140, {{-16.0, 366.7}, {434.0, 1806.0}} <AX element pid: 22335, elementOrHash.elementID: 4502811136.62>
+                                    Cell, 0x115700280, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4689746176.63>
+                                      Other, 0x1157003c0, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4502812160.70>
+                                        Other, 0x115700500, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4399639936.76>
+                                          Other, 0x115700640, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4418094400.82>
+                                      Other, 0x115700780, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4418029312.71>
+                                        Other, 0x1157008c0, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4398849536.77>
+                                          Other, 0x115700a00, {{16.0, 372.7}, {370.0, 52.0}} <AX element pid: 22335, elementOrHash.elementID: 4418097536.83>
+                                            Button, 0x115700b40, {{16.0, 372.7}, {370.0, 52.0}}, identifier: 'addBudget', label: 'Add budget' <AX element pid: 22335, elementOrHash.elementID: 4418097088.86>
+                                              Image, 0x115700c80, {{35.0, 389.7}, {18.0, 18.0}}, identifier: 'plus', label: 'Add' <AX element pid: 22335, elementOrHash.elementID: 4418095744.95>
+                                              StaticText, 0x115700dc0, {{35.0, 388.5}, {130.3, 20.3}}, label: 'Add budget' <AX element pid: 22335, elementOrHash.elementID: 4418096640.96>
+                                    Other, 0x115700f00, {{369.0, 116.0}, {30.0, 696.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 22335, elementOrHash.elementID: 4691076096.64>
+                                      Other, 0x115701040, {{396.0, 460.3}, {3.0, 348.7}} <AX element pid: 22335, elementOrHash.elementID: 4418001024.109>
+                                    Other, 0x115701180, {{369.0, 116.0}, {30.0, 696.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 22335, elementOrHash.elementID: 4691076096.64>
+                                      Other, 0x1157012c0, {{396.0, 460.3}, {3.0, 348.7}} <AX element pid: 22335, elementOrHash.elementID: 4418001024.109>
+                          Other, 0x115701400, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4502804992.44>
+                            Other, 0x115701540, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4502807040.49>
+              Other, 0x115701680, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 22335, elementOrHash.elementID: 4418624064.14>
+                Other, 0x1157017c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 22335, elementOrHash.elementID: 4418631680.23>
+                Other, 0x1158d8000, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 22335, elementOrHash.elementID: 4418613248.24>
+            Button, 0x1158d8140, {{24.0, 792.0}, {93.3, 54.0}}, identifier: 'tab.friends', label: 'Friends' <AX element pid: 22335, elementOrHash.elementID: 4417535296.9>
+              Image, 0x1158d8280, {{57.3, 802.0}, {28.0, 19.0}}, identifier: 'person.2.fill', label: 'person.2.fill' <AX element pid: 22335, elementOrHash.elementID: 4418042304.15>
+              StaticText, 0x1158d83c0, {{50.7, 824.2}, {40.0, 13.3}}, label: 'Friends' <AX element pid: 22335, elementOrHash.elementID: 4418043200.16>
+            Button, 0x1158d8500, {{117.3, 792.0}, {93.3, 54.0}}, identifier: 'tab.expenses', label: 'Expenses', value: 1 to review, Selected <AX element pid: 22335, elementOrHash.elementID: 4417972288.10>
+              Image, 0x1158d8640, {{154.0, 801.3}, {20.0, 20.0}}, identifier: 'dollarsign.circle.fill', label: 'dollarsign.circle.fill' <AX element pid: 22335, elementOrHash.elementID: 4418620480.17>
+              StaticText, 0x1158d8780, {{174.3, 795.8}, {5.7, 13.3}}, label: '1' <AX element pid: 22335, elementOrHash.elementID: 4418000576.18>
+              StaticText, 0x1158d88c0, {{138.3, 824.7}, {51.3, 13.3}}, label: 'Expenses' <AX element pid: 22335, elementOrHash.elementID: 4417962432.19>
+            Button, 0x1158d8a00, {{210.7, 792.0}, {93.3, 54.0}}, identifier: 'tab.settings', label: 'Settings' <AX element pid: 22335, elementOrHash.elementID: 4417969152.11>
+              Image, 0x1158d8b40, {{247.0, 801.0}, {20.7, 20.7}}, identifier: 'gearshape.fill', label: 'gearshape.fill' <AX element pid: 22335, elementOrHash.elementID: 4417973632.20>
+              StaticText, 0x1158d8c80, {{234.8, 825.0}, {45.0, 13.3}}, label: 'Settings' <AX element pid: 22335, elementOrHash.elementID: 4417974080.21>
+            Button, 0x1158d8dc0, {{320.0, 788.0}, {62.0, 62.0}}, identifier: 'tab.addExpense', label: 'Add Expense' <AX element pid: 22335, elementOrHash.elementID: 4417966464.12>
