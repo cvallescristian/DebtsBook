@@ -663,6 +663,73 @@ struct ExpenseSuggestionsTests {
         #expect(ExpenseSuggestions.matching("res", in: suggestions).count == 1)
         #expect(ExpenseSuggestions.matching("starbucks reserve", in: suggestions).isEmpty)
     }
+
+    @Test func usualForAMerchantNeedsOnlyOnePastUse() {
+        let food = ExpenseGroup(name: "Food")
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [
+            Expense(title: " countdown ", amount: 54, group: food, date: daysAgo(3)),
+            Expense(title: "Countdown Ponsonby", amount: 20, date: daysAgo(1)),
+        ])
+        #expect(usual?.group?.name == "Food")
+        #expect(usual?.count == 1)
+    }
+
+    @Test func usualForAMerchantUsesTheMostCommonBudget() {
+        let food = ExpenseGroup(name: "Food")
+        let treats = ExpenseGroup(name: "Treats")
+        let usual = ExpenseSuggestions.usual(for: "Starbucks", in: [
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(3)),
+            Expense(title: "Starbucks", amount: 6, group: food, date: daysAgo(2)),
+            Expense(title: "Starbucks", amount: 6, group: treats, date: daysAgo(1)),
+        ])
+        #expect(usual?.group?.name == "Food")
+    }
+
+    @Test func usualForANewMerchantIsNil() {
+        let expenses = [Expense(title: "Taxi", amount: 30, date: daysAgo(1))]
+        #expect(ExpenseSuggestions.usual(for: "Countdown", in: expenses) == nil)
+        #expect(ExpenseSuggestions.usual(for: "  ", in: expenses) == nil)
+    }
+
+    @Test func usualMatchesTheWalletMerchantAfterARename() throws {
+        let food = ExpenseGroup(name: "Food")
+        let shop = Expense(title: "Weekly shop", amount: 80, group: food, date: daysAgo(7))
+        shop.sourceMerchant = "COUNTDOWN 1234 AUCKLAND"
+        let usual = try #require(ExpenseSuggestions.usual(for: "countdown 1234  auckland", in: [shop]))
+        #expect(usual.title == "Weekly shop")
+        #expect(usual.group?.name == "Food")
+    }
+
+    @Test func usualPrefersTheMerchantOverATitleMatch() {
+        let food = ExpenseGroup(name: "Food")
+        let fun = ExpenseGroup(name: "Fun")
+        let renamed = Expense(title: "Weekly shop", amount: 80, group: food, date: daysAgo(7))
+        renamed.sourceMerchant = "Countdown"
+        let typed = Expense(title: "Countdown", amount: 10, group: fun, date: daysAgo(1))
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [renamed, typed])
+        #expect(usual?.title == "Weekly shop")
+        #expect(usual?.group?.name == "Food")
+    }
+
+    @Test func historyKeepsThePaymentsOwnTitleAmountAndDate() throws {
+        let food = ExpenseGroup(name: "Food")
+        let paidAt = daysAgo(0)
+        let draft = ExpenseDraft()
+        draft.title = "Countdown"
+        draft.amountText = "54.2"
+        draft.currencyChosen = true
+        draft.date = paidAt
+        let usual = ExpenseSuggestions.usual(for: "Countdown", in: [
+            Expense(title: "countdown", amount: 80, group: food, date: daysAgo(7)),
+        ])
+        draft.applyHistory(try #require(usual))
+        #expect(draft.groupID == food.persistentModelID)
+        #expect(draft.title == "Countdown")
+        #expect(draft.amountText == "54.2")
+        #expect(draft.date == paidAt)
+        #expect(draft.isPersonal)
+        #expect(draft.filledFrom == "Countdown")
+    }
 }
 
 
@@ -896,6 +963,15 @@ struct OnboardingProgressTests {
         #expect(online.done == 2 && online.total == 3)
     }
 
+    @Test func applePaySummaryNeedsAPaymentToCountAsWorking() {
+        let now = Date(timeIntervalSince1970: 100_000_000)
+        let none = ApplePayCaptureStatus()
+        #expect(OnboardingProgress.applePaySummary(status: none, openedSetup: false, now: now) == "Skipped")
+        #expect(OnboardingProgress.applePaySummary(status: none, openedSetup: true, now: now) == "Waiting for a payment")
+        let recent = ApplePayCaptureStatus(lastDate: now.addingTimeInterval(-60), lastMerchant: "Countdown")
+        #expect(OnboardingProgress.applePaySummary(status: recent, openedSetup: false, now: now) == "Working")
+    }
+
     @Test func newBudgetsTakeUnusedColoursFirst() {
         let names = OnboardingProgress.colorNames(forNew: 2, used: ["blue", nil, "green"], existingCount: 3)
         #expect(names == ["orange", "purple"])
@@ -917,6 +993,6 @@ struct SecuritySettingsTests {
         #expect(NotificationSummary.text(enabled: false, defaults: defaults) == "Off")
         #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "On")
         defaults.set(false, forKey: NotificationService.remindersKey)
-        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "5 of 6 on")
+        #expect(NotificationSummary.text(enabled: true, defaults: defaults) == "6 of 7 on")
     }
 }

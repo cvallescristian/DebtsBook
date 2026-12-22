@@ -28,6 +28,8 @@ struct SettingsView: View {
     @AppStorage(NotificationService.paidKey) private var notifyPaid = true
     @AppStorage(NotificationService.settledUpKey) private var notifySettledUp = true
     @AppStorage(NotificationService.budgetsKey) private var notifyBudgets = true
+    @AppStorage(NotificationService.pendingReviewKey) private var notifyPendingReview = true
+    @AppStorage(NotificationService.eachPaymentKey) private var notifyEachPayment = false
     private var syncStatus = SyncStatus.shared
     @AppStorage(NotificationService.enabledKey) private var notifyFriendChanges: Bool = false
     @Environment(\.modelContext) private var modelContext
@@ -143,8 +145,8 @@ struct SettingsView: View {
 
     private var notificationsText: String {
         // Reads the stored switches so the row updates when they change.
-        _ = (notifyFriendRequests, notifyReminders, notifyExpenseChanges, notifyPaid, notifySettledUp, notifyBudgets)
-        return NotificationSummary.text(enabled: notifyFriendChanges)
+        _ = (notifyFriendRequests, notifyReminders, notifyExpenseChanges, notifyPaid, notifySettledUp, notifyBudgets, notifyPendingReview, notifyEachPayment)
+        return NotificationSummary.text(enabled: notifyFriendChanges, signedIn: authService.isSignedIn)
     }
 
     private var securityText: String {
@@ -152,7 +154,7 @@ struct SettingsView: View {
         return lockDelay == 0 ? "Face ID" : "Face ID · \(AppLock.label(forDelay: lockDelay).replacingOccurrences(of: "After ", with: ""))"
     }
 
-    /// Sync, notifications and security. Sync and notifications need an account.
+    /// Sync, notifications and security. Sync needs an account; signed out, notifications are only the payment reminder.
     private var accountSection: some View {
         Section {
             if authService.isSignedIn {
@@ -180,15 +182,15 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("syncLink")
-                NavigationLink(value: SettingsRoute.notifications) {
-                    LabeledContent {
-                        Text(notificationsText)
-                    } label: {
-                        SettingsRowLabel(title: "Notifications", systemImage: "bell.fill", colorName: "red")
-                    }
-                }
-                .accessibilityIdentifier("notificationSettingsLink")
             }
+            NavigationLink(value: SettingsRoute.notifications) {
+                LabeledContent {
+                    Text(notificationsText)
+                } label: {
+                    SettingsRowLabel(title: "Notifications", systemImage: "bell.fill", colorName: "red")
+                }
+            }
+            .accessibilityIdentifier("notificationSettingsLink")
             NavigationLink(value: SettingsRoute.security) {
                 LabeledContent {
                     Text(securityText)
@@ -198,7 +200,7 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("securityLink")
         } header: {
-            SectionLabel(authService.isSignedIn ? "Account & Sync" : "Security")
+            SectionLabel(authService.isSignedIn ? "Account & Sync" : "Notifications & Security")
         }
         .dbCardRow()
     }
@@ -253,8 +255,9 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("currencyLink")
                     NavigationLink(value: SettingsRoute.applePayImport) {
-                        SettingsRowLabel(title: "Apple Pay Import", systemImage: "creditcard.fill", colorName: "orange")
+                        SettingsRowLabel(title: "Apple Pay Import", caption: ApplePayCaptureStatus.load().settingsCaption(), systemImage: "creditcard.fill", colorName: "orange")
                     }
+                    .accessibilityIdentifier("applePayImportLink")
                 } header: {
                     SectionLabel("Money")
                 } footer: {

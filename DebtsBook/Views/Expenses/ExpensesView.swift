@@ -25,12 +25,14 @@ struct ExpensesView: View {
     @State private var offset = 0
     @State private var showingPeriodPicker = false
     @State private var showingReview = false
+    @State private var router = NotificationRouter.shared
     @State private var showingNewBudget = false
     @State private var showingSetup = false
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @Query private var budgets: [Budget]
     @Query(sort: \ExpenseGroup.name) private var groups: [ExpenseGroup]
     @Query private var pendingExpenses: [PendingExpense]
+    @Environment(\.modelContext) private var modelContext
 
     // Written out: older Xcode versions (CI) don't let #Preview use a synthesized private init.
     init(showingActivity: Binding<Bool>) {
@@ -47,6 +49,11 @@ struct ExpensesView: View {
 
     private var reviewCount: Int {
         pendingExpenses.count + expenses.filter(\.needsCategorizing).count
+    }
+
+    /// Auto-logged in the last few days: To review lists them with Undo.
+    private var autoLoggedCount: Int {
+        AutoLog.recent(expenses).count
     }
 
     private var spendingDates: [Date] {
@@ -75,11 +82,11 @@ struct ExpensesView: View {
                     .listRowBackground(Color.clear)
                     .accessibilityIdentifier("budgetSummaryCard")
 
-                    if reviewCount > 0 {
+                    if reviewCount > 0 || autoLoggedCount > 0 {
                         Button {
                             showingReview = true
                         } label: {
-                            ReviewBanner(count: reviewCount)
+                            ReviewBanner(count: reviewCount, autoLogged: autoLoggedCount)
                         }
                         .buttonStyle(.plain)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 0, trailing: 0))
@@ -163,6 +170,15 @@ struct ExpensesView: View {
             .onChange(of: tabReselectCount) {
                 path.removeAll()
             }
+            // Runs on appear too: a tap that cold-launches the app sets this before the tab exists.
+            .task(id: router.opensReview) {
+                guard router.opensReview else { return }
+                router.opensReview = false
+                // Everything may have been reviewed since the reminder went out.
+                if reviewCount > 0 {
+                    showingReview = true
+                }
+            }
             .sheet(isPresented: $showingPeriodPicker) {
                 PeriodPicker(range: range, selected: overview.interval, spendingDates: spendingDates, allowsRangeChange: true, availableFrom: expenses.last?.date) { chosenRange, date in
                     range = chosenRange
@@ -171,6 +187,10 @@ struct ExpensesView: View {
             }
             .sheet(isPresented: $showingReview) {
                 ReviewSheet()
+            }
+            // Payments can arrive while the app is open; trusted shops are logged right away.
+            .onChange(of: pendingExpenses.count, initial: true) {
+                AutoLog.run(in: modelContext)
             }
             .sheet(isPresented: $showingNewBudget) {
                 // Shared budgets are made from a friend's page; this tab is for your own.
@@ -449,19 +469,31 @@ struct BudgetSummaryCard: View {
 
 private struct ReviewBanner: View {
     let count: Int
+    var autoLogged = 0
+
+    /// Orange when something waits on you; the brand color when it's only news.
+    private var tone: Color {
+        count > 0 ? .orange : .dbAccent
+    }
+
+    private var title: String {
+        if count > 0 {
+            return count == 1 ? "1 to review" : "\(count) to review"
+        }
+        return autoLogged == 1 ? "1 logged automatically" : "\(autoLogged) logged automatically"
+    }
 
     var body: some View {
         HStack {
-            Label(count == 1 ? "1 to review" : "\(count) to review", systemImage: "tray.full")
+            Label(title, systemImage: count > 0 ? "tray.full" : "bolt.fill")
             Spacer()
             Image(systemName: "chevron.right")
         }
         .font(.subheadline.weight(.semibold))
-        // Orange like the pending badges: something is waiting on you.
-        .foregroundStyle(.orange)
+        .foregroundStyle(tone)
         .padding(.horizontal, 14)
         .frame(minHeight: 44)
-        .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(tone.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -469,11 +501,17 @@ private struct ReviewBanner: View {
 private struct ReviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var loggingPending: PendingExpense?
+    @State private var refund: RefundRequest?
+    @State private var confirmingRefund = false
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         NavigationStack {
             List {
-                ExpenseInboxSections(loggingPending: $loggingPending)
+                ExpenseInboxSections(loggingPending: $loggingPending) { request in
+                    refund = request
+                    confirmingRefund = true
+                }
             }
             .dbScreenBackground()
             .navigationTitle("To review")
@@ -491,6 +529,20 @@ private struct ReviewSheet: View {
             .sheet(item: $loggingPending) { pending in
                 ExpenseNewView(pending: pending)
             }
+            .confirmationModal(
+                isPresented: $confirmingRefund,
+                title: refund?.title ?? "",
+                message: refund?.message ?? "",
+                confirmLabel: refund?.isFull == true ? "Delete Expense" : "Take It Off",
+                confirmIcon: refund?.isFull == true ? "trash" : "arrow.uturn.backward",
+                successMessage: refund?.successMessage ?? "",
+                isDestructive: refund?.isFull == true,
+                onConfirm: {
+                    if let refund {
+                        applyRefund(refund, in: modelContext)
+                    }
+                }
+            )
         }
     }
 }
@@ -500,7 +552,7 @@ private struct ReviewEmptyState: View {
     @Query private var expenses: [Expense]
 
     var body: some View {
-        if pendingExpenses.isEmpty && !expenses.contains(where: \.needsCategorizing) {
+        if pendingExpenses.isEmpty && !expenses.contains(where: \.needsCategorizing) && AutoLog.recent(expenses).isEmpty {
             ContentUnavailableView("All done", systemImage: "checkmark.circle", description: Text("Nothing left to review."))
         }
     }

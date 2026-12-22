@@ -14,7 +14,7 @@ struct BackupServiceTests {
         "ExpenseGroup": ["name", "createdAt", "iconName", "colorName", "fixedLimit", "fixedStart", "currencyCode", "feePercent", "labels"],
         "BudgetLabel": ["name", "colorName", "sortOrder", "group", "expenses"],
         "Budget": ["amount", "period", "group"],
-        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "label", "paidByMe", "splitType", "comment", "customOwedAmount", "foreignAmount", "foreignCurrency", "exchangeRate", "feePercent"],
+        "Expense": ["title", "amount", "isSettled", "createdAt", "date", "friend", "group", "label", "paidByMe", "splitType", "comment", "customOwedAmount", "foreignAmount", "foreignCurrency", "exchangeRate", "feePercent", "sourceMerchant"],
         "Activity": ["type", "expenseTitle", "friendName", "amount", "paidByMe", "performedByMe", "date", "expense", "friend"],
     ]
 
@@ -23,13 +23,13 @@ struct BackupServiceTests {
     /// budget that only exists while connected (it comes back with the next pull).
     private static let notBackedUp: [String: Set<String>] = [
         "Friend": ["remoteID", "linkedUserID", "connectionID", "lastSyncedAt", "isDirty"],
-        "Expense": ["remoteID", "isDirty", "groupNeedsSync", "groupDecided", "sharedBudgetID", "needsSharedPush"],
+        "Expense": ["remoteID", "isDirty", "groupNeedsSync", "groupDecided", "sharedBudgetID", "needsSharedPush", "isAutoLogged"],
         "Activity": ["remoteID", "isDirty", "needsSharedPush"],
         "ExpenseGroup": ["remoteID", "isDirty"],
         "Budget": ["remoteID", "isDirty"],
         "BudgetLabel": ["remoteID", "isDirty", "createdAt"],
         "SyncTombstone": ["table", "remoteID", "date"],
-        "PendingExpense": ["merchant", "amount", "cardName", "date"],
+        "PendingExpense": ["merchant", "amount", "cardName", "date", "currencyCode", "skipAutoLog"],
     ]
 
     private func makeContext() throws -> ModelContext {

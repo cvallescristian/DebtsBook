@@ -29,20 +29,7 @@ enum ExpenseSuggestions {
         let byTitle = Dictionary(grouping: expenses.filter { !normalize($0.title).isEmpty }) { normalize($0.title) }
         let suggestions = byTitle.values.compactMap { uses -> ExpenseSuggestion? in
             guard uses.count >= minimumCount else { return nil }
-            let newestFirst = uses.sorted { $0.date > $1.date }
-            guard let latest = newestFirst.first else { return nil }
-            let group = usualGroup(newestFirst)
-            return ExpenseSuggestion(
-                title: latest.title.trimmingCharacters(in: .whitespaces),
-                amount: usualAmount(newestFirst),
-                group: group,
-                label: usualLabel(newestFirst, in: group),
-                friend: latest.friend,
-                paidByMe: latest.paidByMe,
-                splitType: latest.splitType,
-                count: uses.count,
-                lastUsed: latest.date
-            )
+            return suggestion(from: uses)
         }
         return suggestions.sorted { lhs, rhs in
             if lhs.count != rhs.count {
@@ -50,6 +37,37 @@ enum ExpenseSuggestions {
             }
             return lhs.lastUsed > rhs.lastUsed
         }
+    }
+
+    /// How you usually log a payment from `merchant`. Expenses logged from that same Wallet merchant come
+    /// first, whatever you renamed them to; otherwise every past expense with that exact title (ignoring
+    /// case and spacing). One past use is enough: a card payment from a shop you logged once is likely the
+    /// same again. The suggestion's title is the name you last gave it.
+    static func usual(for merchant: String, in expenses: [Expense]) -> ExpenseSuggestion? {
+        let key = normalize(merchant)
+        guard !key.isEmpty else { return nil }
+        let fromMerchant = expenses.filter { normalize($0.sourceMerchant ?? "") == key }
+        if !fromMerchant.isEmpty {
+            return suggestion(from: fromMerchant)
+        }
+        return suggestion(from: expenses.filter { normalize($0.title) == key })
+    }
+
+    private static func suggestion(from uses: [Expense]) -> ExpenseSuggestion? {
+        let newestFirst = uses.sorted { $0.date > $1.date }
+        guard let latest = newestFirst.first else { return nil }
+        let group = usualGroup(newestFirst)
+        return ExpenseSuggestion(
+            title: latest.title.trimmingCharacters(in: .whitespaces),
+            amount: usualAmount(newestFirst),
+            group: group,
+            label: usualLabel(newestFirst, in: group),
+            friend: latest.friend,
+            paidByMe: latest.paidByMe,
+            splitType: latest.splitType,
+            count: uses.count,
+            lastUsed: latest.date
+        )
     }
 
     /// Suggestions whose title starts with the query (or has a word starting with it), at least 2 letters typed.

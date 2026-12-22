@@ -17,7 +17,8 @@ jobs:
     name: Archive and upload to TestFlight
     runs-on: macos-latest
     environment: testflight
-    if: github.ref == 'refs/heads/main'
+    # The Apple Pay epic is allowed so it can be tried on a real iPhone before it reaches main.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/epic/apple-pay-logging'
 
     steps:
       - name: Checkout

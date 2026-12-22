@@ -18,13 +18,20 @@ final class NotificationSettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Sign In"].exists)
 
         app.buttons["tab.settings"].tap()
+        // Payment reminders work without an account; the friend switches don't show.
+        let notifications = app.buttons["notificationSettingsLink"]
+        XCTAssertTrue(notifications.waitForExistence(timeout: 15))
+        notifications.tap()
+        XCTAssertTrue(app.switches["notifyPendingReview"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.switches.matching(NSPredicate(format: "label CONTAINS %@", "Friend requests")).firstMatch.exists)
+        app.navigationBars["Notifications"].buttons.firstMatch.tap()
+
         XCTAssertTrue(app.buttons["setupGuideLink"].waitForExistence(timeout: 15))
         // Getting Started sits above Money, so scroll the rest of Settings into view.
-        let applePayImport = app.buttons["Apple Pay Import"]
+        let applePayImport = app.buttons["applePayImportLink"]
         for _ in 0..<4 where !applePayImport.exists {
             app.swipeUp()
         }
         XCTAssertTrue(applePayImport.waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["notificationSettingsLink"].exists)
     }
 }

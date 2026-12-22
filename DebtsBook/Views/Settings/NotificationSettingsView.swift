@@ -1,4 +1,6 @@
 import SwiftUI
+import SwiftData
+import Auth
 
 struct NotificationSettingsView: View {
 
@@ -9,14 +11,20 @@ struct NotificationSettingsView: View {
     @AppStorage(NotificationService.paidKey) private var notifyPaid: Bool = true
     @AppStorage(NotificationService.settledUpKey) private var notifySettledUp: Bool = true
     @AppStorage(NotificationService.budgetsKey) private var notifyBudgets: Bool = true
+    @AppStorage(NotificationService.pendingReviewKey) private var notifyPendingReview: Bool = true
+    @AppStorage(NotificationService.eachPaymentKey) private var notifyEachPayment: Bool = false
+    @State private var authService = AuthService.shared
+    @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         Form {
             Section {
                 Toggle("Allow Notifications", isOn: $isEnabled)
                     .fontWeight(.semibold)
+                    .accessibilityIdentifier("allowNotifications")
                     .onChange(of: isEnabled) { _, isOn in
                         guard isOn else {
+                            ReviewReminder.refresh(from: modelContext)
                             Task { await NotificationService.shared.disable() }
                             return
                         }
@@ -24,39 +32,33 @@ struct NotificationSettingsView: View {
                             if await !NotificationService.shared.enable() {
                                 isEnabled = false
                             }
+                            ReviewReminder.refresh(from: modelContext)
                         }
                     }
             } footer: {
-                Text("Pushes come from connected friends only. Your own changes never notify you.")
+                Text(authService.isSignedIn
+                    ? "Pushes come from connected friends only. Your own changes never notify you. Payment reminders are made on this iPhone."
+                    : "Reminders are made on this iPhone. Sign in to also hear from connected friends.")
             }
             .dbCardRow()
 
             Section {
-                toggle("Friend requests", example: "Ana wants to connect", systemImage: "person.badge.plus", colorName: "blue", isOn: $notifyFriendRequests)
-                toggle("Reminders", example: "Ana reminded you about what you owe", systemImage: "bell.fill", colorName: "orange", isOn: $notifyReminders)
+                toggle("Payments to review", example: "Weekly, once a payment has waited 3 days", systemImage: "creditcard.fill", colorName: "orange", isOn: $notifyPendingReview)
+                    .accessibilityIdentifier("notifyPendingReview")
+                toggle("New payments", example: "“Countdown, $54.20. Log to Food?”", systemImage: "bolt.fill", colorName: "blue", isOn: $notifyEachPayment)
+                    .accessibilityIdentifier("notifyEachPayment")
             } header: {
-                SectionLabel("Friends")
+                SectionLabel("Apple Pay Import")
+            } footer: {
+                Text("New payments asks right after you pay at a shop you've logged before, so you can log it without opening the app.")
             }
             .dbCardRow()
             .disabled(!isEnabled)
 
-            Section {
-                toggle("Adds, edits or deletes", example: "Ana added “Dinner”", systemImage: "plus", colorName: "blue", isOn: $notifyExpenseChanges)
-                toggle("Marks as paid", example: "Ana marked “Uber” as paid", systemImage: "checkmark", colorName: "green", isOn: $notifyPaid)
-                toggle("Settles up", example: "Ana settled up with you", systemImage: "banknote.fill", colorName: "green", isOn: $notifySettledUp)
-            } header: {
-                SectionLabel("Shared Expenses")
+            // These are about connected friends, who need an account.
+            if authService.isSignedIn {
+                friendSections
             }
-            .dbCardRow()
-            .disabled(!isEnabled)
-
-            Section {
-                toggle("Budget changes", example: "Ana changed “Groceries”", systemImage: "chart.pie.fill", colorName: "purple", isOn: $notifyBudgets)
-            } header: {
-                SectionLabel("Shared Budgets")
-            }
-            .dbCardRow()
-            .disabled(!isEnabled)
         }
         .dbScreenBackground()
         .navigationTitle("Notifications")
@@ -67,6 +69,37 @@ struct NotificationSettingsView: View {
         .onChange(of: notifyPaid) { updatePreferences() }
         .onChange(of: notifySettledUp) { updatePreferences() }
         .onChange(of: notifyBudgets) { updatePreferences() }
+        .onChange(of: notifyPendingReview) { ReviewReminder.refresh(from: modelContext) }
+    }
+
+    @ViewBuilder
+    private var friendSections: some View {
+        Section {
+            toggle("Friend requests", example: "Ana wants to connect", systemImage: "person.badge.plus", colorName: "blue", isOn: $notifyFriendRequests)
+            toggle("Reminders", example: "Ana reminded you about what you owe", systemImage: "bell.fill", colorName: "orange", isOn: $notifyReminders)
+        } header: {
+            SectionLabel("Friends")
+        }
+        .dbCardRow()
+        .disabled(!isEnabled)
+
+        Section {
+            toggle("Adds, edits or deletes", example: "Ana added “Dinner”", systemImage: "plus", colorName: "blue", isOn: $notifyExpenseChanges)
+            toggle("Marks as paid", example: "Ana marked “Uber” as paid", systemImage: "checkmark", colorName: "green", isOn: $notifyPaid)
+            toggle("Settles up", example: "Ana settled up with you", systemImage: "banknote.fill", colorName: "green", isOn: $notifySettledUp)
+        } header: {
+            SectionLabel("Shared Expenses")
+        }
+        .dbCardRow()
+        .disabled(!isEnabled)
+
+        Section {
+            toggle("Budget changes", example: "Ana changed “Groceries”", systemImage: "chart.pie.fill", colorName: "purple", isOn: $notifyBudgets)
+        } header: {
+            SectionLabel("Shared Budgets")
+        }
+        .dbCardRow()
+        .disabled(!isEnabled)
     }
 
     private func toggle(_ title: String, example: String, systemImage: String, colorName: String, isOn: Binding<Bool>) -> some View {
@@ -97,15 +130,25 @@ enum NotificationSummary {
         NotificationService.paidKey,
         NotificationService.settledUpKey,
         NotificationService.budgetsKey,
+        NotificationService.pendingReviewKey,
     ]
+    /// Signed out, the friend switches are hidden.
+    static let signedOutKeys = [NotificationService.pendingReviewKey]
 
-    static func text(enabled: Bool, defaults: UserDefaults = .standard) -> String {
+    static func text(enabled: Bool, signedIn: Bool = true, defaults: UserDefaults = .standard) -> String {
         guard enabled else { return "Off" }
-        let on = keys.filter { NotificationService.isEnabled($0, in: defaults) }.count
-        if on == keys.count {
+        let keys = signedIn ? Self.keys : signedOutKeys
+        // New payments starts off, so it only counts once it's on.
+        let eachPayment = defaults.bool(forKey: NotificationService.eachPaymentKey) ? 1 : 0
+        let total = keys.count + eachPayment
+        let on = keys.filter { NotificationService.isEnabled($0, in: defaults) }.count + eachPayment
+        if on == total {
             return "On"
         }
-        return "\(on) of \(keys.count) on"
+        if on == 0 {
+            return "Off"
+        }
+        return "\(on) of \(total) on"
     }
 }
 

@@ -33,7 +33,7 @@ enum CurrencyConversion {
         rate.formatted(.number.precision(.significantDigits(1...6)).grouping(.never))
     }
 
-    private static func round(_ value: Decimal, _ digits: Int) -> Decimal {
+    static func round(_ value: Decimal, _ digits: Int) -> Decimal {
         var value = value
         var result = Decimal()
         NSDecimalRound(&result, &value, digits, .plain)

@@ -4,7 +4,12 @@ on:
   push:
     branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
+    # Epic branches collect a feature's task PRs before it goes to main; test those PRs too.
+    branches: [ "main", "epic/**" ]
+
+permissions:
+  # contents: write publishes UI test screenshots to the ci-screenshots branch.
+  contents: write
 
 jobs:
   build:
@@ -43,6 +48,41 @@ jobs:
         run: |
           xcodebuild test-without-building -scheme DebtsBook -project DebtsBook.xcodeproj -destination "id=$DEVICE_ID" \
             -retry-tests-on-failure -test-iterations 2 -resultBundlePath TestResults.xcresult
+      - name: Export screenshots
+        # UI tests attach screenshots (XCTAttachment, keepAlways) so a PR can be reviewed without running it.
+        if: always()
+        run: |
+          mkdir -p Screenshots
+          xcrun xcresulttool export attachments --path TestResults.xcresult --output-path Screenshots || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screenshots
+          path: Screenshots
+          if-no-files-found: ignore
+      - name: Publish screenshots to the ci-screenshots branch
+        # Makes them viewable without downloading the artifact: pr-<number>/ holds the files
+        # and xcresulttool's manifest.json (which file is which test and screenshot name).
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          [ -n "$(ls -A Screenshots 2>/dev/null)" ] || exit 0
+          git clone -q --depth 1 --branch ci-screenshots "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}" /tmp/shots
+          cd /tmp/shots
+          for attempt in 1 2 3; do
+            rm -rf "pr-$PR_NUMBER" && mkdir -p "pr-$PR_NUMBER"
+            cp -R "$GITHUB_WORKSPACE/Screenshots/." "pr-$PR_NUMBER/"
+            echo "$HEAD_SHA" > "pr-$PR_NUMBER/HEAD_SHA"
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Screenshots for PR #$PR_NUMBER at ${HEAD_SHA:0:7}" || exit 0
+            git push -q origin ci-screenshots && exit 0
+            git fetch -q --depth 1 origin ci-screenshots && git reset -q --hard origin/ci-screenshots
+          done
+          exit 1
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4

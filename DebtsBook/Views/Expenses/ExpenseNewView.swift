@@ -15,8 +15,10 @@ struct ExpenseNewView: View {
     @FocusState private var focus: ExpenseForm.Field?
 
     private let pending: PendingExpense?
-    /// Pending payments arrive with a title and amount, so they skip suggestions and start on the budget.
+    /// Pending payments arrive with a title and amount, so they skip title suggestions; instead they
+    /// start with the budget, label, friend and split you usually use for that merchant.
     private var learnsFromHistory: Bool { pending == nil }
+    @State private var appliedHistory = false
 
     init(friend: Friend? = nil, pending: PendingExpense? = nil, startsWithFriend: Bool = false, group: ExpenseGroup? = nil, sharedBudget: SharedBudget? = nil) {
         self.pending = pending
@@ -29,6 +31,8 @@ struct ExpenseNewView: View {
         if let pending {
             draft.title = pending.merchant
             draft.amountText = ExpenseDraft.text(for: pending.amount)
+            // Paid abroad: start in that currency so today's rate converts it.
+            draft.useCurrency(pending.currencyCode)
             draft.currencyChosen = true
             draft.date = pending.date
         }
@@ -55,6 +59,12 @@ struct ExpenseNewView: View {
             .onAppear {
                 if learnsFromHistory && suggestions.isEmpty {
                     suggestions = ExpenseSuggestions.learn(from: expenses)
+                }
+                if let pending, !appliedHistory {
+                    appliedHistory = true
+                    if let usual = ExpenseSuggestions.usual(for: pending.merchant, in: expenses) {
+                        draft.applyPendingHistory(usual)
+                    }
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -93,29 +103,7 @@ struct ExpenseNewView: View {
     }
 
     private func save() {
-        guard let amount = draft.amount else { return }
-        let friend = draft.isPersonal ? nil : friends.first { $0.persistentModelID == draft.friendID }
-        guard draft.isPersonal || friend != nil else { return }
-        let group = groups.first { $0.persistentModelID == draft.groupID }
-        let expense = Expense(title: draft.trimmedTitle, amount: amount, friend: friend, group: group, paidByMe: draft.paidByMe, splitType: draft.splitType, date: draft.date, comment: draft.trimmedComment)
-        expense.customOwedAmount = expense.splitType == .custom ? draft.customOwed : nil
-        expense.sharedBudgetID = draft.sharedBudgetToSave(for: friend)
-        draft.applyCurrency(to: expense)
-        expense.label = group?.sortedLabels.first { $0.persistentModelID == draft.labelID }
-        if expense.friend?.linkedUserID != nil {
-            expense.groupDecided = true
-            expense.groupNeedsSync = true
-        }
-        DataStore.insert(expense, into: modelContext)
-        let activity = Activity(type: .created, expenseTitle: expense.title, friendName: friend?.name, amount: expense.loggedAmount, paidByMe: draft.paidByMe, expense: expense, friend: friend)
-        DataStore.insert(activity, into: modelContext)
-        if let pending {
-            DataStore.delete(pending, from: modelContext)
-        }
-        if expense.friend?.linkedUserID != nil {
-            Task { await ExpenseSyncService.shared.push(expense: expense) }
-            Task { await ActivitySyncService.shared.push(activity: activity) }
-        }
+        guard saveNewExpense(from: draft, friends: friends, groups: groups, replacing: pending, in: modelContext) != nil else { return }
         dismiss()
     }
 }

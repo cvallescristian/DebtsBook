@@ -37,6 +37,22 @@ final class ExpenseDraft {
 
     init() {}
 
+    /// A new expense from a pending card payment: its title, amount, currency and date, plus how
+    /// you usually log that merchant. A foreign payment uses the last saved rate, if there is one.
+    init(pending: PendingExpense, usual: ExpenseSuggestion? = nil) {
+        title = pending.merchant
+        amountText = Self.text(for: pending.amount)
+        date = pending.date
+        useCurrency(pending.currencyCode)
+        currencyChosen = true
+        if let code = currencyCode, let quote = ExchangeRateService.shared.cachedQuote(from: code, to: AppCurrency.code, on: date) {
+            applyQuote(quote, for: code)
+        }
+        if let usual {
+            applyPendingHistory(usual)
+        }
+    }
+
     init(expense: Expense) {
         title = expense.title
         amountText = Self.text(for: expense.amount)
@@ -181,6 +197,40 @@ final class ExpenseDraft {
         useCurrency(nil)
         currencyChosen = true
         amountText = Self.text(for: suggestion.amount)
+        applyChoices(from: suggestion)
+    }
+
+    /// Fills in how you usually log a card payment (budget, label, friend and split), keeping its
+    /// own title, amount, currency and date.
+    func applyHistory(_ suggestion: ExpenseSuggestion) {
+        applyChoices(from: suggestion)
+        filledFrom = title
+    }
+
+    /// For a pending payment: the name you gave this merchant last time ("Weekly shop" rather than
+    /// "COUNTDOWN 1234 AUCKLAND"), plus your usual choices.
+    func applyPendingHistory(_ suggestion: ExpenseSuggestion) {
+        useUsualName(suggestion)
+        applyHistory(suggestion)
+    }
+
+    func useUsualName(_ suggestion: ExpenseSuggestion) {
+        if !suggestion.title.isEmpty {
+            title = suggestion.title
+        }
+    }
+
+    /// An equal split with a friend that I paid, keeping the budget and label given (the merchant's usual).
+    func splitEqually(with friendID: PersistentIdentifier, budget: PersistentIdentifier?, label: PersistentIdentifier?) {
+        isPersonal = false
+        self.friendID = friendID
+        paidByMe = true
+        splitType = .equally
+        groupID = budget
+        labelID = budget == nil ? nil : label
+    }
+
+    private func applyChoices(from suggestion: ExpenseSuggestion) {
         groupID = suggestion.group?.persistentModelID
         labelID = suggestion.label?.persistentModelID
         if let friend = suggestion.friend, AuthService.shared.isSignedIn {

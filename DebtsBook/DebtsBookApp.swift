@@ -40,6 +40,7 @@ struct DebtsBookApp: App {
     init() {
         container = AppModelContainer.shared
         _ = NotificationService.shared
+        ReviewReminder.start(observing: container.mainContext)
         DBAppearance.apply()
     }
 
