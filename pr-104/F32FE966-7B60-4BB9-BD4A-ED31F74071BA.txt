@@ -1,0 +1,171 @@
+Application, 0x117fe3ac0, pid: 14699, label: 'DebtsBook' <App element pid: 14699>
+  Window (Main), 0x117fe03c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4336470016.3>
+    Other, 0x117fe0500, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355467776.4>
+      Other, 0x117fe0640, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355144704.5>
+        Other, 0x117fe0780, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4336468992.6>
+          Other, 0x117fe08c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4354892096.7>
+            Other, 0x117fe0a00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355476992.8>
+              Other, 0x117fe0b40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355471360.13>
+                Other, 0x117fe0c80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4354448384.22>
+                  Other, 0x117fe0f00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4336473088.88>
+                    Other, 0x117fe1040, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355062656.89>
+                      Other, 0x117fe1180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355062208.90>
+                        Other, 0x117fe12c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4354977600.91>
+                          NavigationBar, 0x117fe1400, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Apple Pay Import' <AX element pid: 14699, elementOrHash.elementID: 4632264704.92>
+                            Button, 0x117fe1540, {{16.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'Settings' <AX element pid: 14699, elementOrHash.elementID: 4703451008.326>
+                            StaticText, 0x117fe1680, {{132.7, 73.7}, {136.7, 20.7}}, label: 'Apple Pay Import' <AX element pid: 14699, elementOrHash.elementID: 4702692096.327>
+                          Other, 0x117fe17c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4354978944.93>
+                            Other, 0x117fe1900, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4354985920.96>
+                              Other, 0x117fe1a40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4702683136.328>
+                                Other, 0x117fe1b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4354985472.329>
+                                  CollectionView, 0x117fe1cc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4703469568.330>
+                                    Other, 0x117fe1e00, {{-16.0, -298.0}, {434.0, 962.7}} <AX element pid: 14699, elementOrHash.elementID: 4704023040.338>
+                                    Cell, 0x117fe3980, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4701860352.340>
+                                      Other, 0x117fe3e80, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4704013312.355>
+                                        Other, 0x117f270c0, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4702686720.368>
+                                          Other, 0x117f27200, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4354805248.380>
+                                      Other, 0x117f27340, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4355204288.356>
+                                        Other, 0x117f27480, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4704190464.369>
+                                          Other, 0x117f275c0, {{16.0, -263.7}, {370.0, 282.0}} <AX element pid: 14699, elementOrHash.elementID: 4355218880.381>
+                                            Image, 0x117f27700, {{32.0, -244.7}, {338.0, 196.0}}, label: 'Animation of the setup in Shortcuts' <AX element pid: 14699, elementOrHash.elementID: 4354455104.392>
+                                              StaticText, 0x117f27840, {{166.3, -226.5}, {69.3, 15.7}}, label: 'DebtsBook' <AX element pid: 14699, elementOrHash.elementID: 4354454656.402>
+                                              StaticText, 0x117f27980, {{56.0, -184.7}, {290.0, 51.7}}, label: 'When I pay with Apple Pay using any card, run the DebtsBook action "Log Apple Pay Payment" immediately.' <AX element pid: 14699, elementOrHash.elementID: 4354454208.403>
+                                              Image, 0x117f27ac0, {{60.7, -110.3}, {14.7, 14.3}}, identifier: 'checkmark', label: 'Selected', Selected <AX element pid: 14699, elementOrHash.elementID: 4354453760.404>
+                                              StaticText, 0x117f27c00, {{60.7, -111.0}, {80.3, 15.7}}, label: 'Copied' <AX element pid: 14699, elementOrHash.elementID: 4354452864.405>
+                                            Button, 0x117f27d40, {{32.0, -29.7}, {15.7, 22.3}}, identifier: 'applePayDemoPrevious', label: 'Previous step' <AX element pid: 14699, elementOrHash.elementID: 4354447040.393>
+                                            StaticText, 0x117f27e80, {{120.5, -18.7}, {133.7, 18.0}}, identifier: 'applePayDemoCaption', label: 'Step 1 of 5: Copy the sentence' <AX element pid: 14699, elementOrHash.elementID: 4354446144.394>
+                                            StaticText, 0x117dcbe80, {{157.0, -35.0}, {60.7, 14.3}}, label: 'Step 1 of 5' <AX element pid: 14699, elementOrHash.elementID: 4354447936.395>
+                                            Button, 0x117dc9f40, {{327.0, -29.7}, {19.3, 22.0}}, identifier: 'applePayDemoPlay', label: 'Play' <AX element pid: 14699, elementOrHash.elementID: 4354451968.396>
+                                            Button, 0x117ebd900, {{354.3, -29.7}, {15.7, 22.3}}, identifier: 'applePayDemoNext', label: 'Next step' <AX element pid: 14699, elementOrHash.elementID: 4355212160.397>
+                                    Other, 0x117ebf200, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355197120.332>
+                                      Other, 0x117ebc000, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4355215296.346>
+                                    Other, 0x117ebc140, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355196224.333>
+                                      Other, 0x117ebc280, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4632668800.422>
+                                        Image, 0x117ebc3c0, {{-120.0, -166.0}, {642.0, 332.0}}, identifier: 'AdditionalDimmingOverlay' <AX element pid: 14699, elementOrHash.elementID: 4705373184.439>
+                                        Other, 0x117ebc500, {{0.0, 0.0}, {402.0, 106.0}} <AX element pid: 14699, elementOrHash.elementID: 4355217984.440>
+                                        Other, 0x117ebc640, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4696983040.441>
+                                          Other, 0x117ebc780, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4355215744.459>
+                                        Other, 0x117ebc8c0, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4705372160.442>
+                                          Other, 0x117ebca00, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4355246720.460>
+                                        Other, 0x117ebcb40, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4632669440.443>
+                                          Other, 0x117ebcc80, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4355216640.461>
+                                          Other, 0x117ebcdc0, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 14699, elementOrHash.elementID: 4355247168.462>
+                                    Cell, 0x117ebcf00, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4701861632.341>
+                                      Other, 0x117ebd040, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4704015360.357>
+                                        Other, 0x117ebd180, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4702687616.370>
+                                          Other, 0x117ebd2c0, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4355211264.382>
+                                      Other, 0x117ebd400, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4355205184.358>
+                                        Other, 0x117ebd540, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4704192000.371>
+                                          Other, 0x117ebd680, {{16.0, 18.7}, {370.0, 153.7}} <AX element pid: 14699, elementOrHash.elementID: 4355225152.383>
+                                            StaticText, 0x117ebd7c0, {{32.0, 37.7}, {338.0, 85.3}}, identifier: 'applePayDescribeSentence', label: 'When I pay with Apple Pay using any card, run the DebtsBook action "Log Apple Pay Payment" immediately.' <AX element pid: 14699, elementOrHash.elementID: 4355211712.398>
+                                            Button, 0x10a8f0000, {{32.0, 133.0}, {156.3, 20.3}}, identifier: 'applePayCopySentence', label: 'Copy Sentence' <AX element pid: 14699, elementOrHash.elementID: 4355225600.399>
+                                              Image, 0x10a8f0140, {{33.0, 129.7}, {22.0, 27.0}}, identifier: 'doc.on.doc', label: 'Copy' <AX element pid: 14699, elementOrHash.elementID: 4355226944.406>
+                                              StaticText, 0x10a8f0280, {{32.0, 133.0}, {156.3, 20.3}}, label: 'Copy Sentence' <AX element pid: 14699, elementOrHash.elementID: 4355226496.407>
+                                    Other, 0x10a8f03c0, {{96.0, 17.7}, {274.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4704023552.342>
+                                    Cell, 0x10a8f0500, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704829440.343>
+                                      Other, 0x10a8f0640, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704016384.359>
+                                        Other, 0x10a8f0780, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4702688512.372>
+                                          Other, 0x10a8f08c0, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355226048.384>
+                                      Other, 0x10a8f0a00, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355206080.360>
+                                        Other, 0x10a8f0b40, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704193536.373>
+                                          Other, 0x10a8f0c80, {{16.0, 172.0}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355293632.385>
+                                            StaticText, 0x10a8f0dc0, {{40.0, 187.8}, {8.0, 20.3}}, label: '1' <AX element pid: 14699, elementOrHash.elementID: 4355224704.400>
+                                            StaticText, 0x10a8f0f00, {{16.0, 172.0}, {370.0, 52.0}}, label: 'Copy the sentence above.' <AX element pid: 14699, elementOrHash.elementID: 4355293184.401>
+                                    Other, 0x10a8f1040, {{72.0, 171.3}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4704024064.344>
+                                    Cell, 0x10a8f1180, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4704830720.408>
+                                      Other, 0x10a8f12c0, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4704017920.423>
+                                        Other, 0x10a8f1400, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4702689408.444>
+                                          Other, 0x10a8f1540, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4355298560.463>
+                                      Other, 0x10a8f1680, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4355206976.424>
+                                        Other, 0x10a8f17c0, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4704195072.445>
+                                          Other, 0x10a8f1900, {{16.0, 224.0}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4355300352.464>
+                                            StaticText, 0x10a8f1a40, {{38.8, 250.0}, {10.3, 20.3}}, label: '2' <AX element pid: 14699, elementOrHash.elementID: 4355299456.478>
+                                            StaticText, 0x10a8f1b80, {{16.0, 224.0}, {370.0, 72.3}}, label: 'In Shortcuts, open Automation, tap + and paste it into Describe a shortcut.' <AX element pid: 14699, elementOrHash.elementID: 4355299904.479>
+                                    Other, 0x10a8f1cc0, {{72.0, 223.0}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4705372672.409>
+                                    Cell, 0x10a8f1e00, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4704834560.410>
+                                      Other, 0x10a8f1f40, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4705370112.425>
+                                        Other, 0x10a8f2080, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4702693888.446>
+                                          Other, 0x10a8f21c0, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4355300800.465>
+                                      Other, 0x10a8f2300, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4355294528.426>
+                                        Other, 0x10a8f2440, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4704199680.447>
+                                          Other, 0x10a8f2580, {{16.0, 296.7}, {370.0, 72.3}} <AX element pid: 14699, elementOrHash.elementID: 4355302144.466>
+                                            StaticText, 0x10a8f26c0, {{38.5, 322.7}, {11.0, 20.3}}, label: '3' <AX element pid: 14699, elementOrHash.elementID: 4355301248.480>
+                                            StaticText, 0x10a8f2800, {{16.0, 296.7}, {370.0, 72.3}}, label: 'If it asks which shortcut to run, pick Log Apple Pay Payment.' <AX element pid: 14699, elementOrHash.elementID: 4355301696.481>
+                                    Other, 0x10a8f2940, {{72.0, 295.3}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4705379328.411>
+                                    Cell, 0x10a8f2a80, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4704835840.412>
+                                      Other, 0x10a8f2bc0, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4705380352.427>
+                                        Other, 0x10a8f2d00, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4702694784.448>
+                                          Other, 0x10a8f2e40, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4355302592.467>
+                                      Other, 0x10a8f2f80, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4355295872.428>
+                                        Other, 0x10a8f30c0, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4704201216.449>
+                                          Other, 0x10a8f3200, {{16.0, 369.0}, {370.0, 94.3}} <AX element pid: 14699, elementOrHash.elementID: 4355303936.468>
+                                            StaticText, 0x10a8f3340, {{38.5, 406.0}, {11.0, 20.3}}, label: '4' <AX element pid: 14699, elementOrHash.elementID: 4355303040.482>
+                                            StaticText, 0x10a8f3480, {{16.0, 369.0}, {370.0, 94.3}}, label: 'Tap Edit, then link Merchant, Amount and Card to the Transaction's Merchant, Amount and Card or Pass.' <AX element pid: 14699, elementOrHash.elementID: 4355303488.483>
+                                    Other, 0x10a8f35c0, {{72.0, 368.0}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4705381376.413>
+                                    Cell, 0x10a8f3700, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704837120.414>
+                                      Other, 0x10a8f3840, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4705382400.429>
+                                        Other, 0x10a8f3980, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4702695680.450>
+                                          Other, 0x10a8f3ac0, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355304384.469>
+                                      Other, 0x10a8f3c00, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355294080.430>
+                                        Other, 0x10a8f3d40, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704202752.451>
+                                          Other, 0x10a8f3e80, {{16.0, 463.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355305728.470>
+                                            StaticText, 0x10a8f8000, {{38.7, 479.2}, {10.7, 20.3}}, label: '5' <AX element pid: 14699, elementOrHash.elementID: 4355304832.484>
+                                            StaticText, 0x10a8f8140, {{16.0, 463.3}, {370.0, 52.0}}, label: 'Turn the automation on, with Notify off.' <AX element pid: 14699, elementOrHash.elementID: 4355305280.485>
+                                    Other, 0x10a8f8280, {{72.0, 462.0}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4355468800.415>
+                                    Cell, 0x10a8f83c0, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704838400.416>
+                                      Other, 0x10a8f8500, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4705383936.431>
+                                        Other, 0x10a8f8640, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4702696576.452>
+                                          Other, 0x10a8f8780, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355306176.471>
+                                      Other, 0x10a8f88c0, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355294976.432>
+                                        Other, 0x10a8f8a00, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704204288.453>
+                                          Other, 0x10a8f8b40, {{16.0, 515.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355307968.472>
+                                            Button, 0x10a8f8c80, {{16.0, 515.3}, {370.0, 52.0}}, label: 'Open Full Guide' <AX element pid: 14699, elementOrHash.elementID: 4355307520.486>
+                                              Image, 0x10a8f8dc0, {{33.3, 530.7}, {21.7, 21.7}}, identifier: 'safari', label: 'Safari' <AX element pid: 14699, elementOrHash.elementID: 4355306624.490>
+                                              StaticText, 0x10a8f8f00, {{33.3, 530.7}, {160.3, 21.7}}, label: 'Open Full Guide' <AX element pid: 14699, elementOrHash.elementID: 4355307072.491>
+                                    Other, 0x10a8f9040, {{72.0, 514.3}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4701879296.417>
+                                    Cell, 0x10a8f9180, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4704839680.418>
+                                      Other, 0x10a8f92c0, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4705385472.433>
+                                        Other, 0x10a8f9400, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4702697472.454>
+                                          Other, 0x10a8f9540, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355308416.473>
+                                      Other, 0x10a8f9680, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355296320.434>
+                                        Other, 0x10a8f97c0, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4706795520.455>
+                                          Other, 0x10a8f9900, {{16.0, 567.3}, {370.0, 52.0}} <AX element pid: 14699, elementOrHash.elementID: 4355036864.474>
+                                            Button, 0x10a8f9a40, {{16.0, 567.3}, {370.0, 52.0}}, label: 'Open Shortcuts' <AX element pid: 14699, elementOrHash.elementID: 4355244032.487>
+                                              Image, 0x10a8f9b80, {{34.0, 583.7}, {19.7, 19.7}}, identifier: 'arrow.up.forward.app', label: 'arrow.up.forward.app' <AX element pid: 14699, elementOrHash.elementID: 4355308864.492>
+                                              StaticText, 0x10a8f9cc0, {{34.0, 583.2}, {158.0, 20.3}}, label: 'Open Shortcuts' <AX element pid: 14699, elementOrHash.elementID: 4354407744.493>
+                                    Other, 0x10a8f9e00, {{72.0, 566.3}, {298.0, 1.0}} <AX element pid: 14699, elementOrHash.elementID: 4701878784.419>
+                                    Cell, 0x10a8f9f40, {{16.0, 619.3}, {370.0, 45.7}} <AX element pid: 14699, elementOrHash.elementID: 4704842240.420>
+                                      Other, 0x10a8fa080, {{16.0, 619.3}, {370.0, 45.7}} <AX element pid: 14699, elementOrHash.elementID: 4706959872.435>
+                                      Other, 0x10a8fa1c0, {{16.0, 619.3}, {370.0, 45.7}} <AX element pid: 14699, elementOrHash.elementID: 4355297664.436>
+                                        Other, 0x10a8fa300, {{16.0, 619.3}, {370.0, 45.7}} <AX element pid: 14699, elementOrHash.elementID: 4706798592.456>
+                                          Other, 0x10a8fa440, {{16.0, 619.3}, {370.0, 45.7}} <AX element pid: 14699, elementOrHash.elementID: 4354934080.475>
+                                            StaticText, 0x10a8fa580, {{16.0, 619.3}, {370.0, 45.7}}, label: 'The full guide has step-by-step instructions for your iOS version.' <AX element pid: 14699, elementOrHash.elementID: 4355035968.488>
+                                    Other, 0x10a8fa6c0, {{-16.0, 665.0}, {434.0, 1883.3}} <AX element pid: 14699, elementOrHash.elementID: 4704022528.336>
+                                    Cell, 0x10a8fa800, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4704840960.421>
+                                      Other, 0x10a8fa940, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4701879808.437>
+                                        Other, 0x10a8faa80, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4702698368.457>
+                                          Other, 0x10a8fabc0, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4354937664.476>
+                                      Other, 0x10a8fad00, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4355296768.438>
+                                        Other, 0x10a8fae40, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4706797056.458>
+                                          Other, 0x10a8faf80, {{16.0, 682.3}, {370.0, 117.7}} <AX element pid: 14699, elementOrHash.elementID: 4355326400.477>
+                                            StaticText, 0x10a8fb0c0, {{16.0, 682.3}, {370.0, 117.7}}, label: 'Test with a real Apple Pay payment: the ▶︎ button in Shortcuts runs without one, so nothing is saved. Only Apple Pay payments are captured, not physical cards or bank transfers. Payments stay on this device and are never uploaded.' <AX element pid: 14699, elementOrHash.elementID: 4355325952.489>
+                                    Other, 0x10a8fb200, {{369.0, 116.0}, {30.0, 696.0}}, label: 'Vertical scroll bar, 2 pages', value: 95% <AX element pid: 14699, elementOrHash.elementID: 4701877760.345>
+                                      Other, 0x10a8fb340, {{396.0, 414.7}, {3.0, 379.7}} <AX element pid: 14699, elementOrHash.elementID: 4355202048.361>
+                                    Other, 0x10a8fb480, {{369.0, 116.0}, {30.0, 696.0}}, label: 'Vertical scroll bar, 2 pages', value: 95% <AX element pid: 14699, elementOrHash.elementID: 4701877760.345>
+                                      Other, 0x10a8fb5c0, {{396.0, 414.7}, {3.0, 379.7}} <AX element pid: 14699, elementOrHash.elementID: 4355202048.361>
+                          Other, 0x10a8fb700, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4630881280.94>
+                            Other, 0x10a8fb840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4630883840.97>
+              Other, 0x10a8fb980, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 14699, elementOrHash.elementID: 4355478336.14>
+                Other, 0x10a8fbac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 14699, elementOrHash.elementID: 4355487296.23>
+                Other, 0x10a8fbc00, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 14699, elementOrHash.elementID: 4355469312.24>
+            Button, 0x10a8fbd40, {{24.0, 792.0}, {93.3, 54.0}}, identifier: 'tab.friends', label: 'Friends' <AX element pid: 14699, elementOrHash.elementID: 4354887616.9>
+              Image, 0x10a8fbe80, {{57.3, 802.0}, {28.0, 19.0}}, identifier: 'person.2.fill', label: 'person.2.fill' <AX element pid: 14699, elementOrHash.elementID: 4354886720.15>
+              StaticText, 0x10a900000, {{50.7, 824.2}, {40.0, 13.3}}, label: 'Friends' <AX element pid: 14699, elementOrHash.elementID: 4354887168.16>
+            Button, 0x10a900140, {{117.3, 792.0}, {93.3, 54.0}}, identifier: 'tab.expenses', label: 'Expenses', value: 1 to review <AX element pid: 14699, elementOrHash.elementID: 4354889856.10>
+              Image, 0x10a900280, {{154.0, 801.3}, {20.0, 20.0}}, identifier: 'dollarsign.circle.fill', label: 'dollarsign.circle.fill' <AX element pid: 14699, elementOrHash.elementID: 4354888512.17>
+              StaticText, 0x10a9003c0, {{174.3, 795.8}, {5.7, 13.3}}, label: '1' <AX element pid: 14699, elementOrHash.elementID: 4354888960.18>
+              StaticText, 0x10a900500, {{138.3, 824.7}, {51.3, 13.3}}, label: 'Expenses' <AX element pid: 14699, elementOrHash.elementID: 4354889408.19>
+            Button, 0x10a900640, {{210.7, 792.0}, {93.3, 54.0}}, identifier: 'tab.settings', label: 'Settings', Selected <AX element pid: 14699, elementOrHash.elementID: 4354891200.11>
+              Image, 0x10a900780, {{247.0, 801.0}, {20.7, 20.7}}, identifier: 'gearshape.fill', label: 'gearshape.fill' <AX element pid: 14699, elementOrHash.elementID: 4354890304.20>
+              StaticText, 0x10a9008c0, {{234.8, 825.0}, {45.0, 13.3}}, label: 'Settings' <AX element pid: 14699, elementOrHash.elementID: 4354890752.21>
+            Button, 0x10a900a00, {{320.0, 788.0}, {62.0, 62.0}}, identifier: 'tab.addExpense', label: 'Add Expense' <AX element pid: 14699, elementOrHash.elementID: 4354891648.12>

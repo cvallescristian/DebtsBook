@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Target Application 'Cristian.DebtsBook'
+  ↪︎Find: Descendants matching type StaticText
+    ↪︎Find: Elements matching predicate 'label CONTAINS[c] "Describe a shortcut"'
+      ↪︎Find: First Match
