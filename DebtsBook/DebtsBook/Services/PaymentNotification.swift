@@ -38,9 +38,11 @@ enum PaymentNotification {
 
     // MARK: - Offering
 
-    /// Nil when there's no usual budget or friend for the shop, or it can't be logged in one tap.
-    static func offer(for pending: PendingExpense, expenses: [Expense], friends: [Friend], sharesWithFriends: Bool) -> Offer? {
-        guard let usual = ExpenseSuggestions.usual(for: pending.merchant, in: expenses),
+    /// Nil when there's no usual budget or friend for the shop, it can't be logged in one tap, or
+    /// it's a trusted shop that gets logged automatically.
+    static func offer(for pending: PendingExpense, expenses: [Expense], friends: [Friend], sharesWithFriends: Bool, defaults: UserDefaults = .standard) -> Offer? {
+        guard !AutoLog.willLog(pending, expenses: expenses, defaults: defaults),
+              let usual = ExpenseSuggestions.usual(for: pending.merchant, in: expenses),
               usual.group != nil || (usual.friend != nil && sharesWithFriends),
               ExpenseDraft(pending: pending, usual: usual).isValid else { return nil }
         var splitTitle: String?

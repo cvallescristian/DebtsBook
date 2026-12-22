@@ -55,6 +55,24 @@ struct PaymentNotificationTests {
         #expect(try offer(for: pending, in: context) == nil)
     }
 
+    @Test func noOfferForAShopLoggedAutomatically() throws {
+        let context = try makeContext()
+        let pending = try addPayment(to: context)
+        let name = "PaymentNotificationTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let expenses = try context.fetch(FetchDescriptor<Expense>())
+        func offer() -> PaymentNotification.Offer? {
+            PaymentNotification.offer(for: pending, expenses: expenses, friends: [alex], sharesWithFriends: true, defaults: defaults)
+        }
+        #expect(offer() != nil)
+        AutoLogRules.trust("Countdown", defaults: defaults)
+        #expect(offer() == nil)
+        // Put back with Undo: it waits for you again.
+        pending.skipAutoLog = true
+        #expect(offer() != nil)
+    }
+
     @Test func logButtonLogsThePaymentToTheUsualBudget() throws {
         let context = try makeContext()
         let pending = try addPayment(to: context)
