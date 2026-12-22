@@ -37,7 +37,7 @@ GitHub CI (`.github/workflows/ios.yml`) builds and tests on PRs into `main`, wit
 
 ### TestFlight
 
-`.github/workflows/testflight.yml` archives the Release build and uploads it to TestFlight. It only runs by hand (Actions › TestFlight › Run workflow) from `main`, after the repo owner approves the `testflight` environment. Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect API key, Admin role for cloud signing), `SUPABASE_PROD_URL`, `SUPABASE_PROD_ANON_KEY` (written into `Secrets.swift` for the run). The build number is the run number; bump `MARKETING_VERSION` in a PR as before. Apply production migrations before running it.
+`.github/workflows/testflight.yml` archives the Release build and uploads it to TestFlight. It only runs by hand (Actions › TestFlight › Run workflow) from `main` or `epic/apple-pay-logging`, after the repo owner approves the `testflight` environment. Secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (App Store Connect API key, Admin role for cloud signing), `SUPABASE_PROD_URL`, `SUPABASE_PROD_ANON_KEY` (written into `Secrets.swift` for the run). The build number is the run number; bump `MARKETING_VERSION` in a PR as before. Apply production migrations before running it.
 
 ### App Store listing
 
